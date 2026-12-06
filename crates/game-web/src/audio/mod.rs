@@ -51,8 +51,10 @@ pub struct Audio {
     music: Option<MusicPlayer>,
     effects: EffectsPlayer,
     cue_tracker: CueTracker,
-    /// Whether the page is hidden (the context is then suspended).
+    /// Whether the page is hidden, or the game paused: the context is then suspended,
+    /// so everything, the music included, stops and later continues where it was.
     hidden: bool,
+    paused: bool,
     /// What started playing, for the debug API (`anubis.audio()`).
     log: Vec<String>,
 }
@@ -70,6 +72,7 @@ impl Audio {
             effects: EffectsPlayer::default(),
             cue_tracker: CueTracker::default(),
             hidden: false,
+            paused: false,
             log: Vec::new(),
         }
     }
@@ -81,7 +84,7 @@ impl Audio {
     /// Creates or resumes the audio context; call it on a user gesture.
     pub fn unlock(&mut self, window: &Window) {
         if let Some(output) = &self.output {
-            if !self.hidden {
+            if !self.is_quiet() {
                 output.resume();
             }
             return;
@@ -139,8 +142,18 @@ impl Audio {
     /// The page was hidden or shown again: no sound in the background.
     pub fn set_hidden(&mut self, hidden: bool) {
         self.hidden = hidden;
+        self.apply_quiet();
+    }
+
+    /// Whether the sound has to be silent: the page is hidden, or the game paused.
+    fn is_quiet(&self) -> bool {
+        self.hidden || self.paused
+    }
+
+    /// Suspends the context while quiet, and resumes it afterwards.
+    fn apply_quiet(&self) {
         if let Some(output) = &self.output {
-            if hidden {
+            if self.is_quiet() {
                 output.suspend();
             } else {
                 output.resume();
@@ -168,6 +181,10 @@ impl Audio {
 
     /// Keeps the music and the purr going; once per animation frame.
     pub fn update(&mut self, game: &Game) {
+        if game.is_paused() != self.paused {
+            self.paused = game.is_paused();
+            self.apply_quiet();
+        }
         let Some(output) = running(&self.output) else {
             return;
         };

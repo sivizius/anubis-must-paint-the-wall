@@ -214,6 +214,8 @@ impl App {
         let (x, y) = position;
         let event = self.game.deep_press(x, y)?;
         self.handle_event(event);
+        // A deep press happens between steps, so its sound is played here.
+        self.audio.after_step(&self.game, &[event]);
         Some(event)
     }
 
