@@ -123,6 +123,7 @@ impl App {
         let overlay = Overlay {
             pointer: self.game_input().pointer.filter(|_| !self.game.is_over()),
             paint_layer_changed: self.game.take_paint_layer_dirty(),
+            action_held: self.is_action_held(),
         };
         self.renderer.draw(&mut self.canvas, &self.game, &overlay);
     }
