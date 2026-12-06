@@ -1,0 +1,63 @@
+# Installing and running
+
+Anubis MUST Paint the Wall is a static web page: `index.html`, `game.js` and `style.css`. There is nothing
+to compile, and it has no runtime dependencies.
+
+## Play online
+
+The latest version from `main` is deployed to GitHub Pages:
+<https://sivizius.github.io/anubis-must-paint-the-wall/>
+
+## Run from a checkout
+
+```sh
+git clone https://github.com/sivizius/anubis-must-paint-the-wall.git
+cd anubis-must-paint-the-wall
+```
+
+Then either:
+
+- open `index.html` directly in a browser, or
+- serve the folder, which is closer to how it runs online:
+
+  ```sh
+  make serve                  # http://localhost:8000, PORT=9000 make serve for another port
+  python3 -m http.server      # the same without make
+  ```
+
+To try it on your phone, serve it on your local network (for example
+`python3 -m http.server --bind 0.0.0.0`) and open your computer's address from the phone.
+
+## With Nix
+
+The repository is a flake, and also supports classic `nix-build`/`nix-shell`. Both use the nixpkgs revision
+pinned in `flake.lock`.
+
+| Command                                              | What it does                                         |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| `nix run github:sivizius/anubis-must-paint-the-wall` | Serve the game on <http://localhost:8000> (`PORT=…`) |
+| `nix build` / `nix-build`                            | Build the site into `result/share/…` (runs tests)    |
+| `nix develop` / `nix-shell`                          | Development shell with Node.js, make, ImageMagick, Chromium |
+| `nix flake check`                                    | Build and test                                       |
+| `nix fmt`                                            | Format the Nix files                                 |
+
+## Host it yourself
+
+Copy the three site files to any static web host:
+
+```sh
+make dist     # copies index.html, game.js and style.css into dist/
+```
+
+and upload `dist/`. No server-side code or special configuration is needed.
+
+## Development tools
+
+Only needed if you want to work on the game:
+
+- **Node.js 22 or newer** for the test suite (`make test` or `npm test`). No `npm install` is needed;
+  the tests use Node's built-in test runner.
+- **Chromium and ImageMagick** to re-record the gameplay GIF (`make gif`). Set `CHROMIUM` or `MAGICK` if
+  they are not on your `PATH`.
+
+`nix develop` provides all of these.

@@ -1,0 +1,8 @@
+# Build output
+/dist/
+/result
+/result-*
+
+# Tooling
+node_modules/
+.direnv/
