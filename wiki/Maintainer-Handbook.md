@@ -21,8 +21,10 @@ The recordings in `assets/audio/` and the transcribed melodies in `assets/music/
 worker's list, so the game has its sound offline.
 
 `crates/game-web/www/` holds the page, the styles with the touch controls, the web app manifest, the service
-worker (offline play) and the icons. `nix build` (or `make site`) builds the site; its build also runs
-`cargo fmt`, `cargo clippy`, the Rust tests and the size check of the `.wasm`.
+worker (offline play) and the icons. `nix build` (or `make site`) builds the site, including the size check of the
+`.wasm`; `nix flake check` also runs `cargo fmt`, `cargo clippy` and the Rust tests, each as its own derivation.
+`nix/rust.nix` builds the Rust dependencies once, as separate cached derivations (with crane), so a change to
+our code only rebuilds our crates.
 
 ## Tests and tools
 

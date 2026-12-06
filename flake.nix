@@ -7,6 +7,8 @@
       url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Builds the Rust dependencies once, as their own cached derivations.
+    crane.url = "github:ipetkov/crane";
   };
 
   outputs =
@@ -14,6 +16,7 @@
       self,
       nixpkgs,
       git-hooks,
+      crane,
     }:
     let
       systems = [
@@ -24,6 +27,7 @@
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       systemOf = pkgs: pkgs.stdenv.hostPlatform.system;
+      rustFor = pkgs: pkgs.callPackage ./nix/rust.nix { craneLib = crane.mkLib pkgs; };
 
       preCommitFor =
         pkgs:
@@ -38,7 +42,7 @@
     {
       packages = forAllSystems (pkgs: {
         # The game, compiled from Rust to WebAssembly: a static site with a launcher.
-        default = pkgs.callPackage ./nix/wasm.nix { };
+        default = (rustFor pkgs).site;
         wasm = self.packages.${systemOf pkgs}.default;
       });
 
@@ -56,12 +60,17 @@
         default = pkgs.callPackage ./nix/shell.nix { preCommit = preCommitFor pkgs; };
       });
 
-      checks = forAllSystems (pkgs: {
-        # Building the game runs fmt, clippy, the tests and the size check.
-        default = self.packages.${systemOf pkgs}.default;
-        # All pre-commit hooks, run on the whole repository.
-        pre-commit = preCommitFor pkgs;
-      });
+      # Separate derivations, so they run in parallel and are cached one by one.
+      checks = forAllSystems (
+        pkgs:
+        (rustFor pkgs).checks
+        // {
+          # The site, including the size check of the .wasm.
+          site = self.packages.${systemOf pkgs}.default;
+          # All pre-commit hooks, run on the whole repository.
+          pre-commit = preCommitFor pkgs;
+        }
+      );
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt);
     };

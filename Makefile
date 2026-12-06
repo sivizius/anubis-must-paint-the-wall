@@ -22,7 +22,7 @@ help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: site
-site: ## Build the game with Nix (also runs fmt, clippy, the Rust tests and the size check)
+site: ## Build the game with Nix (incl. the size check; `nix flake check` runs fmt, clippy, tests)
 	nix build --out-link $(SITE_LINK)
 
 .PHONY: dist
