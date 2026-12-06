@@ -116,6 +116,10 @@ jobs:
           set -euo pipefail
           # Piped, so that the Windows build (no console of its own) prints too.
           "${{ matrix.binary }}" --version | cat
+          if [ "$RUNNER_OS" = Windows ] && grep -qai 'vcruntime140' "${{ matrix.binary }}"; then
+            echo "The program needs the Visual C++ Redistributable (VCRUNTIME140.dll)." >&2
+            exit 1
+          fi
           if [ "$RUNNER_OS" = Linux ]; then
             # The libraries it needs, and the newest glibc symbol it uses.
             ldd "${{ matrix.binary }}"

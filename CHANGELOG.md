@@ -38,6 +38,7 @@ All notable changes to this project are documented here. The format is based on
   `.github/workflows/desktop.yml`, which can also be started by hand to try the builds before a release, and packed
   by `tools/package-desktop.sh`. INSTALL.md explains how to run them on each system, and the release notes list the
   downloads.
+- The Windows build links the C runtime statically: it needs no Visual C++ Redistributable.
 - On Windows, the release build of the desktop app opens no console window (its help and errors appear in a message
   box unless redirected, with [win-msgbox](https://github.com/Nerixyz/win-msgbox)), and has the game's icon, built
   in with [winresource](https://github.com/BenjaminRi/winresource).
