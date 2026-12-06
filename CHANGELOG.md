@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format is based on
 - Code coverage (#59, #60, #61): `make coverage` measures which lines the Rust tests run, with `cargo llvm-cov`,
   and writes a report that marks each line, in `target/coverage/html`. The deployment publishes it at
   [/coverage/](https://sivizius.github.io/anubis-must-paint-the-wall/coverage/), with a badge in the README.
-  `make ci` and the release CI fail if the line coverage drops below its threshold (81 %); the release CI also
+  `make ci` and the release CI fail if the line coverage drops below its threshold (84 %); the release CI also
   shows the coverage per crate in its job summary.
 - A native drawing backend, the first step towards a desktop version (#53): `crates/game-render-skia` draws the
   game with [tiny-skia](https://github.com/linebender/tiny-skia) on the CPU, without a browser, and its text with
