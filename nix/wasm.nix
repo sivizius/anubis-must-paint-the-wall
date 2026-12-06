@@ -30,6 +30,8 @@ stdenv.mkDerivation {
       ../Cargo.toml
       ../Cargo.lock
       ../crates
+      (lib.fileset.fileFilter (file: file.hasExt "mp3") ../assets/audio)
+      (lib.fileset.fileFilter (file: file.hasExt "json") ../assets/music)
     ];
   };
 
@@ -79,6 +81,10 @@ stdenv.mkDerivation {
     mkdir -p $site
     cp -r crates/game-web/www/. $site/
     cp pkg/game_web.js pkg/game_web_bg.wasm $site/
+    # The recordings and the melodies, loaded by the game once sound is allowed.
+    mkdir -p $site/audio $site/music
+    cp assets/audio/*.mp3 $site/audio/
+    cp assets/music/*.json $site/music/
 
     # A small launcher that serves the site locally (browsers don't load WebAssembly from file://).
     mkdir -p $out/bin

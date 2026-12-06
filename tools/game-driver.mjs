@@ -52,7 +52,8 @@ const CONTENT_TYPES = {
   ".webmanifest": "application/manifest+json",
   ".wasm": "application/wasm", // needed for WebAssembly.instantiateStreaming
   ".svg": "image/svg+xml",
-  ".png": "image/png"
+  ".png": "image/png",
+  ".mp3": "audio/mpeg"
 };
 
 // Serves the files in `dir` on a free port of 127.0.0.1; WebAssembly cannot be loaded from file://.

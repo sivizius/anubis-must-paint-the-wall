@@ -40,7 +40,7 @@ jobs:
           set -euo pipefail
           name="anubis-must-paint-the-wall-v${VERSION}"
           cp -r dist "$name"
-          cp LICENSE README.md CHANGELOG.md "$name/"
+          cp LICENSE README.md CHANGELOG.md CREDITS.md "$name/"
           zip -qr "$name.zip" "$name"
       - name: Create the release
         env:

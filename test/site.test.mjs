@@ -5,7 +5,12 @@ import { describe, it } from "node:test";
 // The page and its static files; the build adds the compiled game next to them.
 const root = new URL("../crates/game-web/www/", import.meta.url);
 const GENERATED = ["game_web.js", "game_web_bg.wasm"];
-const exists = (file) => GENERATED.includes(file) || existsSync(new URL(file, root));
+// The build copies the recordings and melodies from assets/ into audio/ and music/.
+const assets = new URL("../assets/", import.meta.url);
+const ASSET_DIRECTORIES = ["audio/", "music/"];
+const exists = (file) =>
+  GENERATED.includes(file) ||
+  existsSync(new URL(file, ASSET_DIRECTORIES.some((dir) => file.startsWith(dir)) ? assets : root));
 const html = readFileSync(new URL("index.html", root), "utf8");
 
 describe("index.html", () => {
