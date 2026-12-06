@@ -1433,3 +1433,14 @@ const frame = (now) => {
 };
 
 requestAnimationFrame(frame);
+
+// ---------------------------------------------------------------------------
+// Offline support and installing as a web app
+// ---------------------------------------------------------------------------
+
+// Service workers need http(s); opening index.html from disk still works without one.
+if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {
+    // Without a service worker the game still works, just not offline.
+  });
+}

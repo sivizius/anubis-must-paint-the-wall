@@ -16,6 +16,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       ../index.html
       ../game.js
       ../style.css
+      ../manifest.webmanifest
+      ../sw.js
+      ../icons
       ../test
     ];
   };
@@ -36,7 +39,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     site=$out/share/${finalAttrs.pname}
     mkdir -p $site $out/bin
-    cp index.html game.js style.css $site/
+    cp -r index.html game.js style.css manifest.webmanifest sw.js icons $site/
 
     cat > $out/bin/${finalAttrs.pname} <<'EOF'
     #!${runtimeShell}

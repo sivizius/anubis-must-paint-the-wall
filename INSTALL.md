@@ -1,12 +1,25 @@
 # Installing and running
 
-Anubis MUST Paint the Wall is a static web page: `index.html`, `game.js` and `style.css`. There is nothing
-to compile, and it has no runtime dependencies.
+Anubis MUST Paint the Wall is a static web page: `index.html`, `game.js` and `style.css`, plus a web app
+manifest, a service worker (`sw.js`) for offline play, and icons. There is nothing to compile, and it has no
+runtime dependencies.
 
 ## Play online
 
 The latest version from `main` is deployed to GitHub Pages:
 <https://sivizius.github.io/anubis-must-paint-the-wall/>
+
+## Install it as a web app
+
+The game can be installed like an app, with its own icon and window, and then works offline:
+
+- **Android (Chrome):** open the game, then *⋮ → Add to home screen* (or *Install app*).
+- **iPhone and iPad (Safari):** open the game, then *Share → Add to Home Screen*.
+- **Desktop (Chrome, Edge):** open the game and click the install icon in the address bar, or
+  *⋮ → Cast, save and share → Install page as app*.
+
+Installed, it starts in full screen and in landscape. Updates arrive by themselves: the game loads straight from
+its offline copy and fetches the new version in the background for the next start.
 
 ## Run from a checkout
 
@@ -43,10 +56,10 @@ pinned in `flake.lock`.
 
 ## Host it yourself
 
-Copy the three site files to any static web host:
+Copy the site files to any static web host:
 
 ```sh
-make dist     # copies index.html, game.js and style.css into dist/
+make dist     # copies the page, game, styles, web app manifest, service worker and icons into dist/
 ```
 
 and upload `dist/`. No server-side code or special configuration is needed.
