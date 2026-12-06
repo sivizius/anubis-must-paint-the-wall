@@ -11,7 +11,7 @@
 [![Made with Rust and WebAssembly](https://img.shields.io/badge/made%20with-Rust%20%2B%20WebAssembly-dea584?logo=rust&logoColor=white)](docs/adr/0001-rust-wasm.md)
 [![Dependencies: licence-checked](https://img.shields.io/badge/dependencies-licence--checked-brightgreen)](deny.toml)
 
-![Gameplay: Anubis paints the trans pride flag onto the wall from the ladder, refills his brush and carries the cat back to its bed](https://sivizius.github.io/anubis-must-paint-the-wall/gameplay.gif)
+![Gameplay: Anubis paints the trans pride flag onto the wall from the ladder, refills his brush and carries the cat back to its bed](https://sivizius.github.io/anubis-must-paint-the-wall/gameplay.webp)
 
 Anubis has one job: paint the whole wall, in ancient Egypt, before the day is over. By default he paints it as a
 **trans pride flag**: light blue, pink, white, pink, light blue. The brush picks the right colour for each stripe

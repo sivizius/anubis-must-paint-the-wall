@@ -77,18 +77,18 @@ jobs:
           path: target/coverage
           retention-days: 14
 
-  gif:
-    name: Gameplay GIF
+  gameplay:
+    name: Gameplay animation and playtest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
       - name: Record the scripted demo
-        run: nix develop --command make gif
+        run: nix develop --command make gameplay
       - name: Check that the default day is long enough to finish
         run: nix develop --command make playtest
       - uses: actions/upload-artifact@v4
         with:
-          name: gameplay-gif
-          path: dist/gameplay.gif
+          name: gameplay-animation
+          path: dist/gameplay.webp
           retention-days: 14

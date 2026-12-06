@@ -1,0 +1,19 @@
+[package]
+name = "gameplay-recorder"
+description = "Records the gameplay animation of Anubis MUST Paint the Wall from a scripted demo, as animated WebP"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+game-core = { path = "../game-core" }
+game-render = { path = "../game-render" }
+game-render-skia = { path = "../game-render-skia" }
+image-webp = "0.2.5"
+# For `--frames`, saving the frames as images to look at.
+png = "0.18"
+
+[lints]
+workspace = true

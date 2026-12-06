@@ -25,8 +25,8 @@ jobs:
         run: nix develop --command make check
       - name: Build the site (also runs fmt, clippy, the Rust tests and the size check)
         run: nix develop --command make dist
-      - name: Record the gameplay GIF for the README
-        run: nix develop --command make gif
+      - name: Record the gameplay animation for the README
+        run: nix develop --command make gameplay
       # Only measured and published here: the threshold is enforced by `make ci` and the
       # release CI, so a drop in coverage never stops the game itself from being deployed.
       - name: Measure the code coverage

@@ -33,7 +33,9 @@ our code only rebuilds our crates.
 - `test/`: Node tests of the site's files (references, manifest, service worker) and of the release tooling.
 - `tools/browser.mjs`: drives headless Chromium over the DevTools protocol, with time that only moves when told to.
 - `tools/game-driver.mjs`: serves the built game over HTTP and drives it through its debug API.
-- `tools/record-gameplay.mjs` (`make gif`): records the README's GIF from a scripted demo.
+- `crates/gameplay-recorder` (`make gameplay`): records the README's gameplay animation from a scripted demo, in
+  Rust: each frame drawn on tiny-skia, encoded as animated, lossless WebP (30 fps, 640 × 360) with `image-webp`,
+  storing only what changed between frames. `make demo-check` only plays the demo; its tests do that too.
 - `make coverage`: the Rust tests' line coverage, with `cargo llvm-cov`; an HTML report in
   `target/coverage/html`, and a summary per crate. It fails below `COVERAGE_MIN` in the `Makefile`; raise that
   whenever the coverage improves, never lower it. CONTRIBUTING.md lists what isn't measured (the browser glue).
@@ -46,7 +48,7 @@ our code only rebuilds our crates.
 - **Pre-commit hooks** (git-hooks.nix, installed by `nix develop`): syntax, linting, gitleaks, British English.
 - **`make ci`** runs every check locally before merging, all at once: `nix flake check` (every hook, and the game's
   build with fmt, clippy, tests and the size budget), the classic `nix-build`, `cargo deny`, the tests of the
-  tools, the code coverage and its threshold, and the GIF and playtest in headless Chromium.
+  tools, the code coverage and its threshold, and the playtest in headless Chromium.
 - **CI on GitHub** (`.github/workflows/ci.yml`) runs the same checks, but only for releases (the release workflow
   calls it before publishing anything) and when started by hand, so day-to-day work never waits for it. Its
   coverage job puts the coverage per crate into the job summary and keeps the report as an artefact.
@@ -55,18 +57,19 @@ our code only rebuilds our crates.
 
 ## Deployment
 
-Every push to `main` runs `.github/workflows/pages.yml`: tests, `make dist`, `make gif`, `make coverage`, then
+Every push to `main` runs `.github/workflows/pages.yml`: tests, `make dist`, `make gameplay`, `make coverage`, then
 publishes `dist/` to GitHub Pages, with the coverage report at `/coverage/` and its badge at
-`/coverage/badge.json` (in the shields.io endpoint format). The README loads the GIF and the badge from there. The
-deployment only publishes the coverage; its threshold is enforced by `make ci` and the release CI, so a drop never
-stops the game from being deployed.
+`/coverage/badge.json` (in the shields.io endpoint format). The README loads the gameplay animation
+(`gameplay.webp`) and the badge from there. The deployment only publishes the coverage; its threshold is enforced
+by `make ci` and the release CI, so a drop never stops the game from being deployed.
 
 ## Releases
 
 1. In `CHANGELOG.md`, move the *Unreleased* entries into a section for the new version.
 2. Set the version in `package.json` and `Cargo.toml` (then `cargo update --workspace`), and merge that.
 3. Push a tag `vX.Y.Z` on `main`.
-4. The release workflow builds the site archive and creates the GitHub release with notes from `CHANGELOG.md`.
+4. The release workflow builds the site archive and the gameplay animation, and creates the GitHub release
+    with notes from `CHANGELOG.md`.
 
 ## This wiki
 

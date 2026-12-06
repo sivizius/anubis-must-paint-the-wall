@@ -3,7 +3,7 @@
 // JavaScript version of v1.0.0 until that was removed in v1.1.0.
 //
 // The driver lives inside the page as `window.__game`, so scripts that run in
-// the page (the playtest's player, the demo, the parity scenarios) call it
+// the page (the playtest's player, the parity scenarios) call it
 // directly, frame by frame, without a round trip to Node for each frame:
 //
 //   __game.state()          the state, in the shape of `anubis.state()`
