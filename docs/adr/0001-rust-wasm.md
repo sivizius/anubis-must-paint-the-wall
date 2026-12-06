@@ -15,14 +15,17 @@ reproducible through Nix, and everything is tested in CI.
 
 ## Decisions
 
-### 1. Two crates in one Cargo workspace
+### 1. Three crates in one Cargo workspace
 
 ```text
 Cargo.toml                 workspace
 crates/game-core/          all game logic and state; no browser dependency
+crates/game-render/        all drawing, against a small 2D canvas trait; no browser dependency
 crates/game-web/           the browser layer, compiled to wasm32-unknown-unknown
 crates/game-web/www/       index.html of the WASM version
 ```
+
+(Amended: `game-render` was added so that the game can also become a desktop application, see 3.)
 
 - **`game-core`** contains everything that decides what happens: player, ladder, cat, bucket, paint, coverage, the
   day cycle, outcomes, paint selection, and the input mapping that does not need the browser (such as walking
@@ -70,10 +73,25 @@ and v1.3.0 attaches vibration and gamepad rumble, without the core knowing about
 Names follow the code base's British English in prose; identifiers may use either spelling, but each concept uses
 one name throughout (`colour` in Rust, as Rust has no web API spelling to follow).
 
-### 3. Rendering from Rust on the 2D canvas
+### 3. Drawing once, against a canvas trait
 
-`game-web` ports the current drawing code to `web-sys`'s `CanvasRenderingContext2d`. No game engine and no WebGL:
-the game is small, its look is made of canvas paths, and a 1:1 port keeps the look identical and the WASM small.
+All drawing code lives in `game-render`, written once against a small `Canvas` trait that mirrors the subset of the
+2D canvas API the game uses: paths (move, line, quadratic curve, arc, ellipse, rect, close), fill and stroke with
+colours and linear or radial gradients, line width and joins, clipping, transforms (translate, rotate, scale),
+save and restore, global alpha, the "lighter" composite mode, text, and drawing an RGBA image (the paint layer).
+
+- **v1.1.0:** `game-web` implements the trait on `web-sys`'s `CanvasRenderingContext2d`. This is as much work as
+  porting the drawing directly, but keeps the drawing independent of the browser. No game engine and no WebGL: the
+  game is small, its look is made of canvas paths, and a 1:1 port keeps the look identical and the WASM small.
+- **v2.0.0 (planned):** a native backend on [tiny-skia](https://github.com/linebender/tiny-skia), a pure-Rust 2D
+  renderer with anti-aliasing and gradients, running on the CPU. At 800 × 450 view units, CPU rendering at 60 fps
+  is cheap on any current computer, so no GPU is needed; a GPU backend (wgpu or vello) could follow behind the same
+  trait. A `game-desktop` crate adds windows (`winit`, `softbuffer`), gamepads (`gilrs`) and later audio, and is
+  released as executables for Linux, Windows and macOS. The tiny-skia backend also allows screenshot tests in
+  plain `cargo test`.
+
+Text is the one part that differs between backends: the browser uses its system font, a native backend needs an
+embedded font under a licence compatible with the EUPL-1.2.
 
 ### 4. The paint layer lives in the core
 
