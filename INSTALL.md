@@ -41,13 +41,42 @@ To try it on your phone, serve the built site on your local network (for example
 The repository is a flake, and also supports classic `nix-build`/`nix-shell`. Both use the nixpkgs revision
 pinned in `flake.lock`.
 
-| Command                                              | What it does                                                   |
-| ---------------------------------------------------- | -------------------------------------------------------------- |
-| `nix run github:sivizius/anubis-must-paint-the-wall` | Build and serve the game on <http://localhost:8000> (`PORT=…`) |
-| `nix build` / `nix-build`                            | Build the site into `result/share/…` (runs fmt, clippy, tests) |
-| `nix develop` / `nix-shell`                          | Development shell: Rust toolchain, Node.js, make, Chromium, …  |
-| `nix flake check`                                    | Build and test                                                 |
-| `nix fmt`                                            | Format the Nix files                                           |
+| Command                                                      | What it does                                                   |
+| ------------------------------------------------------------ | -------------------------------------------------------------- |
+| `nix run github:sivizius/anubis-must-paint-the-wall`         | Build and serve the game on <http://localhost:8000> (`PORT=…`) |
+| `nix run github:sivizius/anubis-must-paint-the-wall#desktop` | Build and play the native desktop app                          |
+| `nix build` / `nix-build`                                    | Build the site into `result/share/…` (runs fmt, clippy, tests) |
+| `nix build .#desktop`                                        | Build the desktop app into `result/bin/`                       |
+| `nix develop` / `nix-shell`                                  | Development shell: Rust toolchain, Node.js, make, Chromium, …  |
+| `nix flake check`                                            | Build and test                                                 |
+| `nix fmt`                                                    | Format the Nix files                                           |
+
+## Desktop app
+
+`crates/game-desktop` is the game as a native program (`anubis-must-paint-the-wall`): a window opened with
+[winit](https://github.com/rust-windowing/winit), frames drawn on the CPU with tiny-skia and shown with
+[softbuffer](https://github.com/rust-windowing/softbuffer), gamepads and their rumble with
+[gilrs](https://gitlab.com/gilrs-project/gilrs). It needs no GPU, OpenGL or browser.
+
+```sh
+nix run github:sivizius/anubis-must-paint-the-wall#desktop   # build and play it
+nix build .#desktop                                          # the program in result/bin, with a .desktop file and icons
+cargo run --profile desktop --package game-desktop           # from a checkout, in `nix develop`
+```
+
+`--full-screen` starts in full screen; `--help` lists the controls. Built with Nix, the program finds the X11 and
+Wayland libraries it loads at run time through its run path, so it runs straight from the Nix store. Built with
+cargo elsewhere, Linux needs `pkg-config` and libudev to build (for the gamepads), and at run time libX11, libXcursor,
+libXi, libXrandr, libxcb and libxkbcommon (X11) or libwayland-client and libxkbcommon (Wayland), which desktop
+systems have anyway. Windows and macOS need nothing besides the Rust toolchain.
+
+Use the `desktop` profile (optimised for speed): the frames are drawn on the CPU, about 7 ms for 1280 × 720 and
+15 ms for 1920 × 1080 here. Larger windows are drawn at half the size (or less) and shown enlarged.
+
+The settings are kept in `$XDG_CONFIG_HOME/anubis-must-paint-the-wall` (usually `~/.config/…`) on Linux,
+`~/Library/Application Support/anubis-must-paint-the-wall` on macOS and `%APPDATA%\anubis-must-paint-the-wall` on
+Windows: `paint.json` (the same JSON as the browser's `localStorage`), and `music`, `effects` and `haptics` (`on` or
+`off`).
 
 ## Host it yourself
 

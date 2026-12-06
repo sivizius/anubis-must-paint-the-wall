@@ -130,7 +130,9 @@ COVERAGE_MIN := 90
 # it calls web-sys and js-sys at run time (natively these panic), and so has no
 # tests. Its logic lives in files that are measured (input/, crates/game-audio,
 # …). Files that mix glue with tested logic (canvas.rs, page.rs, debug.rs, …) are
-# measured, glue and all. The list is documented in CONTRIBUTING.md.
+# measured, glue and all. Likewise the window and gamepad glue of game-desktop,
+# which needs a display and devices; its logic (app.rs, input/, haptics.rs, …)
+# is measured. The lists are documented in CONTRIBUTING.md.
 COVERAGE_GLUE := app events force_touch full_screen js lib share storage \
 	audio/effects audio/instruments audio/library audio/media_session audio/mod audio/music \
 	audio/output audio/settings \
@@ -141,7 +143,8 @@ space := $(subst ,, )
 # paths, paints and text are measured; the screenshot tests that run it on a GPU
 # are ignored by default (see docs/gpu-rendering.md).
 COVERAGE_GPU := crates/game-render-gpu/src/renderer\.rs$$
-COVERAGE_IGNORE := crates/game-web/src/($(subst $(space),|,$(strip $(COVERAGE_GLUE))))\.rs$$|$(COVERAGE_GPU)
+COVERAGE_DESKTOP_GLUE := main window devices
+COVERAGE_IGNORE := crates/game-web/src/($(subst $(space),|,$(strip $(COVERAGE_GLUE))))\.rs$$|crates/game-desktop/src/($(subst $(space),|,$(strip $(COVERAGE_DESKTOP_GLUE))))\.rs$$|$(COVERAGE_GPU)
 COVERAGE_REPORT := cargo llvm-cov report --ignore-filename-regex '$(COVERAGE_IGNORE)'
 
 .PHONY: coverage

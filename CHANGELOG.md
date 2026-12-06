@@ -9,6 +9,25 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- The native desktop app (#54): `crates/game-desktop`, the program `anubis-must-paint-the-wall`, plays the game in
+  a window of its own, without a browser or web view: [winit](https://github.com/rust-windowing/winit) for the
+  window (X11 and Wayland on Linux, Windows, macOS), tiny-skia for the drawing and
+  [softbuffer](https://github.com/rust-windowing/softbuffer) to show it, scaled and letterboxed like the browser
+  version, sharp on high-DPI screens, resizable, and in full screen with `F` or `F11`. The same main loop with fixed
+  steps of 1/60 s, the same keyboard and mouse (and touch) controls, gamepads with
+  [gilrs](https://gitlab.com/gilrs-project/gilrs) in the same mapping, and the same rumble: pulses when Anubis picks
+  up the cat and puts it down, and a purr while he carries or pets it (`V` switches it off). The paint and the
+  switches are kept in the platform's configuration directory; **Share** copies the result to the clipboard
+  ([arboard](https://github.com/1Password/arboard)). It pauses when the window loses the focus. The sound attaches
+  through a small trait, `GameAudio`; until then the app is silent. `nix run .#desktop` plays it, `nix build
+  .#desktop` builds it (with a `.desktop` file and icons), and `nix flake check` builds it too.
+- The coverage threshold is raised to 86 %, as the desktop app's logic is tested (its window and gamepad glue is
+  left out of the report, like the browser glue).
+- A `desktop` profile in `Cargo.toml` (optimised for speed): drawing on the CPU takes about 7 ms per frame at
+  1280 × 720, less than half as long as with the size-optimised `release` profile.
+- `cargo deny` also checks the dependencies on Windows and macOS, and allows the Boost Software License 1.0
+  (permissive, like MIT; the clipboard on Windows).
+
 - Code coverage (#59, #60, #61): `make coverage` measures which lines the Rust tests run, with `cargo llvm-cov`,
   and writes a report that marks each line, in `target/coverage/html`. The deployment publishes it at
   [/coverage/](https://sivizius.github.io/anubis-must-paint-the-wall/coverage/), with a badge in the README.

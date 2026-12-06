@@ -4,6 +4,7 @@ members = [
     "crates/game-audio",
     "crates/game-audio-native",
     "crates/game-core",
+    "crates/game-desktop",
     "crates/game-render",
     "crates/game-render-gpu",
     "crates/game-render-skia",
@@ -54,3 +55,11 @@ opt-level = 2
 lto = false
 codegen-units = 64
 incremental = true
+
+# The desktop app (`game-desktop`): it draws every frame on the CPU, so speed
+# matters more than size (optimised for size, a frame took more than twice as
+# long). Not used for the .wasm.
+[profile.desktop]
+inherits = "release"
+opt-level = 3
+strip = true

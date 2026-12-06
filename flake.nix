@@ -44,6 +44,8 @@
         # The game, compiled from Rust to WebAssembly: a static site with a launcher.
         default = (rustFor pkgs).site;
         wasm = self.packages.${systemOf pkgs}.default;
+        # The native desktop app: a window of its own, no browser.
+        inherit (rustFor pkgs) desktop;
       });
 
       # `nix run` serves the game on http://localhost:8000 (or $PORT).
@@ -52,6 +54,12 @@
           type = "app";
           program = nixpkgs.lib.getExe self.packages.${systemOf pkgs}.default;
           meta.description = "Serve Anubis MUST Paint the Wall locally";
+        };
+        # `nix run .#desktop` plays it in a window of its own.
+        desktop = {
+          type = "app";
+          program = nixpkgs.lib.getExe self.packages.${systemOf pkgs}.desktop;
+          meta.description = "Play Anubis MUST Paint the Wall as a native desktop app";
         };
       });
 
@@ -67,6 +75,8 @@
         // {
           # The site, including the size check of the .wasm.
           site = self.packages.${systemOf pkgs}.default;
+          # The desktop app builds.
+          inherit (self.packages.${systemOf pkgs}) desktop;
           # All pre-commit hooks, run on the whole repository.
           pre-commit = preCommitFor pkgs;
         }

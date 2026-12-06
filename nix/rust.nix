@@ -7,15 +7,23 @@
 # and caches each one on its own.
 {
   lib,
+  stdenv,
   craneLib,
   lld,
   wasm-bindgen-cli,
   binaryen,
   python3,
   runtimeShell,
-  stdenv,
   pkg-config,
   alsa-lib,
+  udev,
+  libx11,
+  libxcursor,
+  libxi,
+  libxrandr,
+  libxcb,
+  libxkbcommon,
+  wayland,
 }:
 
 let
@@ -67,17 +75,96 @@ let
     nativeBuildInputs = [ lld ];
   };
 
-  # Checks run natively, in the dev profile: much faster to compile.
-  hostArgs = common // {
-    CARGO_PROFILE = "dev";
-    cargoExtraArgs = "--workspace";
-    # The native sound plays through ALSA on Linux.
-    nativeBuildInputs = lib.optional stdenv.hostPlatform.isLinux pkg-config;
-    buildInputs = lib.optional stdenv.hostPlatform.isLinux alsa-lib;
+  # On Linux, the native sound plays through ALSA, and the desktop app's gamepads (gilrs)
+  # read devices through libudev.
+  nativeLibraries = {
+    nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ pkg-config ];
+    buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
+      alsa-lib
+      udev
+    ];
   };
+
+  # Checks run natively, in the dev profile: much faster to compile.
+  hostArgs =
+    common
+    // nativeLibraries
+    // {
+      CARGO_PROFILE = "dev";
+      cargoExtraArgs = "--workspace";
+    };
+
+  # The desktop app: native, in its own profile (optimised for speed, as it draws on the CPU).
+  desktopArgs =
+    common
+    // nativeLibraries
+    // {
+      pname = "anubis-must-paint-the-wall-desktop";
+      src = desktopSource;
+      CARGO_PROFILE = "desktop";
+      cargoExtraArgs = "--package game-desktop";
+      doCheck = false;
+    };
+
+  # The desktop app additionally installs the icon.
+  desktopSource = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ../Cargo.toml
+      ../Cargo.lock
+      (lib.fileset.difference ../crates ../crates/game-web/www)
+      ../crates/game-web/www/icons
+      recordings
+      melodies
+    ];
+  };
+
+  # Loaded at run time (dlopen) by winit and softbuffer on Linux: X11 or Wayland,
+  # whichever the session has. No OpenGL or Vulkan: the frames are drawn on the CPU.
+  desktopRuntimeLibraries = [
+    libx11
+    libxcursor
+    libxi
+    libxrandr
+    libxcb
+    libxkbcommon
+    wayland
+  ];
 
   wasmDependencies = craneLib.buildDepsOnly wasmArgs;
   hostDependencies = craneLib.buildDepsOnly hostArgs;
+  desktopDependencies = craneLib.buildDepsOnly desktopArgs;
+
+  desktop = craneLib.buildPackage (
+    desktopArgs
+    // {
+      cargoArtifacts = desktopDependencies;
+
+      postInstall = ''
+        install -Dm644 crates/game-desktop/anubis-must-paint-the-wall.desktop \
+          $out/share/applications/anubis-must-paint-the-wall.desktop
+        install -Dm644 crates/game-web/www/icons/icon.svg \
+          $out/share/icons/hicolor/scalable/apps/anubis-must-paint-the-wall.svg
+        install -Dm644 crates/game-web/www/icons/icon-512.png \
+          $out/share/icons/hicolor/512x512/apps/anubis-must-paint-the-wall.png
+      '';
+
+      # The libraries loaded at run time are found through the binary's run path,
+      # added after the fixup (which drops entries the linker did not use).
+      postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
+        patchelf --add-rpath ${lib.makeLibraryPath desktopRuntimeLibraries} \
+          $out/bin/anubis-must-paint-the-wall
+      '';
+
+      meta = {
+        description = "Anubis must paint the wall before the cat knocks over the bucket: the native desktop app";
+        homepage = "https://github.com/sivizius/anubis-must-paint-the-wall";
+        license = lib.licenses.eupl12;
+        platforms = lib.platforms.linux ++ lib.platforms.darwin;
+        mainProgram = "anubis-must-paint-the-wall";
+      };
+    }
+  );
 
   # The .wasm may not grow beyond this, after wasm-opt.
   sizeBudget = 300 * 1024;
@@ -142,7 +229,7 @@ let
   );
 in
 {
-  inherit site;
+  inherit site desktop;
 
   checks = {
     fmt = craneLib.cargoFmt common;

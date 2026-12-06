@@ -1,0 +1,41 @@
+[package]
+name = "game-desktop"
+description = "Native desktop app of Anubis MUST Paint the Wall: window, input, rumble, settings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "anubis-must-paint-the-wall"
+path = "src/main.rs"
+
+[dependencies]
+game-core = { path = "../game-core" }
+game-render = { path = "../game-render" }
+game-render-skia = { path = "../game-render-skia" }
+# X11 and Wayland on Linux, both loaded at run time; Wayland's window decorations without a title font.
+winit = { version = "0.30.13", default-features = false, features = [
+  "rwh_06",
+  "x11",
+  "wayland",
+  "wayland-dlopen",
+  "wayland-csd-adwaita-notitle",
+] }
+# Presents the pixels drawn on the CPU: no GPU, no OpenGL.
+softbuffer = { version = "0.4.8", default-features = false, features = [
+  "x11",
+  "x11-dlopen",
+  "wayland",
+  "wayland-dlopen",
+] }
+# Gamepads and their rumble; on Windows through XInput rather than Windows.Gaming.Input.
+gilrs = { version = "0.11.2", default-features = false, features = ["xinput"] }
+# Copies the shared result to the clipboard; text only.
+arboard = { version = "3.7.0", default-features = false }
+# The game's seed, from the system's randomness.
+getrandom = "0.4"
+
+[lints]
+workspace = true

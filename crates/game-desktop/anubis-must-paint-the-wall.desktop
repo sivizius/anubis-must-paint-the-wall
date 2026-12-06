@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Anubis MUST Paint the Wall
+Comment=Paint the wall before nightfall, and before the cat knocks over the bucket
+Exec=anubis-must-paint-the-wall
+Icon=anubis-must-paint-the-wall
+Terminal=false
+Categories=Game;ArcadeGame;
+Keywords=game;anubis;cat;paint;
