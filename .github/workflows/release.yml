@@ -2,7 +2,7 @@ name: Release
 
 # Pushing a tag vX.Y.Z creates the GitHub release for that version, with the
 # notes from its CHANGELOG.md section, the playable site as a zip archive, and
-# the gameplay GIF.
+# the gameplay animation (animated WebP).
 on:
   push:
     tags: ["v*.*.*"]
@@ -30,11 +30,11 @@ jobs:
           echo "VERSION=${version}" >> "$GITHUB_ENV"
       - name: Test
         run: nix develop --command make check
-      - name: Build the site and the gameplay GIF
+      - name: Build the site and the gameplay animation
         run: |
           nix develop --command make dist
-          nix develop --command make gif
-          mv dist/gameplay.gif "gameplay-v${VERSION}.gif"
+          nix develop --command make gameplay
+          mv dist/gameplay.webp "gameplay-v${VERSION}.webp"
       - name: Package the site
         run: |
           set -euo pipefail
@@ -53,4 +53,4 @@ jobs:
             --notes-file release-notes.md \
             --verify-tag \
             "anubis-must-paint-the-wall-v${VERSION}.zip" \
-            "gameplay-v${VERSION}.gif"
+            "gameplay-v${VERSION}.webp"

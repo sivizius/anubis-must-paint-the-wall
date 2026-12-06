@@ -24,9 +24,17 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- The gameplay animation in the README is recorded in Rust, without a browser or ImageMagick (#69):
+  `crates/gameplay-recorder` plays the scripted demo on `game-core`, draws each frame with tiny-skia and encodes
+  an animated, lossless WebP with the pure-Rust `image-webp`, storing only what changed between frames. At twice the
+  frame rate (30 fps instead of 15) and in full colour (instead of 160 colours), it is smaller than the GIF was:
+  3.3 MB instead of 4.0 MB, recorded in about 2 s. `make gameplay` (or `make gif`) writes `dist/gameplay.webp`;
+  the deployment publishes it and the releases attach it. ImageMagick and `tools/record-gameplay.mjs` are gone,
+  and `make ci` checks the demo with the Rust tests.
 - The playtest advances the game without drawing it: `make playtest` takes 2 s instead of 25 s.
-- `make ci` only checks that the GIF's demo still plays (`make demo-check`, 2 s); the deployment and the releases
-  still record the GIF. A warm `make ci` now takes a few seconds (4 s here, from about 150 s before this work).
+- `make ci` only checks that the gameplay animation's demo still plays (`make demo-check`); the deployment and
+  the releases still record the animation. A warm `make ci` now takes a few seconds (4 s here, from about 150 s
+  before this work).
 - `make seed-target` starts a new worktree's `target/` from another checkout's, so its first build only compiles
   our own crates (4 s instead of about 40 s); `make warm-target` prepares it for all build profiles.
 

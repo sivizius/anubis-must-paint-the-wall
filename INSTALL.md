@@ -68,7 +68,7 @@ Only needed if you want to work on the game:
 - **The Rust toolchain** with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli` (exactly the version
   pinned in `Cargo.toml`) and `wasm-opt`, to build the game.
 - **Node.js 22 or newer** for the browser tools and a few tests. No `npm install` is needed.
-- **Chromium and ImageMagick** for the gameplay GIF and the playtest (`make gif`, `make playtest`). Set
-  `CHROMIUM` or `MAGICK` if they are not on your `PATH`.
+- **Chromium** for the playtest (`make playtest`). Set `CHROMIUM` if it is not on your `PATH`. The gameplay
+  animation (`make gameplay`) needs only the Rust toolchain.
 
 `nix develop` provides all of these.

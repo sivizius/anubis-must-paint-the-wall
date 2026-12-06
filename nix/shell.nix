@@ -5,7 +5,6 @@
   nodejs,
   python3,
   gnumake,
-  imagemagick,
   chromium,
   cargo,
   rustc,
@@ -27,7 +26,6 @@ mkShell {
     nodejs # tests and tools
     python3 # `make serve`
     gnumake
-    imagemagick # `make gif`
     # The Rust/WebAssembly version
     cargo
     rustc
@@ -41,7 +39,7 @@ mkShell {
     cargo-llvm-cov # `make coverage`
     watchexec # `make dev`: rebuild on every change
   ]
-  # Chromium (for `make gif`) is not packaged for every platform.
+  # Chromium (for `make playtest`) is not packaged for every platform.
   ++ lib.optional (lib.meta.availableOn stdenv.hostPlatform chromium) chromium
   ++ lib.optionals (preCommit != null) preCommit.enabledPackages;
 

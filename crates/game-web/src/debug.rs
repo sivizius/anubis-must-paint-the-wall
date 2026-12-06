@@ -1,4 +1,4 @@
-//! The debug API for the browser tools (playtest, GIF recorder, parity check),
+//! The debug API for the browser tools (playtest, parity check),
 //! as `window.anubis`. Not meant for players. See `docs/adr/0001-rust-wasm.md`,
 //! section 6. Names and values follow the JavaScript version's state.
 //!

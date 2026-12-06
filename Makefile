@@ -71,6 +71,8 @@ SEED ?= $(firstword $(filter-out $(CURDIR),$(shell git worktree list --porcelain
 .PHONY: seed-target
 seed-target: ## Start target/ from another checkout's (SEED=dir, default: the main worktree)
 	@test -d target && echo "target/ exists already" || cp -a --reflink=auto $(SEED)/target target
+	@# The coverage data belongs to the other checkout's sources and would skew this one's report.
+	@rm -rf target/llvm-cov-target target/coverage
 
 .PHONY: warm-target
 warm-target: ## Build the dependencies for every profile, so seeded worktrees start warm
@@ -94,13 +96,21 @@ check: ## Syntax-check the tools and run their tests
 	for file in tools/*.mjs; do $(NODE) --check "$$file" || exit 1; done
 	$(MAKE) --no-print-directory test
 
-.PHONY: gif
-gif: site ## Record dist/gameplay.gif (needs Chromium and ImageMagick)
-	$(NODE) tools/record-gameplay.mjs --site $(SITE)
+# The README's gameplay animation (#69): the scripted demo in
+# crates/gameplay-recorder, drawn on tiny-skia and encoded as animated, lossless
+# WebP, all in Rust. FPS=60 or WIDTH=800 for another frame rate or size.
+FPS   ?= 30
+WIDTH ?= 640
+
+.PHONY: gameplay gif
+gameplay: ## Record the gameplay animation into dist/gameplay.webp (FPS=..., WIDTH=...)
+	cargo run --release --package gameplay-recorder -- $(DIST)/gameplay.webp --fps $(FPS) --width $(WIDTH)
+
+gif: gameplay
 
 .PHONY: demo-check
-demo-check: site ## Check that the GIF's scripted demo still plays to its end (quick, no GIF)
-	$(NODE) tools/record-gameplay.mjs --check --site $(SITE)
+demo-check: ## Check that the animation's scripted demo still plays to its end (quick, no drawing)
+	cargo run --release --package gameplay-recorder -- --check
 
 .PHONY: playtest
 playtest: site ## Check that an automated player finishes before nightfall (needs Chromium)
@@ -161,10 +171,10 @@ ci-licences:
 ci-tools:
 	nix develop --command $(MAKE) --no-print-directory check
 
-# One make for both, so that the site is built once. The GIF itself is recorded
-# by the deployment and the releases; here it's enough that the demo still plays.
+# The gameplay animation itself is recorded by the deployment and the releases;
+# its demo is checked by the Rust tests (`ci-flake`), as part of the recorder's.
 ci-browser:
-	nix develop --command $(MAKE) --no-print-directory --jobs --output-sync=target demo-check playtest
+	nix develop --command $(MAKE) --no-print-directory playtest
 
 # The instrumented build has its own target directory, target/llvm-cov-target.
 ci-coverage:

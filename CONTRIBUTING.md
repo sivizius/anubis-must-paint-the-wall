@@ -12,7 +12,7 @@ Security problems go into public issues too, with the *Security problem* templat
 ## Setting up
 
 You need Node.js 22 or newer for the tests, and nothing else. With Nix, `nix develop` (or `nix-shell`)
-gives you everything, including the tools for recording the gameplay GIF.
+gives you everything, including Chromium for the playtest.
 
 ```sh
 make dev      # rebuild on every change (about 0.5 s) and play on http://localhost:8001
@@ -52,11 +52,11 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `crates/game-web/`           | The browser layer: main loop, input, storage, the debug API              |
 | `crates/game-web/www/`       | The page, styles, web app manifest, service worker and icons             |
 | `crates/game-web/src/audio/` | Music and sound effects (Web Audio), and the melodies' arrangement       |
+| `crates/gameplay-recorder/`  | Records the README's gameplay animation (animated WebP) from a demo      |
 | `assets/`                    | Recordings and transcribed melodies; every file is listed in CREDITS.md  |
 | `docs/adr/`                  | Architecture decision records                                            |
 | `test/`                      | Tests of the site and the release tooling (Node's test runner)           |
 | `tools/playtest.mjs`         | Automated player; checks that a day is long enough to finish             |
-| `tools/record-gameplay.mjs`  | Records the README's gameplay GIF in headless Chromium                   |
 | `tools/game-driver.mjs`      | Drives the game for the tools, through its debug API                     |
 | `tools/coverage.mjs`         | Summarises the code coverage per crate, and writes the coverage badge    |
 | `flake.nix`, `nix/`, `*.nix` | Nix packaging, the build of the site, and the development shell          |
@@ -84,8 +84,11 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
   drawing, look at the new frames and regenerate the references with
   `UPDATE_REFERENCES=1 cargo test --package game-render-skia --test screenshots`.
 - **Coverage:** see [Code coverage](#code-coverage) below; it must never drop.
-- **Gameplay GIF:** the deployment records it from the scripted demo in `tools/record-gameplay.mjs` and
-  publishes it with the game. If a change breaks the demo, update the demo; `make gif` records it locally.
+- **Gameplay animation:** the deployment records it from the scripted demo in
+  `crates/gameplay-recorder/src/demo.rs` and publishes it with the game, as `gameplay.webp`. The recorder's tests
+  check that the demo still plays to its end; if a change breaks it, update the demo. `make gameplay` records it
+  into `dist/` (in about 2 s), and `--frames DIR` also saves every frame as a PNG to look at:
+  `cargo run --release --package gameplay-recorder -- dist/gameplay.webp --frames dist/frames`.
 - **Assets:** new recordings or melodies must be public domain or CC0 (or clearly licensed without NC/ND terms),
   and get an entry in [CREDITS.md](CREDITS.md) with source, author, licence and changes; `make test` checks that
   every file in `assets/` has one. Add them to the service worker's list, too.
@@ -100,7 +103,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 5. Fill in the pull request template.
 
 `make ci` runs every check locally, in the same pinned Nix environment as GitHub: the tests, the hooks, the Rust
-build with clippy and the size budget, the licences, the coverage, the GIF and the playtest. GitHub runs the same
+build with clippy and the size budget, the licences, the coverage, the gameplay demo and the playtest. GitHub runs the same
 checks for every release, not for every pull request. For quick feedback, `make check` runs only the JavaScript
 tests.
 
