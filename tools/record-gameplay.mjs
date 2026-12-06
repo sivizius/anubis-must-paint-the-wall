@@ -4,6 +4,7 @@
 // Chromium (CHROMIUM=...) and ImageMagick (MAGICK=...).
 //
 //   node tools/record-gameplay.mjs [output.gif]
+//   node tools/record-gameplay.mjs --check   only check that the demo plays to its end (no drawing, no GIF)
 //
 // `--site DIR` records the game built there (default: what `make site` builds).
 import { execFileSync } from "node:child_process";
@@ -13,7 +14,9 @@ import path from "node:path";
 import { launchBrowser } from "./browser.mjs";
 import { GameDriver, parseSiteArgs, root, serveGame } from "./game-driver.mjs";
 
-const { site: siteDir, rest: args } = parseSiteArgs(process.argv.slice(2));
+const { site: siteDir, rest: allArgs } = parseSiteArgs(process.argv.slice(2));
+const check = allArgs.includes("--check");
+const args = allArgs.filter((arg) => arg !== "--check");
 const output = path.resolve(args[0] ?? path.join(root, "dist", "gameplay.gif"));
 mkdirSync(path.dirname(output), { recursive: true });
 const magick = process.env.MAGICK || "magick";
@@ -72,27 +75,38 @@ try {
   const game = await GameDriver.open(browser, site.url);
   await game.evaluate(DEMO);
 
-  let frame = 0;
-  let captured = 0;
-  while (await game.evaluate("__tick()")) {
-    if (frame++ % FRAMES_PER_CAPTURE !== 0) continue;
-    const dataUrl = await game.evaluate("document.getElementById('game').toDataURL('image/png')");
-    const file = path.join(framesDir, `frame-${String(captured++).padStart(4, "0")}.png`);
-    writeFileSync(file, Buffer.from(dataUrl.split(",")[1], "base64"));
-  }
-  if (browser.errors.length) throw new Error(`page errors:\n${browser.errors.join("\n")}`);
-  console.log(`Captured ${captured} frames (${(frame / 60).toFixed(1)} s), encoding ${path.relative(root, output)} ...`);
+  if (check) {
+    // The demo throws when a step times out; without drawing, it plays in a moment.
+    await game.evaluate("window.__gameHeadless = true;");
+    let frames = 0;
+    while (await game.evaluate("__tick()")) frames++;
+    if (browser.errors.length) throw new Error(`page errors:\n${browser.errors.join("\n")}`);
+    console.log(`The demo plays to its end (${(frames / 60).toFixed(1)} s).`);
+    process.exitCode = 0;
+  } else {
+    let frame = 0;
+    let captured = 0;
+    // Recording the GIF: every frame drawn, every 4th captured.
+    while (await game.evaluate("__tick()")) {
+      if (frame++ % FRAMES_PER_CAPTURE !== 0) continue;
+      const dataUrl = await game.evaluate("document.getElementById('game').toDataURL('image/png')");
+      const file = path.join(framesDir, `frame-${String(captured++).padStart(4, "0")}.png`);
+      writeFileSync(file, Buffer.from(dataUrl.split(",")[1], "base64"));
+    }
+    if (browser.errors.length) throw new Error(`page errors:\n${browser.errors.join("\n")}`);
+    console.log(`Captured ${captured} frames (${(frame / 60).toFixed(1)} s), encoding ${path.relative(root, output)} ...`);
 
-  execFileSync(magick, [
-    "-delay", `100x${FPS * 100}`,
-    path.join(framesDir, "frame-*.png"),
-    "-resize", "640x",
-    "-dither", "None",
-    "-colors", "160",
-    "-layers", "Optimize",
-    "-loop", "0",
-    output
-  ], { stdio: "inherit" });
+    execFileSync(magick, [
+      "-delay", `100x${FPS * 100}`,
+      path.join(framesDir, "frame-*.png"),
+      "-resize", "640x",
+      "-dither", "None",
+      "-colors", "160",
+      "-layers", "Optimize",
+      "-loop", "0",
+      output
+    ], { stdio: "inherit" });
+  }
 } finally {
   await browser.close();
   await site.close();

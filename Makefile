@@ -98,6 +98,10 @@ check: ## Syntax-check the tools and run their tests
 gif: site ## Record dist/gameplay.gif (needs Chromium and ImageMagick)
 	$(NODE) tools/record-gameplay.mjs --site $(SITE)
 
+.PHONY: demo-check
+demo-check: site ## Check that the GIF's scripted demo still plays to its end (quick, no GIF)
+	$(NODE) tools/record-gameplay.mjs --check --site $(SITE)
+
 .PHONY: playtest
 playtest: site ## Check that an automated player finishes before nightfall (needs Chromium)
 	$(NODE) tools/playtest.mjs 8 --check --site $(SITE)
@@ -124,9 +128,10 @@ ci-licences:
 ci-tools:
 	nix develop --command $(MAKE) --no-print-directory check
 
-# One make for both, so that the site is built once.
+# One make for both, so that the site is built once. The GIF itself is recorded
+# by the deployment and the releases; here it's enough that the demo still plays.
 ci-browser:
-	nix develop --command $(MAKE) --no-print-directory --jobs --output-sync=target gif playtest
+	nix develop --command $(MAKE) --no-print-directory --jobs --output-sync=target demo-check playtest
 
 .PHONY: clean
 clean: ## Remove build output
