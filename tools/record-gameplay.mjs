@@ -30,28 +30,31 @@ window.__demo = (function* () {
     }
   }
 
+  selectPaint("trans-flag");
   cat.sleepTimer = Infinity;
   yield* hold([], 0.4);
-  yield* until(["Space", "ArrowRight"], () => player.x >= 395);  // paint along the bottom
-  yield* hold([], 0.15);
+  yield* until(["Space", "ArrowRight"], () => player.x >= 380);  // paint the bottom stripes
+  yield* until(["ArrowRight"], () => player.x >= ladder.x + ladder.width / 2);
+  yield* until(["ArrowUp"], () => player.state === "climbing");
+  yield* until(["Space", "ArrowUp"], () => player.climbHeight >= ladder.height - 5);  // a full flag
+  yield* hold(["Space", "ArrowLeft"], 0.3);                      // lean over to the other side...
+  yield* until(["Space", "ArrowDown"], () => player.climbHeight <= 0);  // ...and paint another one
+  yield* until(["ArrowDown"], () => player.state === "walking");
+  cat.sleepTimer = 0.3;                                          // the cat wakes up
+  yield* until(["ArrowLeft"], () => player.x <= 236);            // refill at the bucket
+  yield* hold([], 0.5);
+  yield* until(["ArrowRight"], () => cat.state === "carried");   // catch the cat...
+  yield* until(["ArrowRight"], () => cat.state === "sleeping");  // ...and put it back to bed
+  cat.sleepTimer = Infinity;
+  yield* until(["ArrowLeft"], () => player.x <= ladder.x + ladder.width / 2 + 4);
+  yield* hold([], 0.1);
   yield* hold(["Space"], 0.1);                                   // grab the ladder...
-  yield* until(["Space", "ArrowRight"], () => ladder.x >= 610);  // ...and carry it
+  yield* until(["Space", "ArrowRight"], () => ladder.x >= 615);  // ...and move it
   yield* hold([], 0.2);
   yield* until(["ArrowRight"], () => player.x >= ladder.x + ladder.width / 2);
   yield* until(["ArrowUp"], () => player.state === "climbing");
-  yield* until(["Space", "ArrowUp"], () => player.climbHeight >= 230);  // paint while climbing
-  cat.sleepTimer = 0.2;                                          // the cat wakes up...
-  yield* hold(["Space", "ArrowLeft"], 0.35);
-  yield* until(["Space", "ArrowDown"], () => player.climbHeight <= 90);
-  yield* until(["ArrowDown"], () => player.state === "walking");
-  yield* until(["ArrowLeft"], () => cat.state === "carried");    // ...gets caught...
-  yield* until(["ArrowRight"], () => cat.state === "sleeping");  // ...and goes back to bed
-  cat.sleepTimer = Infinity;
-  yield* hold([], 0.2);
-  yield* until(["ArrowLeft"], () => player.x <= 236);            // refill at the bucket
-  yield* hold([], 0.5);
-  yield* until(["Space", "ArrowLeft"], () => player.x <= 80);    // paint some more
-  yield* hold([], 0.8);
+  yield* until(["Space", "ArrowUp"], () => player.climbHeight >= ladder.height - 5);  // one more flag
+  yield* hold([], 1.2);
 })();
 window.__tick = () => { const step = __demo.next(); __step(1); return !step.done; };
 `;
@@ -78,7 +81,7 @@ try {
     path.join(framesDir, "frame-*.png"),
     "-resize", "640x",
     "-dither", "None",
-    "-colors", "96",
+    "-colors", "160",
     "-layers", "Optimize",
     "-loop", "0",
     output
