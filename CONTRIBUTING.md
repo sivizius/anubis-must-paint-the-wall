@@ -7,7 +7,7 @@ Thanks for wanting to help Anubis paint the wall! Bug reports, ideas and pull re
 Please use the [issue templates](https://github.com/sivizius/anubis-must-paint-the-wall/issues/new/choose).
 For bugs, mention your browser and device and whether you played with keyboard, mouse or touch.
 
-Security problems should **not** go into public issues; see [SECURITY.md](SECURITY.md).
+Security problems go into public issues too, with the *Security problem* template; see [SECURITY.md](SECURITY.md).
 
 ## Setting up
 

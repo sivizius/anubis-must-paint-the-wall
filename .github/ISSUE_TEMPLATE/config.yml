@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability
+  - name: Report a security problem privately instead
     url: https://github.com/sivizius/anubis-must-paint-the-wall/security/advisories/new
-    about: Please report security problems privately, not as an issue.
+    about: Public issues are the default for security problems, but private reports are welcome too.
