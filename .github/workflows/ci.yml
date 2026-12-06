@@ -1,9 +1,10 @@
 name: CI
 
+# The full set of checks. Day to day they run locally (`make ci`) before
+# merging; on GitHub they run for every release (called by release.yml) and
+# whenever started by hand.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:

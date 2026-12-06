@@ -33,7 +33,7 @@ on every commit:
 - **British English:** [typos](https://github.com/crate-ci/typos) checks the documentation and commit messages
 - **hygiene:** final newlines, trailing whitespace, line endings, large files
 
-Run them on everything with `pre-commit run --all-files`. CI runs them as well (`nix flake check`).
+Run them on everything with `pre-commit run --all-files`. `make ci` runs them as well (`nix flake check`).
 
 ## Project layout
 
@@ -64,7 +64,7 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
   (colour, licence, behaviour, centre). Identifiers and web APIs keep their own spelling (`color`, `center`).
 - **Desktop and mobile.** Check that changes to controls or layout work with keyboard, mouse and touch,
   in landscape and portrait.
-- **Difficulty:** CI runs `make playtest`: an automated player must finish the wall before nightfall. If a
+- **Difficulty:** `make ci` runs `make playtest`: an automated player must finish the wall before nightfall. If a
   change makes that fail, the game got harder; adjust `CFG.dayLength` (measure with `node tools/playtest.mjs`).
 - **Tests:** add or update tests in `test/` for gameplay changes. The harness in `test/harness.mjs` runs
   the real `game.js` with simulated time and input.
@@ -77,8 +77,12 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
 1. Fork the repository and create a branch for your change.
 2. Keep pull requests focused: one fix or feature per pull request.
 3. Write commit messages in the imperative mood ("Add …", "Fix …"), with a short summary line.
-4. Make sure `make check` passes; CI runs it together with `nix flake check`.
+4. Run `make ci` before asking for a merge.
 5. Fill in the pull request template.
+
+`make ci` runs every check locally, in the same pinned Nix environment as GitHub: the tests, the hooks, the Rust
+build with clippy and the size budget, the licences, the GIF and the playtest. GitHub runs the same checks for every
+release, not for every pull request. For quick feedback, `make check` runs only the JavaScript tests.
 
 ## Licence
 
