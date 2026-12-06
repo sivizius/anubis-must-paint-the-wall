@@ -19,6 +19,14 @@ All notable changes to this project are documented here. The format is based on
 - GitHub Actions for CI and deployment to GitHub Pages; Dependabot; issue and pull request templates.
 - EUPL-1.2 licence.
 - Installable as a web app (manifest, icons, service worker), and playable offline.
+- A race against the day: the view through the windows shows the day passing, from before sunrise to deep night
+  (sun, sunset colours, moon and stars). The game ends at night and is won by painting the whole wall. There is
+  no countdown. A day lasts five minutes, measured with an automated player (`tools/playtest.mjs`), which CI uses
+  to check that the default stays doable.
+- Animated ancient Egyptian scenery: drifting clouds, birds, a felucca on the Nile, swaying palms, twinkling
+  stars, and flickering torches that light the room at night.
+- Gamepad support (Gamepad API): stick or d-pad to move, A or right trigger to paint, shoulder buttons to switch
+  paints, A or Start to restart.
 - Pre-commit hooks via git-hooks.nix: syntax checks, linting (Biome, actionlint, markdownlint, nixfmt,
   deadnix, statix, editorconfig-checker), gitleaks, and British English checks for documentation and
   commit messages.
@@ -31,4 +39,5 @@ All notable changes to this project are documented here. The format is based on
 
 ### Fixed
 
+- There were two suns: each window drew its own. Both windows now look out onto one landscape with one sun.
 - The canvas no longer flickers blank for a frame when the page starts or the layout is re-measured.

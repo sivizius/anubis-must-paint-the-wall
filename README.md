@@ -11,33 +11,37 @@
 
 ![Gameplay: Anubis paints the trans pride flag onto the wall from the ladder, refills his brush and carries the cat back to its bed](https://sivizius.github.io/anubis-must-paint-the-wall/gameplay.gif)
 
-Anubis has one job: paint the whole wall. By default he paints it as a **trans pride flag**: light blue, pink,
-white, pink, light blue. The brush picks the right colour for each stripe by itself. You can also pick a single
-colour, or any colour you like. The ladder helps him reach the top, the bucket refills his brush, and the cat
-keeps trying to knock the bucket over. Every now and then the cat wakes up and heads for the
-bucket. Catch it and carry it back to its bed before it gets there, or it's game over.
+Anubis has one job: paint the whole wall, in ancient Egypt, before the day is over. By default he paints it as a
+**trans pride flag**: light blue, pink, white, pink, light blue. The brush picks the right colour for each stripe
+by itself. You can also pick a single colour, or any colour you like. The ladder helps him reach the top, the bucket
+refills his brush, and the cat keeps trying to knock the bucket over.
+
+There is no countdown: watch the sky through the windows. The sun rises over the pyramids, crosses the sky and sets
+behind the sphinx; when the moon is up and the night is complete, the day is over. A day lasts about five minutes.
 
 **[Play it in your browser](https://sivizius.github.io/anubis-must-paint-the-wall/)**, on desktop or mobile, or
 [install it as a web app](INSTALL.md#install-it-as-a-web-app) to play offline.
 
 ## How to play
 
+- Paint the whole wall before nightfall to win.
 - Paint the wall with the brush. Painting uses up the brush's paint; refill it by standing next to the bucket.
 - The windows don't need paint, and nothing gets painted behind the ladder, so you'll have to move the ladder
   to finish the wall.
 - Stand next to the ladder and hold **Paint** to grab it, then walk to carry it along.
-- Walk into the cat to pick it up, and drop it off by walking to its bed.
+- Every now and then the cat wakes up and heads for the bucket. Walk into it to pick it up, and carry it back to
+  its bed before it knocks the bucket over.
 - Choose the paint with the swatches in the top right corner: the trans pride flag, a single colour, or **+** for
   any colour you like. Painting over a different colour uses up paint, too. The game remembers your choice.
 
 ## Controls
 
-| Action                  | Keyboard          | Mouse                                  | Touch            |
-| ----------------------- | ----------------- | -------------------------------------- | ---------------- |
-| Move / climb            | `WASD` or arrows  | Hold the button on the spot to walk to | D-pad            |
-| Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button |
-| Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     |
-| Restart after game over | `Space`           | Click **Try Again**                    | **Paint** button |
+| Action                  | Keyboard          | Mouse                                  | Touch            | Gamepad                     |
+| ----------------------- | ----------------- | -------------------------------------- | ---------------- | --------------------------- |
+| Move / climb            | `WASD` or arrows  | Hold the button on the spot to walk to | D-pad            | Left stick or d-pad         |
+| Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button | A or right trigger          |
+| Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     | Shoulder buttons            |
+| Restart after the end   | `Space`           | Click the button                       | **Paint** button | A or Start                  |
 
 On phones, landscape gives the biggest view.
 

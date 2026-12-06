@@ -33,6 +33,7 @@ window.__demo = (function* () {
   }
 
   selectPaint("trans-flag");
+  game.elapsed = 0.66 * CFG.dayLength; // late afternoon: the sun sets in the right window
   cat.sleepTimer = Infinity;
   yield* hold([], 0.4);
   yield* until(["Space", "ArrowRight"], () => player.x >= 380);  // paint the bottom stripes
