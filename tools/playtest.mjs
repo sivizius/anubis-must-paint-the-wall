@@ -145,6 +145,8 @@ const playOnce = async (run, url) => {
   try {
     const game = await GameDriver.open(browser, url);
     await game.evaluate(`window.__check = ${check};`);
+    // Only the outcome matters here: advance the game without drawing it.
+    await game.evaluate("window.__gameHeadless = true;");
     await game.evaluate(PLAYER);
     const result = await game.evaluate("__play(60 * 60 * 20)");
     if (browser.errors.length) throw new Error(browser.errors.join("\n"));

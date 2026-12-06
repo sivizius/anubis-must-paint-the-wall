@@ -62,6 +62,23 @@ dev-build:
 	cp assets/audio/*.mp3 $(DEV_SITE)/audio/
 	cp assets/music/*.json $(DEV_SITE)/music/
 
+# A new worktree starts with an empty target/, so its first build compiles every
+# dependency again (about 30 s per profile). Copying the target/ of another
+# checkout fixes that: cargo reuses the dependencies (only our crates rebuild),
+# and on file systems with reflinks the copy takes no time or space.
+SEED ?= $(firstword $(filter-out $(CURDIR),$(shell git worktree list --porcelain | sed -n 's/^worktree //p')))
+
+.PHONY: seed-target
+seed-target: ## Start target/ from another checkout's (SEED=dir, default: the main worktree)
+	@test -d target && echo "target/ exists already" || cp -a --reflink=auto $(SEED)/target target
+
+.PHONY: warm-target
+warm-target: ## Build the dependencies for every profile, so seeded worktrees start warm
+	cargo build --profile release --target wasm32-unknown-unknown --package game-web
+	cargo build --profile fast --target wasm32-unknown-unknown --package game-web
+	cargo clippy --workspace --all-targets
+	cargo test --workspace --no-run
+
 .PHONY: rust-test
 rust-test: ## Check formatting and lints, and run the Rust tests (quick, without Nix)
 	cargo fmt --all --check
@@ -80,6 +97,10 @@ check: ## Syntax-check the tools and run their tests
 .PHONY: gif
 gif: site ## Record dist/gameplay.gif (needs Chromium and ImageMagick)
 	$(NODE) tools/record-gameplay.mjs --site $(SITE)
+
+.PHONY: demo-check
+demo-check: site ## Check that the GIF's scripted demo still plays to its end (quick, no GIF)
+	$(NODE) tools/record-gameplay.mjs --check --site $(SITE)
 
 .PHONY: playtest
 playtest: site ## Check that an automated player finishes before nightfall (needs Chromium)
@@ -107,9 +128,10 @@ ci-licences:
 ci-tools:
 	nix develop --command $(MAKE) --no-print-directory check
 
-# One make for both, so that the site is built once.
+# One make for both, so that the site is built once. The GIF itself is recorded
+# by the deployment and the releases; here it's enough that the demo still plays.
 ci-browser:
-	nix develop --command $(MAKE) --no-print-directory --jobs --output-sync=target gif playtest
+	nix develop --command $(MAKE) --no-print-directory --jobs --output-sync=target demo-check playtest
 
 .PHONY: clean
 clean: ## Remove build output

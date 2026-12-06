@@ -22,6 +22,12 @@ make check    # syntax check and tests; run this before every pull request
 
 See [INSTALL.md](INSTALL.md) for more ways to run the game.
 
+### Working in several checkouts
+
+A new git worktree (for example of a sub-agent) starts with an empty `target/`, and its first build compiles every
+dependency again. `make seed-target` copies the `target/` of the main checkout instead (or `SEED=dir`); afterwards
+only our own crates rebuild. `make warm-target` in the main checkout prepares it for all build profiles.
+
 ### Pre-commit hooks
 
 `nix develop` installs pre-commit hooks (via [git-hooks.nix](https://github.com/cachix/git-hooks.nix)) that run
