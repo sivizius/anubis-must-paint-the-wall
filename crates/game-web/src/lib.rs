@@ -5,10 +5,13 @@
 //! input, draws it with `game-render` on the page's canvas, remembers the paint
 //! selection, and offers a debug API for the browser tools as `window.anubis`.
 //! See `docs/adr/0001-rust-wasm.md`.
+//!
+//! Vibration, gamepad rumble and the screen wake lock are in `device`.
 
 mod app;
 mod canvas;
 mod debug;
+mod device;
 mod events;
 mod input;
 mod main_loop;
@@ -32,6 +35,7 @@ pub fn start() -> Result<(), JsValue> {
         .ok_or("no 2D context")?
         .dyn_into()?;
     events::listen_to_everything(&window, &page)?;
+    device::listen(&window, &window.document().ok_or("no document")?);
     App::start(&window, page, context);
     debug::install(&window)?;
     page::register_service_worker(&window);
