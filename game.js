@@ -3,7 +3,6 @@
 // ---------------------------------------------------------------------------
 
 const CFG = {
-  paintColor: "#0284c7",
   playerSpeed: 220,
   climbSpeed: 170,
   climbSideSpeed: 95,
@@ -31,7 +30,42 @@ const COLOR = {
   emptyBrush: "#3f3f46",
   shadow: "rgba(0,0,0,0.3)",
   danger: "#ef4444",
+  accent: "#0284c7",
   highlight: "#38bdf8"
+};
+
+// Paints to choose from. A paint is either a single colour, or horizontal
+// stripes across the wall: the brush then picks the colour of the stripe it
+// is painting on by itself.
+const TRANS_FLAG_STRIPES = ["#5bcefa", "#f5a9b8", "#ffffff", "#f5a9b8", "#5bcefa"];
+const CUSTOM_PAINT = { id: "custom", name: "Custom colour", color: "#14b8a6", custom: true };
+const PAINTS = [
+  { id: "trans-flag", name: "Trans pride flag", stripes: TRANS_FLAG_STRIPES },
+  { id: "blue", name: "Blue", color: "#0284c7" },
+  { id: "red", name: "Red", color: "#dc2626" },
+  { id: "orange", name: "Orange", color: "#ea580c" },
+  { id: "yellow", name: "Yellow", color: "#facc15" },
+  { id: "green", name: "Green", color: "#16a34a" },
+  { id: "purple", name: "Purple", color: "#9333ea" },
+  { id: "pink", name: "Pink", color: "#ec4899" },
+  CUSTOM_PAINT
+];
+const DEFAULT_PAINT_ID = "trans-flag";
+const PAINT_STORAGE_KEY = "anubis-must-paint-the-wall.paint";
+
+// Paint swatches in the top right corner of the HUD (view coordinates).
+const PAINT_SWATCHES = { x: 584, y: 11, size: 18, gap: 5 };
+const paintSwatchRect = (index) => ({
+  x: PAINT_SWATCHES.x + index * (PAINT_SWATCHES.size + PAINT_SWATCHES.gap),
+  y: PAINT_SWATCHES.y,
+  width: PAINT_SWATCHES.size,
+  height: PAINT_SWATCHES.size
+});
+// The area that reacts to clicks and taps is a bit larger than the swatch.
+const paintSwatchHitRect = (index) => {
+  const rect = paintSwatchRect(index);
+  const padX = PAINT_SWATCHES.gap / 2;
+  return { x: rect.x - padX, y: 0, width: rect.width + 2 * padX, height: rect.y + rect.height + 10 };
 };
 
 const FONT = "system-ui,sans-serif";
@@ -85,6 +119,29 @@ const paintCtx = paintLayer.getContext("2d");
 // Scale and offset mapping view coordinates to canvas pixels.
 let viewport = { scale: 1, offsetX: 0, offsetY: 0 };
 
+// A native colour picker for the custom paint. It is an invisible element
+// placed over the custom paint swatch, so tapping the swatch opens it directly
+// (browsers don't reliably open pickers from script, especially on phones).
+const customColorInput = document.getElementById("custom-color");
+
+const positionCustomColorInput = () => {
+  if (!customColorInput || !canvas.width) return;
+  const cssPerCanvasPixel = canvas.clientWidth / canvas.width;
+  const toCss = (viewX, viewY) => ({
+    x: (viewport.offsetX + viewX * viewport.scale) * cssPerCanvasPixel,
+    y: (viewport.offsetY + viewY * viewport.scale) * cssPerCanvasPixel
+  });
+  const rect = paintSwatchHitRect(PAINTS.indexOf(CUSTOM_PAINT));
+  const topLeft = toCss(rect.x, rect.y);
+  const bottomRight = toCss(rect.x + rect.width, rect.y + rect.height);
+  Object.assign(customColorInput.style, {
+    left: `${topLeft.x}px`,
+    top: `${topLeft.y}px`,
+    width: `${bottomRight.x - topLeft.x}px`,
+    height: `${bottomRight.y - topLeft.y}px`
+  });
+};
+
 // The canvas' CSS size comes from the page layout (which leaves room for the
 // touch controls); its pixel size follows it at the device pixel ratio.
 const resizeCanvas = () => {
@@ -102,6 +159,7 @@ const resizeCanvas = () => {
     offsetX: (canvas.width - VIEW_WIDTH * scale) * 0.5,
     offsetY: (canvas.height - VIEW_HEIGHT * scale) * 0.5
   };
+  positionCustomColorInput();
 };
 resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
@@ -212,6 +270,77 @@ const resetGame = () => {
 resetGame();
 
 // ---------------------------------------------------------------------------
+// Paint selection
+// ---------------------------------------------------------------------------
+
+const paintSelection = { id: DEFAULT_PAINT_ID };
+
+const currentPaint = () => PAINTS.find((paint) => paint.id === paintSelection.id) ?? PAINTS[0];
+
+// The colour a paint puts on the wall at the given wall-local height.
+const paintColorAt = (paint, wallY) => {
+  if (!paint.stripes) return paint.color;
+  const stripeHeight = WALL.height / paint.stripes.length;
+  return paint.stripes[clamp(Math.floor(wallY / stripeHeight), 0, paint.stripes.length - 1)];
+};
+
+// The wall-local vertical ranges a paint applies its colours to.
+const paintBands = (paint) => {
+  if (!paint.stripes) return [{ top: -Infinity, bottom: Infinity, color: paint.color }];
+  const stripeHeight = WALL.height / paint.stripes.length;
+  return paint.stripes.map((color, i) => ({ top: i * stripeHeight, bottom: (i + 1) * stripeHeight, color }));
+};
+
+// The selection is remembered in the browser, if it allows storage.
+const storage = (() => {
+  try {
+    return window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+})();
+
+const savePaintSelection = () => {
+  try {
+    storage?.setItem(PAINT_STORAGE_KEY, JSON.stringify({ id: paintSelection.id, customColor: CUSTOM_PAINT.color }));
+  } catch {
+    // Storage may be full or disabled; the selection just isn't remembered.
+  }
+};
+
+const isHexColor = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+
+const loadPaintSelection = () => {
+  try {
+    const saved = JSON.parse(storage?.getItem(PAINT_STORAGE_KEY) ?? "null");
+    if (isHexColor(saved?.customColor)) CUSTOM_PAINT.color = saved.customColor;
+    if (PAINTS.some((paint) => paint.id === saved?.id)) paintSelection.id = saved.id;
+  } catch {
+    // Unreadable or invalid saved data: keep the defaults.
+  }
+  if (customColorInput) customColorInput.value = CUSTOM_PAINT.color;
+};
+loadPaintSelection();
+
+const selectPaint = (id) => {
+  paintSelection.id = id;
+  savePaintSelection();
+};
+
+const cyclePaint = (step) => {
+  const index = PAINTS.indexOf(currentPaint());
+  selectPaint(PAINTS[(index + step + PAINTS.length) % PAINTS.length].id);
+};
+
+const setCustomColor = (color) => {
+  if (!isHexColor(color)) return;
+  CUSTOM_PAINT.color = color;
+  selectPaint(CUSTOM_PAINT.id);
+};
+
+const paintSwatchAt = (x, y) => PAINTS.find((paint, i) => isInsideRect(x, y, paintSwatchHitRect(i)));
+
+// ---------------------------------------------------------------------------
 // Input
 // ---------------------------------------------------------------------------
 
@@ -221,6 +350,7 @@ window.addEventListener("keydown", (e) => {
   if (SCROLL_KEYS.includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (game.over && e.code === "Space") resetGame();
+  if (e.code === "KeyC" && !e.repeat) cyclePaint(e.shiftKey ? -1 : 1);
 });
 window.addEventListener("keyup", (e) => {
   keys[e.code] = false;
@@ -243,6 +373,12 @@ canvas.onpointerdown = (e) => {
     if (isInsideRect(pos.x, pos.y, RETRY_BUTTON)) resetGame();
     return;
   }
+  const swatch = paintSwatchAt(pos.x, pos.y);
+  if (swatch) {
+    // The custom colour swatch is covered by the colour picker element.
+    selectPaint(swatch.id);
+    return;
+  }
   canvas.setPointerCapture(e.pointerId);
   pointer.down = true;
   pointer.id = e.pointerId;
@@ -259,6 +395,11 @@ canvas.onpointermove = (e) => {
 canvas.onpointerup = canvas.onpointercancel = (e) => {
   if (e.pointerId === pointer.id) pointer.down = false;
 };
+
+if (customColorInput) {
+  customColorInput.addEventListener("click", () => selectPaint(CUSTOM_PAINT.id));
+  customColorInput.addEventListener("input", () => setCustomColor(customColorInput.value));
+}
 
 // On-screen action button (touch devices).
 const touchButton = document.getElementById("btn-paint");
@@ -579,9 +720,16 @@ const applyPaint = (dt, x, y, width, height) => {
   if (ladderTop > 0) paintCtx.rect(ladderLeft, 0, ladderRight - ladderLeft, ladderTop);
   paintCtx.clip();
 
+  // Each band of the current paint (one for a single colour, one per stripe
+  // for a flag) gets its own colour.
   paintCtx.globalAlpha = Math.min(0.6, dt * CFG.paintCoatRate);
-  paintCtx.fillStyle = CFG.paintColor;
-  paintCtx.fillRect(x, y, width, height);
+  for (const band of paintBands(currentPaint())) {
+    const top = Math.max(y, band.top);
+    const bottom = Math.min(y + height, band.bottom);
+    if (bottom <= top) continue;
+    paintCtx.fillStyle = band.color;
+    paintCtx.fillRect(x, top, width, bottom - top);
+  }
 
   // Erase anything that landed on a window.
   paintCtx.globalCompositeOperation = "destination-out";
@@ -591,11 +739,22 @@ const applyPaint = (dt, x, y, width, height) => {
   paintCtx.restore();
 };
 
-const alphaIncreased = (before, after) => {
-  for (let i = 3; i < after.length; i += 4) {
-    if (after[i] > before[i]) return true;
+// True if any pixel differs: new paint, or a different colour on top of old paint.
+const pixelsChanged = (before, after) => {
+  for (let i = 0; i < after.length; i++) {
+    if (after[i] !== before[i]) return true;
   }
   return false;
+};
+
+// Brush position in wall-local coordinates.
+const brushPosition = () => {
+  const onGround = player.state !== PlayerState.CLIMBING;
+  return {
+    onGround,
+    x: clamp(player.x + player.facing * 20 - WALL.x, 0, WALL.width),
+    y: clamp(WALL.height - (onGround ? 56 : 48) - player.climbHeight, 0, WALL.height)
+  };
 };
 
 const paintWall = (dt) => {
@@ -603,10 +762,7 @@ const paintWall = (dt) => {
   if (!canPaint || player.paint <= 0) return;
 
   const radius = CFG.brushRadius;
-  const onGround = player.state === PlayerState.WALKING;
-  // Brush position in wall-local coordinates.
-  const brushX = clamp(player.x + player.facing * 20 - WALL.x, 0, WALL.width);
-  const brushY = clamp(WALL.height - (onGround ? 56 : 48) - player.climbHeight, 0, WALL.height);
+  const { onGround, x: brushX, y: brushY } = brushPosition();
 
   // Affected pixel area. On the ground, the brush reaches down to the floor.
   const x0 = Math.max(0, Math.floor(brushX - radius));
@@ -623,7 +779,7 @@ const paintWall = (dt) => {
   const after = paintCtx.getImageData(x0, y0, width, height).data;
 
   // Only use up paint if the stroke actually changed something.
-  if (alphaIncreased(before, after)) {
+  if (pixelsChanged(before, after)) {
     player.paint = Math.max(0, player.paint - CFG.paintDrainRate * dt);
     updateCoverage();
   }
@@ -684,7 +840,21 @@ const strokeLine = (x0, y0, x1, y1) => {
   ctx.stroke();
 };
 
-const brushColor = () => (player.paint > 0 ? CFG.paintColor : COLOR.emptyBrush);
+// The colour on the bristles: whatever the brush would paint right now.
+const brushColor = () => (player.paint > 0 ? paintColorAt(currentPaint(), brushPosition().y) : COLOR.emptyBrush);
+
+// Fill style showing a paint along the line (x0, y0) → (x1, y1): its colour,
+// or its stripes as hard-edged gradient bands.
+const paintFillStyle = (paint, x0, y0, x1, y1) => {
+  if (!paint.stripes) return paint.color;
+  const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
+  const count = paint.stripes.length;
+  paint.stripes.forEach((color, i) => {
+    gradient.addColorStop(i / count, color);
+    gradient.addColorStop((i + 1) / count, color);
+  });
+  return gradient;
+};
 
 // ---------------------------------------------------------------------------
 // Drawing: environment
@@ -859,8 +1029,10 @@ const drawLadder = () => {
 const drawSpilledPaint = () => {
   if (bucket.spill <= 0) return;
   const width = 68 * bucket.spill;
-  ctx.fillStyle = CFG.paintColor;
-  fillEllipse(bucket.x - 24 - width * 0.5, GROUND_Y + 1, width * 0.55, 5.5 * bucket.spill);
+  const cx = bucket.x - 24 - width * 0.5;
+  const rx = width * 0.55;
+  ctx.fillStyle = paintFillStyle(currentPaint(), cx - rx, 0, cx + rx, 0);
+  fillEllipse(cx, GROUND_Y + 1, rx, 5.5 * bucket.spill);
 };
 
 const drawBucket = () => {
@@ -888,7 +1060,7 @@ const drawBucket = () => {
   ctx.fillStyle = "#3f3f46"; // opening
   fillEllipse(14, -22, 14, 4.5);
   if (!bucket.knockedOver || bucket.spill < 0.6) {
-    ctx.fillStyle = CFG.paintColor;
+    ctx.fillStyle = paintFillStyle(currentPaint(), 2.5, 0, 25.5, 0);
     fillEllipse(14, -21.5, 11.5, 3.3);
   }
   ctx.strokeStyle = "#d4d4d8"; // rim
@@ -1165,9 +1337,47 @@ const drawHud = () => {
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 2;
   ctx.strokeRect(PAINT_BAR.x, PAINT_BAR.y, PAINT_BAR.width, PAINT_BAR.height);
-  const innerWidth = PAINT_BAR.width - 4;
-  ctx.fillStyle = player.paint > 20 ? CFG.paintColor : COLOR.danger;
-  ctx.fillRect(PAINT_BAR.x + 2, PAINT_BAR.y + 2, (player.paint * innerWidth) / MAX_PAINT, PAINT_BAR.height - 4);
+  const inner = { x: PAINT_BAR.x + 2, y: PAINT_BAR.y + 2, width: PAINT_BAR.width - 4, height: PAINT_BAR.height - 4 };
+  ctx.fillStyle =
+    player.paint > 20
+      ? paintFillStyle(currentPaint(), 0, inner.y, 0, inner.y + inner.height)
+      : COLOR.danger;
+  ctx.fillRect(inner.x, inner.y, (player.paint * inner.width) / MAX_PAINT, inner.height);
+
+  drawPaintSwatches();
+};
+
+const drawPaintSwatches = () => {
+  PAINTS.forEach((paint, i) => {
+    const rect = paintSwatchRect(i);
+    const selected = paint.id === paintSelection.id;
+    ctx.fillStyle = paintFillStyle(paint, 0, rect.y, 0, rect.y + rect.height);
+    ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+
+    if (paint.custom) {
+      // "+" marks the swatch that opens the colour picker.
+      ctx.font = `bold 16px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(0,0,0,0.6)";
+      ctx.strokeText("+", rect.x + rect.width / 2, rect.y + 15);
+      ctx.fillStyle = "#fff";
+      ctx.fillText("+", rect.x + rect.width / 2, rect.y + 15);
+      ctx.textAlign = "left";
+    }
+
+    ctx.strokeStyle = selected ? "#fff" : "rgba(255,255,255,0.35)";
+    ctx.lineWidth = selected ? 2.5 : 1;
+    ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
+    if (selected) {
+      ctx.fillStyle = "#fff"; // marker below the selected swatch
+      fillTriangles([
+        [rect.x + rect.width / 2, rect.y + rect.height + 3],
+        [rect.x + rect.width / 2 - 4, rect.y + rect.height + 8],
+        [rect.x + rect.width / 2 + 4, rect.y + rect.height + 8]
+      ]);
+    }
+  });
 };
 
 const drawGameOver = () => {
@@ -1184,7 +1394,7 @@ const drawGameOver = () => {
   ctx.fillText(`The cat knocked over your paint bucket! (${formatTime(game.elapsed)})`, centerX, 248);
 
   const button = RETRY_BUTTON;
-  ctx.fillStyle = CFG.paintColor;
+  ctx.fillStyle = COLOR.accent;
   ctx.fillRect(button.x, button.y, button.width, button.height);
   ctx.strokeStyle = COLOR.highlight;
   ctx.lineWidth = 2.5;

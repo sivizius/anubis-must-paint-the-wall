@@ -49,6 +49,20 @@ html, body {
   touch-action: none;
 }
 
+/* Invisible, but clickable: game.js places it over the custom paint swatch. */
+.custom-color {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .rotate-hint,
 .controls {
   display: none;
