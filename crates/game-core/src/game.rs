@@ -9,6 +9,7 @@ use crate::outcome::{EndScreen, Event, Outcome};
 use crate::paint::{Paint, PaintId, PaintSelection, paint_swatch_at};
 use crate::paint_layer::PaintLayer;
 use crate::rng::Rng;
+use crate::secrets::Secrets;
 use crate::world::{Bucket, Cat, Ladder, Player};
 
 /// The whole game.
@@ -32,6 +33,10 @@ pub struct Game {
     pub(crate) was_acting: bool,
     /// What happened in the last step.
     pub(crate) events: Vec<Event>,
+    /// Whether the game is paused: nothing moves, not even the scene clock.
+    pub(crate) paused: bool,
+    /// The secrets of a deep press (see `secrets.rs`).
+    pub(crate) secrets: Secrets,
 }
 
 impl Game {
@@ -52,6 +57,8 @@ impl Game {
             scene_time: 0.0,
             was_acting: false,
             events: Vec::new(),
+            paused: false,
+            secrets: Secrets::default(),
         };
         game.reset();
         game
@@ -69,11 +76,40 @@ impl Game {
         self.was_acting = false;
         self.paint_layer.clear();
         self.events.clear();
+        self.paused = false;
+        self.secrets = Secrets::default();
     }
 
     pub(crate) fn random_sleep_duration(&mut self) -> f64 {
         self.rng
             .range(self.config.cat_sleep_min, self.config.cat_sleep_max)
+    }
+
+    // ---- Pausing ------------------------------------------------------------
+
+    /// Pauses the game; only while it goes on, as the end screen already stops it.
+    /// While paused, no time passes (not even for the animations) and no input acts.
+    pub fn pause(&mut self) {
+        if !self.is_over() {
+            self.paused = true;
+        }
+    }
+
+    pub fn resume(&mut self) {
+        self.paused = false;
+    }
+
+    /// Pauses a running game, or resumes a paused one.
+    pub fn toggle_pause(&mut self) {
+        if self.paused {
+            self.resume();
+        } else {
+            self.pause();
+        }
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.paused
     }
 
     // ---- Paint selection ----------------------------------------------------
@@ -177,12 +213,17 @@ impl Game {
     /// What the end screen says, once the game is over.
     pub fn end_screen(&self) -> Option<EndScreen> {
         let outcome = self.outcome?;
-        Some(EndScreen::new(
+        let screen = EndScreen::new(
             outcome,
             self.elapsed,
             self.day_progress(),
             self.painted_percent,
-        ))
+        );
+        Some(if self.had_ras_help() {
+            screen.with_ras_help()
+        } else {
+            screen
+        })
     }
 
     /// The events of the last step.

@@ -7,6 +7,16 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Pause the game with `P` or `Esc`, or Start on a gamepad; the same keys, or a click or tap anywhere, continue
+  (#36). The game also pauses when the page is hidden, and stays paused until you come back to it. Nothing moves
+  while paused, and haptics stop.
+- Two secrets for a deep press (Force Touch, a pen pressed hard, or a pressure-sensitive screen); see the player
+  guide in the wiki, if you don't mind spoilers (#74).
+- The debug API can pause and resume the game and make deep presses (`anubis.pause()`, `anubis.resume()`,
+  `anubis.deepPress(x, y)`).
+
 ## [1.2.0] - 2026-12-06
 
 Ancient Egypt can now be heard: music synthesised from public-domain melodies, a cat that meows and purrs, and

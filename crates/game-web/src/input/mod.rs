@@ -4,6 +4,7 @@
 //! them are wired up in `events.rs`. Everything here is plain state, so it is
 //! tested without a browser.
 
+pub mod deep_press;
 pub mod gamepad;
 pub mod keyboard;
 pub mod pointer;

@@ -72,7 +72,7 @@ impl Devices {
     /// Once per animation frame at timestamp `now` (milliseconds), after the game's steps.
     pub fn frame(&mut self, now: f64, game: &Game) {
         self.last_frame = now;
-        let playing = !game.is_over() && !self.is_page_hidden();
+        let playing = !game.is_over() && !game.is_paused() && !self.is_page_hidden();
         self.wake_lock.set_wanted(&self.navigator, playing);
         self.purr_while(playing && self.haptics_enabled && is_cat_held(game), now);
         if let Some(pulse) = self.schedule.take_due(now) {
@@ -90,8 +90,8 @@ impl Devices {
         }
     }
 
-    /// Stops all haptics at once and forgets those still to come.
-    fn stop_haptics(&mut self) {
+    /// Stops all haptics at once and forgets those still to come (e.g. when the game is paused).
+    pub fn stop_haptics(&mut self) {
         self.schedule.clear();
         self.rumble.stop(&self.navigator);
     }

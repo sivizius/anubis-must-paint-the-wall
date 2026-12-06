@@ -81,6 +81,8 @@ impl CueTracker {
 fn event_cue(event: Event) -> Option<Cue> {
     match event {
         Event::CatWokeUp => Some(Cue::Meow),
+        // The easter egg: a happy chirp from the delighted cat.
+        Event::CatDelighted => Some(Cue::Meow),
         Event::LadderGrabbed => Some(Cue::LadderKnock),
         Event::LadderReleased => Some(Cue::LadderSetDown),
         Event::ClimbingStarted => Some(Cue::LadderCreak),
@@ -88,9 +90,12 @@ fn event_cue(event: Event) -> Option<Cue> {
         Event::BucketKnockedOver => Some(Cue::BucketKnockedOver),
         Event::GameOver(Outcome::Won) => Some(Cue::Victory),
         Event::GameOver(Outcome::Bucket | Outcome::Night) => Some(Cue::Defeat),
-        Event::CatPickedUp | Event::CatInBed | Event::PettingStarted | Event::PettingStopped => {
-            None
-        }
+        // Ra halting the sun is seen, not heard: the sun glows.
+        Event::CatPickedUp
+        | Event::CatInBed
+        | Event::PettingStarted
+        | Event::PettingStopped
+        | Event::RaHaltedTheSun => None,
     }
 }
 

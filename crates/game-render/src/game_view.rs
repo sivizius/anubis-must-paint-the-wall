@@ -9,12 +9,14 @@ use game_core::{CatState, Game, PlayerState};
 
 use crate::anubis::draw_anubis;
 use crate::canvas::{Canvas, LineJoin};
-use crate::cat::{draw_sleeping_cat, draw_walking_cat};
+use crate::cat::{draw_delighted_cat, draw_sleeping_cat, draw_walking_cat};
 use crate::credits::draw_credits;
 use crate::end_screen::draw_end_screen;
 use crate::hud::draw_hud;
 use crate::image::RgbaImage;
 use crate::margin_buttons::{SoundSwitches, draw_margin_buttons};
+use crate::outside::halted_sun_glow;
+use crate::pause_screen::draw_pause_screen;
 use crate::props::{draw_bucket, draw_ladder, draw_spilled_paint};
 use crate::{Scene, draw_room, draw_room_lighting};
 
@@ -67,6 +69,7 @@ impl GameRenderer {
         let scene = Scene {
             day_progress: game.day_progress(),
             scene_time: game.scene_time(),
+            sun_glow: halted_sun_glow(game.sun_halt_left()),
         };
         canvas.set_line_join(LineJoin::Round);
         self.draw_environment(canvas, game, &scene);
@@ -79,6 +82,8 @@ impl GameRenderer {
         }
         if overlay.credits_open {
             draw_credits(canvas);
+        } else if game.is_paused() {
+            draw_pause_screen(canvas);
         }
     }
 
@@ -87,7 +92,10 @@ impl GameRenderer {
         draw_room(canvas, scene, Some(&self.paint_layer));
         let cat = game.cat();
         if cat.state == CatState::Sleeping {
-            draw_sleeping_cat(canvas, game.scene_time());
+            match game.cat_delight() {
+                Some(progress) => draw_delighted_cat(canvas, progress),
+                None => draw_sleeping_cat(canvas, game.scene_time()),
+            }
         }
         let ladder_carried = game.player().state == PlayerState::MovingLadder;
         draw_ladder(canvas, game.ladder(), ladder_carried);

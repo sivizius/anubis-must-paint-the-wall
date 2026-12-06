@@ -44,6 +44,7 @@ behind the sphinx; when the moon is up and the night is complete, the day is ove
 | Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button | A or right trigger  |
 | Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     | Shoulder buttons    |
 | Restart after the end   | `Space`           | Click the button                       | **Paint** button | A or Start          |
+| Pause / continue        | `P` or `Esc`      | Click anywhere to continue             | Tap to continue  | Start               |
 | Music on / off          | `M`               | Click ♫ (left margin)                  | Tap ♫            | Back (Select, View) |
 | Sound effects on / off  | `N`               | Click the speaker (left margin)        | Tap the speaker  | Y                   |
 | Vibration on / off      | `V`               | Click the phone (left margin)          | Tap the phone    |                     |

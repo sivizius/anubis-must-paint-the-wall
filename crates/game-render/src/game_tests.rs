@@ -8,7 +8,8 @@ use game_core::{CatState, Facing, Game, Input, PaintId, PlayerState, Rgb};
 use crate::canvas::{Paint, Rgba};
 use crate::cat::HEART_COLOUR;
 use crate::mock::{Draw, DrawKind, MockCanvas};
-use crate::palette::{DANGER, EMPTY_BRUSH, HIGHLIGHT};
+use crate::palette::{BRIGHT_GOLD, DANGER, EMPTY_BRUSH, HIGHLIGHT};
+use crate::pause_screen::{HOW_TO_CONTINUE, PAUSED_TITLE};
 use crate::{GameRenderer, Overlay};
 
 const STEP: f64 = 1.0 / 60.0;
@@ -356,4 +357,58 @@ fn the_paint_layer_is_uploaded_only_when_it_changed() {
     };
     renderer.draw(&mut canvas, &game, &changed);
     assert_eq!(renderer.paint_layer.pixels(), game.paint_layer().rgba());
+}
+
+#[test]
+fn the_pause_screen_only_while_paused() {
+    let mut game = Game::new(1);
+    let has_title = |game: &Game| draw_game(game).texts().contains(&PAUSED_TITLE);
+    assert!(!has_title(&game));
+    game.pause();
+    let canvas = draw_game(&game);
+    let texts = canvas.texts();
+    let title = texts.iter().position(|&text| text == PAUSED_TITLE).unwrap();
+    assert_eq!(&texts[title + 1..], HOW_TO_CONTINUE, "drawn last");
+    game.resume();
+    assert!(!has_title(&game));
+}
+
+#[test]
+fn the_delighted_cat_stretches_with_a_heart_instead_of_snoring() {
+    let mut game = Game::new(1);
+    let snores = |canvas: &MockCanvas| canvas.texts().contains(&"Z");
+    assert!(snores(&draw_game(&game)));
+    let cat = game_core::SLEEPING_CAT_AREA;
+    game.deep_press(cat.x + cat.width / 2.0, cat.y + cat.height / 2.0);
+    game.update(0.5, &Input::default());
+    let canvas = draw_game(&game);
+    assert!(!snores(&canvas), "awake enough to stretch");
+    let heart = fills_in(&canvas, HEART_COLOUR);
+    assert_eq!(heart.len(), 3, "two circles and a triangle");
+    assert!(heart.iter().all(|draw| draw.alpha > 0.0));
+}
+
+#[test]
+fn the_halted_sun_glows() {
+    let mut game = Game::new(1);
+    let day_length = game.config().day_length;
+    game.set_elapsed(0.1 * day_length);
+    let sun = game.visible_sun().unwrap();
+    let rays = |game: &Game| {
+        draw_game(game)
+            .draws
+            .iter()
+            .filter(|draw| draw.kind == DrawKind::Stroke && is_colour(draw, BRIGHT_GOLD))
+            .filter(|draw| (draw.bounds.x - sun.x).abs() < 20.0)
+            .filter(|draw| (draw.bounds.y - sun.y).abs() < 20.0)
+            .count()
+    };
+    assert_eq!(rays(&game), 0);
+    game.deep_press(sun.x, sun.y);
+    let windows = game_core::layout::WINDOWS.len();
+    assert_eq!(
+        rays(&game),
+        12 * windows,
+        "rays around the sun, in each window's view"
+    );
 }

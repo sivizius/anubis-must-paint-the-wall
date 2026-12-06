@@ -66,13 +66,16 @@ impl Game {
     /// Advances the game by `dt` seconds; returns the events of this step.
     pub fn update(&mut self, dt: f64, input: &Input) -> &[Event] {
         self.events.clear();
+        if self.paused {
+            return &self.events;
+        }
         self.scene_time += dt;
         self.update_bucket(dt);
         if self.is_over() {
             return &self.events;
         }
 
-        self.elapsed += dt;
+        self.advance_day(dt);
         if self.elapsed >= self.config.day_length {
             self.end_game(Outcome::Night);
             return &self.events;
@@ -80,11 +83,19 @@ impl Game {
         let controls = Controls::read(input, &mut self.was_acting, &self.player);
         self.update_player(dt, &controls, input);
         self.update_cat(dt);
+        self.update_delighted_cat(dt);
         self.refill_brush(dt);
         if controls.action {
             self.paint_wall(dt);
         }
         &self.events
+    }
+
+    /// The day goes on, unless Ra holds the sun.
+    fn advance_day(&mut self, dt: f64) {
+        if !self.secrets.hold_sun(dt) {
+            self.elapsed += dt;
+        }
     }
 
     fn end_game(&mut self, outcome: Outcome) {

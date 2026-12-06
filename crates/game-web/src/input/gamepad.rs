@@ -1,7 +1,8 @@
 //! Gamepads, in the "standard" button layout of the Gamepad API: left stick or
 //! d-pad move and climb; A or the right trigger paint (or grab the ladder); the
-//! shoulder buttons switch paints; A or Start restart after the end; Back
-//! (Select, View) switches the music and Y the sound effects on or off.
+//! shoulder buttons switch paints; Start pauses and resumes during a game; A or
+//! Start restart after the end; Back (Select, View) switches the music and Y the
+//! sound effects on or off.
 
 use super::Directions;
 
@@ -73,6 +74,7 @@ pub enum GamepadCommand {
     CyclePaint(i32),
     ToggleMusic,
     ToggleEffects,
+    TogglePause,
 }
 
 /// The gamepads' state, polled once per frame.
@@ -111,6 +113,7 @@ impl Gamepads {
     pub fn commands(&self, game_over: bool) -> impl Iterator<Item = GamepadCommand> {
         let restart = game_over
             && (self.was_pressed(GamepadButton::A) || self.was_pressed(GamepadButton::Start));
+        let toggle_pause = !game_over && self.was_pressed(GamepadButton::Start);
         [
             self.was_pressed(GamepadButton::LeftShoulder)
                 .then_some(GamepadCommand::CyclePaint(-1)),
@@ -121,6 +124,7 @@ impl Gamepads {
                 .then_some(GamepadCommand::ToggleMusic),
             self.was_pressed(GamepadButton::Y)
                 .then_some(GamepadCommand::ToggleEffects),
+            toggle_pause.then_some(GamepadCommand::TogglePause),
         ]
         .into_iter()
         .flatten()
@@ -220,7 +224,6 @@ mod tests {
     #[test]
     fn a_or_start_restart_after_the_end() {
         let gamepads = polled(&[GamepadButton::Start], (0.0, 0.0));
-        assert_eq!(gamepads.commands(false).count(), 0);
         assert_eq!(
             gamepads.commands(true).collect::<Vec<_>>(),
             [GamepadCommand::Restart]
@@ -230,5 +233,21 @@ mod tests {
             gamepads.commands(true).collect::<Vec<_>>(),
             [GamepadCommand::Restart]
         );
+    }
+
+    #[test]
+    fn start_pauses_during_a_game() {
+        let mut gamepads = polled(&[GamepadButton::Start], (0.0, 0.0));
+        assert_eq!(
+            gamepads.commands(false).collect::<Vec<_>>(),
+            [GamepadCommand::TogglePause]
+        );
+        gamepads.update(&GamepadSnapshot {
+            pressed: GamepadButton::Start.mask(),
+            stick: (0.0, 0.0),
+        });
+        assert_eq!(gamepads.commands(false).count(), 0, "once per press");
+        let gamepads = polled(&[GamepadButton::A], (0.0, 0.0));
+        assert_eq!(gamepads.commands(false).count(), 0, "A paints");
     }
 }

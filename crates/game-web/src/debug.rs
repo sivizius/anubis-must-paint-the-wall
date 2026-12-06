@@ -6,7 +6,8 @@
 //!   `{ player: { x, climbHeight, state, facing, facingWall, paint, holdingCatFor },
 //!      ladder: { x, width, height }, cat: { x, state, facing, sleepTimer },
 //!      bucket: { x, knockedOver, angle, spill }, bed: { x, width },
-//!      game: { over, outcome, elapsed, dayProgress, paintedPercent, sceneTime },
+//!      game: { over, outcome, elapsed, dayProgress, paintedPercent, sceneTime, paused,
+//!              sunHaltLeft, rasHelp, catDelight },
 //!      paint: { id, customColor }, config: { dayLength, catSleepMin, … }, input }`.
 //!   `state` is e.g. `"walking"`, `"moving-ladder"`; `facing` is 1 (right) or -1;
 //!   `outcome` is `null`, `"won"`, `"bucket"` or `"night"`. `input` is the input in
@@ -27,6 +28,11 @@
 //!   samplesLoaded, melodiesLoaded, log }`: `context` is `null` before the first
 //!   gesture, else e.g. `"running"`; `section` is `"day"`, `"dusk"` or `null` (no music);
 //!   `log` lists what started playing since the last call, e.g. `"meow-3"`.
+//! - `anubis.pause()`, `anubis.resume()`: like the pause key (`state().game.paused`).
+//! - `anubis.deepPress(x, y)`: a deep press at view position (`x`, `y`), as from
+//!   Force Touch, a pen or a pressure-sensitive screen; returns the type of the
+//!   event it caused (`"cat-delighted"`, `"ra-halted-the-sun"`) or `null`.
+//!   `state().game.catDelight` is the delighted cat's progress (0 to 1) or `null`.
 
 use game_core::world::{BED_WIDTH, BUCKET_X, LADDER_HEIGHT, LADDER_WIDTH};
 use game_core::{CatState, Config, Event, Input, Outcome, PaintId, PlayerState};
@@ -97,6 +103,8 @@ fn event_name(event: Event) -> &'static str {
         Event::ClimbingStarted => "climbing-started",
         Event::ClimbingStopped => "climbing-stopped",
         Event::GameOver(_) => "game-over",
+        Event::CatDelighted => "cat-delighted",
+        Event::RaHaltedTheSun => "ra-halted-the-sun",
     }
 }
 
@@ -239,6 +247,13 @@ fn state(app: &mut App) -> JsValue {
                 .with("dayProgress", game.day_progress())
                 .with("paintedPercent", game.painted_percent())
                 .with("sceneTime", game.scene_time())
+                .with("paused", game.is_paused())
+                .with("sunHaltLeft", game.sun_halt_left())
+                .with("rasHelp", game.had_ras_help())
+                .with(
+                    "catDelight",
+                    game.cat_delight().map_or(JsValue::NULL, JsValue::from),
+                )
                 .build(),
         )
         .with(
@@ -380,6 +395,21 @@ impl AnubisDebugApi {
         with_app(|app| app.cycle_paint(step));
     }
 
+    pub fn pause(&self) {
+        with_app(App::pause);
+    }
+
+    pub fn resume(&self) {
+        with_app(|app| app.game.resume());
+    }
+
+    #[wasm_bindgen(js_name = deepPress)]
+    pub fn deep_press(&self, x: f64, y: f64) -> JsValue {
+        with_app(|app| app.deep_press((x, y)))
+            .flatten()
+            .map_or(JsValue::NULL, |event| event_name(event).into())
+    }
+
     #[wasm_bindgen(js_name = paintLayer)]
     pub fn paint_layer(&self) -> Vec<u8> {
         with_app(|app| app.game.paint_layer().rgba().to_vec()).unwrap_or_default()
@@ -424,6 +454,7 @@ mod tests {
     fn events_keep_their_javascript_names() {
         assert_eq!(event_name(Event::CatWokeUp), "cat-woke-up");
         assert_eq!(event_name(Event::GameOver(Outcome::Won)), "game-over");
+        assert_eq!(event_name(Event::RaHaltedTheSun), "ra-halted-the-sun");
         assert_eq!(
             player_state_name(PlayerState::MovingLadder),
             "moving-ladder"

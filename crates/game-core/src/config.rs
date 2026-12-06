@@ -31,6 +31,8 @@ pub struct Config {
     pub ladder_gap: f64,
     /// Fraction of the wall that may stay unpainted for 100 %.
     pub coverage_tolerance: f64,
+    /// How long the sun stands still when Ra halts it (a secret, once per game).
+    pub sun_halt_duration: f64,
 }
 
 impl Config {
@@ -52,6 +54,7 @@ impl Config {
         brush_radius: 22.0,
         ladder_gap: 6.0,
         coverage_tolerance: 0.04,
+        sun_halt_duration: 15.0,
     };
 }
 
