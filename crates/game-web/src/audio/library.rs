@@ -6,14 +6,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use js_sys::{Array, Promise, Reflect};
+use game_audio::samples::Sample;
+use game_audio::{Piece, Score, Scores};
+use js_sys::Promise;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use web_sys::{AudioBuffer, AudioContext, Response, Window};
-
-use super::arrangement::Scores;
-use super::samples::Sample;
-use super::score::{Note, Piece, Score, parse_pitch};
 
 /// The recordings and melodies loaded so far.
 #[derive(Clone, Default)]
@@ -49,11 +47,12 @@ impl Library {
         for piece in Piece::ALL {
             let scores = Rc::clone(&library.scores);
             fetch(window, &piece.url(), move |response| {
-                let Ok(json) = response.json() else {
+                let Ok(text) = response.text() else {
                     return;
                 };
-                when_resolved(&json, move |json| {
-                    scores.borrow_mut()[piece.index()] = score_from_json(&json);
+                when_resolved(&text, move |text| {
+                    scores.borrow_mut()[piece.index()] =
+                        text.as_string().and_then(|text| Score::from_json(&text));
                 });
             });
         }
@@ -62,10 +61,6 @@ impl Library {
 
     pub fn sample(&self, sample: Sample) -> Option<AudioBuffer> {
         self.samples.borrow()[sample.index()].clone()
-    }
-
-    pub fn score(&self, piece: Piece) -> Option<Score> {
-        self.scores.borrow()[piece.index()].clone()
     }
 
     /// Runs `f` with the melodies loaded so far.
@@ -104,41 +99,4 @@ fn when_resolved(promise: &Promise, f: impl FnOnce(JsValue) + 'static) {
     // Each is called at most once; the few closures of loading are kept for the page's life.
     on_fulfilled.forget();
     on_rejected.forget();
-}
-
-/// The length of a bar in crotchets, from a time signature such as `[6, 8]`.
-fn crotchets_per_bar(time_signature: &Array) -> Option<f64> {
-    let beats = time_signature.get(0).as_f64()?;
-    let beat_value = time_signature.get(1).as_f64()?;
-    let crotchets = beats * 4.0 / beat_value;
-    (crotchets > 0.0 && crotchets.is_finite()).then_some(crotchets)
-}
-
-/// Reads a melody in the format of `assets/music/README.md`; `None` if anything is missing.
-fn score_from_json(json: &JsValue) -> Option<Score> {
-    let number = |object: &JsValue, key: &str| Reflect::get(object, &key.into()).ok()?.as_f64();
-    let time_signature: Array = Reflect::get(json, &"time_signature".into())
-        .ok()?
-        .dyn_into()
-        .ok()?;
-    let notes: Array = Reflect::get(json, &"notes".into()).ok()?.dyn_into().ok()?;
-    let notes = notes
-        .iter()
-        .map(|note| {
-            let pitch = Reflect::get(&note, &"pitch".into()).ok()?;
-            let pitch = match pitch.as_string() {
-                Some(name) => Some(parse_pitch(&name)?),
-                None if pitch.is_null() => None,
-                None => return None,
-            };
-            let beats = number(&note, "beats").filter(|beats| *beats > 0.0)?;
-            Some(Note { pitch, beats })
-        })
-        .collect::<Option<Vec<_>>>()?;
-    Some(Score {
-        tempo_bpm: number(json, "tempo_bpm").filter(|tempo| *tempo > 0.0)?,
-        beats_per_bar: crotchets_per_bar(&time_signature)?,
-        pickup_beats: number(json, "pickup_beats").unwrap_or(0.0),
-        notes,
-    })
 }

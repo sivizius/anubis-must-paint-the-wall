@@ -1,6 +1,8 @@
 //! The transcribed melodies in `assets/music/` (format described in its
 //! `README.md`): pitches, durations in beats, tempo and bar length.
 
+use crate::json::Json;
+
 /// A melody that the game plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Piece {
@@ -57,6 +59,28 @@ impl Piece {
 
     pub fn index(self) -> usize {
         self as usize
+    }
+
+    /// The melody's file, built into the program (the browser fetches it instead).
+    pub fn json(self) -> &'static str {
+        match self {
+            Self::DoosYaLellee => include_str!("../../../assets/music/lane-doos-ya-lellee.json"),
+            Self::YaBuLGelfee => include_str!("../../../assets/music/lane-ya-bu-l-gelfee.json"),
+            Self::MaMarrWaSakanee => {
+                include_str!("../../../assets/music/lane-ma-marr-wa-sakanee.json")
+            }
+            Self::AshikRaAMubtelee => {
+                include_str!("../../../assets/music/lane-ashik-ra-a-mubtelee.json")
+            }
+            Self::AidaTriumphalMarch => {
+                include_str!("../../../assets/music/aida-triumphal-march.json")
+            }
+        }
+    }
+
+    /// Every melody, read from the files built into the program.
+    pub fn built_in_scores() -> crate::arrangement::Scores {
+        Self::ALL.map(|piece| Score::from_json(piece.json()))
     }
 }
 
@@ -145,6 +169,41 @@ impl Score {
         let end = self.total_beats() - trailing_rest;
         self.notes_between(end - beats, end)
     }
+
+    /// Reads a melody in the format of `assets/music/README.md`; `None` if anything is missing.
+    pub fn from_json(text: &str) -> Option<Self> {
+        let json = Json::parse(text)?;
+        let number = |object: &Json, key: &str| object.member(key).and_then(Json::as_f64);
+        let time_signature = json.member("time_signature")?.as_array()?;
+        let notes = json
+            .member("notes")?
+            .as_array()?
+            .iter()
+            .map(|note| {
+                let pitch = match note.member("pitch")? {
+                    Json::String(name) => Some(parse_pitch(name)?),
+                    Json::Null => None,
+                    _ => return None,
+                };
+                let beats = number(note, "beats").filter(|beats| *beats > 0.0)?;
+                Some(Note { pitch, beats })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(Score {
+            tempo_bpm: number(&json, "tempo_bpm").filter(|tempo| *tempo > 0.0)?,
+            beats_per_bar: crotchets_per_bar(time_signature)?,
+            pickup_beats: number(&json, "pickup_beats").unwrap_or(0.0),
+            notes,
+        })
+    }
+}
+
+/// The length of a bar in crotchets, from a time signature such as `[6, 8]`.
+fn crotchets_per_bar(time_signature: &[Json]) -> Option<f64> {
+    let beats = time_signature.first()?.as_f64()?;
+    let beat_value = time_signature.get(1)?.as_f64()?;
+    let crotchets = beats * 4.0 / beat_value;
+    (crotchets > 0.0 && crotchets.is_finite()).then_some(crotchets)
 }
 
 /// Semitones above C of the natural notes, `C` to `B`.
@@ -202,6 +261,69 @@ pub mod tests {
                     beats,
                 })
                 .collect(),
+        }
+    }
+
+    #[test]
+    fn reads_a_melody() {
+        let text = r#"{
+            "title": "A test", "tempo_bpm": 96, "time_signature": [6, 8], "pickup_beats": 0.5,
+            "notes": [{ "pitch": "D5", "beats": 0.5 }, { "pitch": null, "beats": 1 }]
+        }"#;
+        let score = Score::from_json(text).expect("a valid melody");
+        assert_eq!(score.tempo_bpm, 96.0);
+        assert_eq!(score.beats_per_bar, 3.0, "six quavers");
+        assert_eq!(score.pickup_beats, 0.5);
+        let rest = Note {
+            pitch: None,
+            beats: 1.0,
+        };
+        let d5 = Note {
+            pitch: Some(74),
+            beats: 0.5,
+        };
+        assert_eq!(score.notes, [d5, rest]);
+        let without_upbeat = text.replace(r#""pickup_beats": 0.5,"#, "");
+        assert_eq!(
+            Score::from_json(&without_upbeat).map(|score| score.pickup_beats),
+            Some(0.0)
+        );
+    }
+
+    #[test]
+    fn rejects_broken_melodies() {
+        let valid = r#"{"tempo_bpm": 96, "time_signature": [4, 4], "notes": [{"pitch": "C4", "beats": 1}]}"#;
+        assert!(Score::from_json(valid).is_some());
+        for (from, to) in [
+            ("96", "0"),
+            ("96", r#""fast""#),
+            ("[4, 4]", "[4]"),
+            ("[4, 4]", "[4, 0]"),
+            ("[4, 4]", r#""4/4""#),
+            (r#""C4""#, r#""H4""#),
+            (r#""C4""#, "60"),
+            (r#""beats": 1"#, r#""beats": 0"#),
+            (r#""beats": 1"#, r#""length": 1"#),
+            (r#""pitch""#, r#""note""#),
+            (r#""notes""#, r#""tune""#),
+            ("}]}", "}]"),
+        ] {
+            let broken = valid.replacen(from, to, 1);
+            assert_eq!(Score::from_json(&broken), None, "{broken}");
+        }
+    }
+
+    #[test]
+    fn every_melody_of_the_game_can_be_read() {
+        let scores = Piece::built_in_scores();
+        for piece in Piece::ALL {
+            let Some(score) = &scores[piece.index()] else {
+                panic!("{}", piece.name());
+            };
+            assert!(score.total_beats() > 8.0, "{}", piece.name());
+            assert!(score.tonic().is_some());
+            assert_eq!(piece.url(), format!("music/{}.json", piece.name()));
+            assert!(!piece.title().is_empty() && !piece.composer().is_empty());
         }
     }
 

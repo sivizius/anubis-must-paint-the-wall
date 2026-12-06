@@ -124,15 +124,16 @@ COVERAGE := target/coverage
 # Never below this line coverage, in per cent: the coverage measured when the
 # threshold was last raised, rounded down. Raise it whenever the coverage
 # improves (see CONTRIBUTING.md), never lower it.
-COVERAGE_MIN := 85
+COVERAGE_MIN := 90
 
 # Not measured: the browser glue in game-web, which only runs in a browser, as
 # it calls web-sys and js-sys at run time (natively these panic), and so has no
-# tests. Its logic lives in files that are measured (input/, audio/arrangement.rs,
+# tests. Its logic lives in files that are measured (input/, crates/game-audio,
 # …). Files that mix glue with tested logic (canvas.rs, page.rs, debug.rs, …) are
 # measured, glue and all. The list is documented in CONTRIBUTING.md.
 COVERAGE_GLUE := app events force_touch full_screen js lib share storage \
 	audio/effects audio/instruments audio/library audio/media_session audio/mod audio/music \
+	audio/output audio/settings \
 	device/mod device/vibration device/wake_lock
 space := $(subst ,, )
 # Not measured either: the GPU glue in game-render-gpu (renderer.rs), which needs a

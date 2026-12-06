@@ -21,6 +21,14 @@ All notable changes to this project are documented here. The format is based on
   the night, the three end screens and the pause screen, compared with reference images
   (`UPDATE_REFERENCES=1` regenerates them). `cargo run --profile fast --package game-render-skia --example
   frame_time` measures how long a frame takes: about 4 ms at 800 × 450 and 15 ms at 1920 × 1080 here.
+- Native sound for the desktop version: `crates/game-audio-native` plays the same music and effects without a
+  browser, through [cpal](https://github.com/RustAudio/cpal) (on Linux, ALSA). A small software synthesiser rebuilds
+  the Web Audio instruments (the plucked oud with its two strings and filter sweep, the ney with vibrato and breath,
+  the horn, the frame drum, the drone), with the same reverb and compressor; the recordings are decoded with
+  [Symphonia](https://github.com/pdeljanov/Symphonia)'s MP3 decoder (MPL-2.0, which the EUPL-1.2 lists as
+  compatible). Melodies and recordings are built into the program. The audio callback never allocates or locks: the
+  game sends it commands through a lock-free queue. `cargo run --release --package game-audio-native --example
+  render -- excerpt.wav` renders an excerpt without a sound card, and the tests check such renders by their levels.
 
 - Drawing on the GPU, explored (#65): `crates/game-render-gpu` draws the game with
   [vello](https://github.com/linebender/vello) on [wgpu](https://wgpu.rs) (Vulkan, Metal, Direct3D 12, OpenGL 4.3+),
@@ -39,6 +47,9 @@ All notable changes to this project are documented here. The format is based on
   3.3 MB instead of 4.0 MB, recorded in about 2 s. `make gameplay` (or `make gif`) writes `dist/gameplay.webp`;
   the deployment publishes it and the releases attach it. ImageMagick and `tools/record-gameplay.mjs` are gone,
   and `make ci` checks the demo with the Rust tests.
+- Everything that decides what sounds when (the melodies and their arrangement, the cues of events and steps, the
+  purr, the tunes at the end of the day, the switches) moved from `game-web` into the new crate
+  `crates/game-audio`, without any platform; `game-web` only plays it with Web Audio, and sounds as before.
 - The playtest advances the game without drawing it: `make playtest` takes 2 s instead of 25 s.
 - `make ci` only checks that the gameplay animation's demo still plays (`make demo-check`); the deployment and
   the releases still record the animation. A warm `make ci` now takes a few seconds (4 s here, from about 150 s

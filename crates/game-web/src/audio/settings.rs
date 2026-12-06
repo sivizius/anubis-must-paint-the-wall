@@ -1,13 +1,8 @@
 //! Remembers the sound switches in `localStorage`, like the paint selection.
 
+use game_audio::switches::{EFFECTS_STORAGE_KEY, MUSIC_STORAGE_KEY, parse_switch, switch_value};
 use game_render::SoundSwitches;
 use web_sys::{Storage, Window};
-
-/// Where the switches are stored, as `"on"` or `"off"`.
-pub const MUSIC_STORAGE_KEY: &str = "anubis-must-paint-the-wall.music";
-pub const EFFECTS_STORAGE_KEY: &str = "anubis-must-paint-the-wall.effects";
-const ON: &str = "on";
-const OFF: &str = "off";
 
 /// The browser's storage for the switches, if it allows any.
 pub struct SwitchStorage {
@@ -48,25 +43,7 @@ impl SwitchStorage {
     fn set(&self, key: &str, on: bool) {
         if let Some(storage) = &self.storage {
             // Storage may be full or disabled; the switch just isn't remembered.
-            let _ = storage.set_item(key, if on { ON } else { OFF });
+            let _ = storage.set_item(key, switch_value(on));
         }
-    }
-}
-
-/// A stored switch: only `"off"` turns it off.
-fn parse_switch(saved: Option<&str>) -> bool {
-    saved != Some(OFF)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn switches_are_on_unless_turned_off() {
-        assert!(parse_switch(None));
-        assert!(parse_switch(Some(ON)));
-        assert!(parse_switch(Some("nonsense")));
-        assert!(!parse_switch(Some(OFF)));
     }
 }

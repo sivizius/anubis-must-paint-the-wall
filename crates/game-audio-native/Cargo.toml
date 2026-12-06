@@ -1,0 +1,22 @@
+[package]
+name = "game-audio-native"
+description = "Native sound of Anubis MUST Paint the Wall: a software synthesiser and the recordings, through cpal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+game-audio = { path = "../game-audio" }
+game-core = { path = "../game-core" }
+# The sound card (Apache-2.0); on Linux through ALSA.
+cpal = "0.18"
+# A lock-free queue from the game to the audio callback (MIT or Apache-2.0).
+rtrb = "0.4"
+# Decodes the MP3 recordings in pure Rust (MPL-2.0, which the EUPL-1.2 lists as
+# compatible); only the MP3 decoder, nothing else.
+symphonia = { version = "0.6", default-features = false, features = ["mp3"] }
+
+[lints]
+workspace = true

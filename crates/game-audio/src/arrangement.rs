@@ -8,7 +8,7 @@
 //! oud below, over a darker drone and a busier drum, played in A♭ and then, as
 //! in Verdi's score, in B. The music changes at the next bar line.
 
-use super::score::{Piece, Score};
+use crate::score::{Piece, Score};
 
 /// Part of the day, as far as the music is concerned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -438,7 +438,7 @@ impl Arranger {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audio::score::tests::score;
+    use crate::score::tests::score;
 
     /// A short tune for every piece: one bar after a crotchet upbeat, ending on its tonic.
     fn scores() -> Scores {

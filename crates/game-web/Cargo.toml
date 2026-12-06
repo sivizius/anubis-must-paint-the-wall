@@ -11,6 +11,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+game-audio = { path = "../game-audio" }
 game-core = { path = "../game-core" }
 game-render = { path = "../game-render" }
 # Must be exactly the version of wasm-bindgen-cli in the pinned nixpkgs.
