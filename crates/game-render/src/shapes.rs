@@ -3,8 +3,9 @@
 use core::f64::consts::TAU;
 
 use game_core::Rgb;
+use game_core::paint::Paint as WallPaint;
 
-use crate::canvas::{Canvas, Gradient, Rgba};
+use crate::canvas::{Canvas, Gradient, Paint, Rgba};
 
 /// A corner of a triangle.
 pub type Point = (f64, f64);
@@ -61,4 +62,22 @@ pub fn draw_glow(canvas: &mut dyn Canvas, x: f64, y: f64, radius: f64, colour: R
 /// Rounds an opacity to thousandths, as the JavaScript version writes them (`toFixed(3)`).
 pub fn round_alpha(alpha: f64) -> f64 {
     (alpha * 1000.0).round() / 1000.0
+}
+
+/// How a paint for the wall is shown along the line `(x0, y0)` → `(x1, y1)`:
+/// in its colour, or with its stripes as hard-edged bands of a gradient.
+pub fn wall_paint_style(paint: WallPaint, x0: f64, y0: f64, x1: f64, y1: f64) -> Paint {
+    match paint {
+        WallPaint::Solid(colour) => colour.into(),
+        WallPaint::Stripes(stripes) => {
+            let count = stripes.len() as f64;
+            let mut gradient = Gradient::linear(x0, y0, x1, y1);
+            for (i, &colour) in stripes.iter().enumerate() {
+                gradient = gradient
+                    .stop(i as f64 / count, colour)
+                    .stop((i + 1) as f64 / count, colour);
+            }
+            gradient.into()
+        }
+    }
 }
