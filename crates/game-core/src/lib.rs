@@ -7,7 +7,10 @@
 
 pub mod colour;
 pub mod day;
+mod json;
 pub mod layout;
+pub mod paint;
 
 pub use colour::Rgb;
 pub use layout::{VIEW_HEIGHT, VIEW_WIDTH};
+pub use paint::{PAINTS, Paint, PaintId, PaintSelection};
