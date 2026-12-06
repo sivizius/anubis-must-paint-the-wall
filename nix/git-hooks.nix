@@ -17,6 +17,15 @@ let
     export PATH=${lib.makeBinPath [ pkgs.git ]}:$PATH
     exec ${lib.getExe pkgs.gitleaks} git --pre-commit --staged --redact --no-banner --verbose
   '';
+
+  # typos, with British spellings (colour, licence, behaviour, …) as the norm.
+  britishTypos = "${lib.getExe pkgs.typos} --config ${typosConfig}";
+  typosConfig = pkgs.writeText "typos.toml" ''
+    [default]
+    locale = "en-gb"
+    # `inline code` keeps the spelling of the code it quotes.
+    extend-ignore-re = ["`[^`\n]*`"]
+  '';
 in
 {
   # Syntax checks
@@ -51,6 +60,22 @@ in
   editorconfig-checker = {
     enable = true;
     excludes = [ "^LICENSE$" ]; # the official licence text, kept verbatim
+  };
+
+  # British English in prose and commit messages. Code is not checked, as web
+  # APIs use American spellings (`color`, `center`).
+  british-english = {
+    enable = true;
+    name = "British English (typos)";
+    entry = britishTypos;
+    files = "(\\.md$|^\\.github/ISSUE_TEMPLATE/)";
+    excludes = [ "^LICENSE$" ];
+  };
+  british-english-commit-message = {
+    enable = true;
+    name = "British English in the commit message (typos)";
+    entry = britishTypos;
+    stages = [ "commit-msg" ];
   };
 
   # Hygiene

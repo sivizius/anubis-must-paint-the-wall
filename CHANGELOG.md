@@ -18,11 +18,15 @@ All notable changes to this project are documented here. The format is based on
 - Nix flake, `default.nix` and `shell.nix`; Makefile; EditorConfig.
 - GitHub Actions for CI and deployment to GitHub Pages; Dependabot; issue and pull request templates.
 - EUPL-1.2 licence.
+- Pre-commit hooks via git-hooks.nix: syntax checks, linting (Biome, actionlint, markdownlint, nixfmt,
+  deadnix, statix, editorconfig-checker), gitleaks, and British English checks for documentation and
+  commit messages.
 
 ### Changed
 
 - Rewrote `game.js` for readability: descriptive names, named states and constants, small functions.
 - Painting over a different colour now uses up paint; only repainting the same colour is free.
+- All text is in British English.
 
 ### Fixed
 
