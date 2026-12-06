@@ -71,6 +71,8 @@ SEED ?= $(firstword $(filter-out $(CURDIR),$(shell git worktree list --porcelain
 .PHONY: seed-target
 seed-target: ## Start target/ from another checkout's (SEED=dir, default: the main worktree)
 	@test -d target && echo "target/ exists already" || cp -a --reflink=auto $(SEED)/target target
+	@# The coverage data belongs to the other checkout's sources and would skew this one's report.
+	@rm -rf target/llvm-cov-target target/coverage
 
 .PHONY: warm-target
 warm-target: ## Build the dependencies for every profile, so seeded worktrees start warm
