@@ -51,6 +51,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `crates/game-render-skia/`   | The `Canvas` on tiny-skia, for the native version; screenshot tests      |
 | `crates/game-render-gpu/`    | The `Canvas` on vello and wgpu, on the GPU (see `docs/gpu-rendering.md`) |
 | `crates/game-web/`           | The browser layer: main loop, input, storage, the debug API              |
+| `crates/game-desktop/`       | The native desktop app: window, input, gamepads, rumble, settings        |
 | `crates/game-web/www/`       | The page, styles, web app manifest, service worker and icons             |
 | `crates/game-audio/`         | What sounds when (melodies, arrangement, cues, purr), for every platform |
 | `crates/game-audio-native/`  | Plays it natively: a synthesiser and the recordings, through `cpal`      |
@@ -142,6 +143,11 @@ that runs as WebAssembly. These files are left out of the report (`COVERAGE_GLUE
 Nor is `crates/game-render-gpu/src/renderer.rs` (`COVERAGE_GPU`), which opens the GPU and draws on it: CI has no
 GPU, nor a software renderer. The canvas it draws, with the paths, paints and text, is measured; the screenshot
 tests that run it on a GPU are ignored by default (see [GPU rendering](docs/gpu-rendering.md) for running them).
+
+Likewise in `game-desktop`, whose glue needs a display and gamepads (`COVERAGE_DESKTOP_GLUE`): `main.rs` (the
+command line), `window.rs` (the window, its events and the frames, with winit and softbuffer) and `devices.rs` (the
+gamepads and their motors, with gilrs). Its logic is in `app.rs`, `input/`, `haptics.rs`, `settings.rs` and
+`pixels.rs`, which are measured.
 
 Their logic, as far as it can be, lives in files that are measured: the input (`input/`), everything that decides
 what sounds when (`crates/game-audio`), rumble patterns (`device/rumble.rs`). Files that mix glue with tested logic

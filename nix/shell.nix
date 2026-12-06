@@ -19,6 +19,7 @@
   watchexec,
   pkg-config,
   alsa-lib,
+  udev,
   # Pre-commit hooks from git-hooks.nix; only the flake passes these in.
   preCommit ? null,
 }:
@@ -41,10 +42,12 @@ mkShell {
     cargo-llvm-cov # `make coverage`
     watchexec # `make dev`: rebuild on every change
   ]
-  # The native sound (game-audio-native) plays through ALSA on Linux.
+  # On Linux, the native sound plays through ALSA, and the desktop app's gamepads (gilrs)
+  # read devices through libudev.
   ++ lib.optionals stdenv.hostPlatform.isLinux [
     pkg-config
     alsa-lib
+    udev
   ]
   # Chromium (for `make playtest`) is not packaged for every platform.
   ++ lib.optional (lib.meta.availableOn stdenv.hostPlatform chromium) chromium
