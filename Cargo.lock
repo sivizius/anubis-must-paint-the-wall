@@ -43,10 +43,18 @@ name = "game-core"
 version = "1.0.0"
 
 [[package]]
+name = "game-render"
+version = "1.0.0"
+dependencies = [
+ "game-core",
+]
+
+[[package]]
 name = "game-web"
 version = "1.0.0"
 dependencies = [
  "game-core",
+ "game-render",
  "wasm-bindgen",
  "web-sys",
 ]

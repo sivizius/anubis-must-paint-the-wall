@@ -48,7 +48,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `flake.nix`, `nix/`, `*.nix`              | Nix packaging and development shell                             |
 | `.github/`                                | CI, GitHub Pages deployment and issue/PR templates              |
 | `wiki/`                                   | The GitHub wiki; published by a workflow, so edit it here       |
-| `Cargo.toml`, `crates/`                   | The Rust rewrite: `game-core` (logic), `game-web` (browser)     |
+| `Cargo.toml`, `crates/`                   | The Rust rewrite: `game-core`, `game-render`, `game-web`        |
 | `docs/adr/`                               | Architecture decision records                                   |
 
 ## Guidelines

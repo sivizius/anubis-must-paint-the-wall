@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format is based on
 
 - The Rust/WebAssembly rewrite has begun: a Cargo workspace with `game-core` and `game-web`, built and checked by
   Nix and CI (formatting, clippy, tests, licences, size budget), and previewed at `/rust/` on GitHub Pages.
+- The Rust preview at `/rust/` shows the animated room and the view through its windows, with a day passing every
+  minute: the scenery is drawn by the new `game-render` crate, against a small canvas trait.
 
 - After holding the cat for 30 seconds, Anubis sits down cross-legged and pets it. Moving makes him stand up again,
   still holding the cat.
