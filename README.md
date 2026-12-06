@@ -31,7 +31,8 @@ behind the sphinx; when the moon is up and the night is complete, the day is ove
   to finish the wall.
 - Stand next to the ladder and hold **Paint** to grab it, then walk to carry it along.
 - Every now and then the cat wakes up and heads for the bucket. Walk into it to pick it up, and carry it back to
-  its bed before it knocks the bucket over.
+  its bed before it knocks the bucket over. Hold it for half a minute and Anubis sits down to pet it; move to get
+  going again.
 - Choose the paint with the swatches in the top right corner: the trans pride flag, a single colour, or **+** for
   any colour you like. Painting over a different colour uses up paint, too. The game remembers your choice.
 
