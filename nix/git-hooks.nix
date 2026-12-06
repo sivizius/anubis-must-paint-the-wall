@@ -84,11 +84,7 @@ in
   mixed-line-endings.enable = true;
   check-executables-have-shebangs.enable = true;
   check-shebang-scripts-are-executable.enable = true;
-  check-added-large-files = {
-    enable = true;
-    # The gameplay GIF in docs/ is a few MB.
-    args = [ "--maxkb=5000" ];
-  };
+  check-added-large-files.enable = true;
 
   # Secrets
   gitleaks = {

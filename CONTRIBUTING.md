@@ -43,7 +43,7 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
 | `manifest.webmanifest`, `sw.js`, `icons/` | Web app: manifest, offline service worker, icons                |
 | `game.js`                                 | The whole game: configuration, state, input, update and drawing |
 | `test/`                                   | Tests (Node's built-in test runner, with a fake browser)        |
-| `tools/record-gameplay.mjs`               | Records `docs/gameplay.gif` in headless Chromium                |
+| `tools/record-gameplay.mjs`               | Records the README's gameplay GIF in headless Chromium          |
 | `flake.nix`, `nix/`, `*.nix`              | Nix packaging and development shell                             |
 | `.github/`                                | CI, GitHub Pages deployment and issue/PR templates              |
 
@@ -59,7 +59,8 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
   in landscape and portrait.
 - **Tests:** add or update tests in `test/` for gameplay changes. The harness in `test/harness.mjs` runs
   the real `game.js` with simulated time and input.
-- **Gameplay GIF:** if a change is visible in the game, re-record it with `make gif`.
+- **Gameplay GIF:** the deployment records it from the scripted demo in `tools/record-gameplay.mjs` and
+  publishes it with the game. If a change breaks the demo, update the demo; `make gif` records it locally.
 - **Changelog:** add a line to [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
 
 ## Pull requests

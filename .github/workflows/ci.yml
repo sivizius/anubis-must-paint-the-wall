@@ -41,3 +41,17 @@ jobs:
         run: nix flake check --print-build-logs
       - name: Classic nix-build
         run: nix-build --no-out-link
+
+  gif:
+    name: Gameplay GIF
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - name: Record the scripted demo
+        run: nix develop --command make gif
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gameplay-gif
+          path: dist/gameplay.gif
+          retention-days: 14

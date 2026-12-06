@@ -9,7 +9,7 @@
 [![Vanilla JS](https://img.shields.io/badge/made%20with-vanilla%20JS-f7df1e?logo=javascript&logoColor=black)](game.js)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
 
-![Gameplay: Anubis paints the trans pride flag onto the wall from the ladder, refills his brush and carries the cat back to its bed](docs/gameplay.gif)
+![Gameplay: Anubis paints the trans pride flag onto the wall from the ladder, refills his brush and carries the cat back to its bed](https://sivizius.github.io/anubis-must-paint-the-wall/gameplay.gif)
 
 Anubis has one job: paint the whole wall. By default he paints it as a **trans pride flag**: light blue, pink,
 white, pink, light blue. The brush picks the right colour for each stripe by itself. You can also pick a single
@@ -57,7 +57,7 @@ See [INSTALL.md](INSTALL.md) for all the ways to run, build and host it.
 ```sh
 nix develop       # or: nix-shell. Optional; you only need Node.js 22+ for the tests
 make test         # run the test suite
-make gif          # re-record docs/gameplay.gif
+make gif          # record the gameplay GIF into dist/
 make              # list all targets
 ```
 

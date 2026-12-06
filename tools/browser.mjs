@@ -31,7 +31,16 @@ export async function launchBrowser({ chromium = process.env.CHROMIUM || "chromi
   const profile = mkdtempSync(path.join(tmpdir(), "anubis-chromium-"));
   const proc = spawn(
     chromium,
-    ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--disable-gpu", "about:blank"],
+    [
+      "--headless=new",
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--disable-gpu",
+      // CI runners (Ubuntu 24.04) don't allow the user namespaces Chromium's sandbox needs.
+      ...(process.env.CI ? ["--no-sandbox"] : []),
+      "about:blank"
+    ],
     { stdio: "ignore" }
   );
   proc.on("error", (err) => {

@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 // Records the scripted demo below in headless Chromium and writes
-// docs/gameplay.gif. Needs Chromium (CHROMIUM=...) and ImageMagick (MAGICK=...).
+// dist/gameplay.gif, which the deployment publishes next to the game. Needs
+// Chromium (CHROMIUM=...) and ImageMagick (MAGICK=...).
 //
 //   node tools/record-gameplay.mjs [output.gif]
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { launchBrowser } from "./browser.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const output = path.resolve(process.argv[2] ?? path.join(root, "docs", "gameplay.gif"));
+const output = path.resolve(process.argv[2] ?? path.join(root, "dist", "gameplay.gif"));
+mkdirSync(path.dirname(output), { recursive: true });
 const magick = process.env.MAGICK || "magick";
 const FPS = 15;
 const FRAMES_PER_CAPTURE = 60 / FPS;
