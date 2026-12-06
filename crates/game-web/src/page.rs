@@ -1,5 +1,6 @@
 //! The page around the game: the canvas and its size, the colour picker over
-//! the custom paint swatch, the on-screen touch controls, and the service worker.
+//! the custom paint swatch, the on-screen touch controls (with the buttons for
+//! pausing and full screen), and the service worker.
 
 use game_core::layout::{Rect, paint_swatch_hit_rect};
 use game_core::{PaintId, Rgb};
@@ -17,6 +18,12 @@ const CANVAS_ID: &str = "game";
 const CUSTOM_COLOUR_INPUT_ID: &str = "custom-color";
 const TOUCH_BUTTON_ID: &str = "btn-paint";
 const DPAD_ID: &str = "dpad";
+const PAUSE_BUTTON_ID: &str = "btn-pause";
+const FULL_SCREEN_BUTTON_ID: &str = "btn-full-screen";
+/// The class of a small touch button that is switched on (paused, or in full screen).
+const ON_CLASS: &str = "on";
+const ARIA_LABEL: &str = "aria-label";
+const DISABLED_ATTRIBUTE: &str = "disabled";
 const DPAD_ARROW_SELECTOR: &str = ".dpad-arrow";
 const DPAD_DIRECTION_ATTRIBUTE: &str = "data-dir";
 /// The class of a touch control that is held.
@@ -39,6 +46,44 @@ pub fn custom_swatch_css_rect(viewport: &Viewport, css_per_canvas_pixel: f64) ->
     )
 }
 
+/// A small touch button with two states, and how they are labelled for screen readers.
+pub struct SwitchButton {
+    pub element: HtmlElement,
+    labels: [&'static str; 2],
+    /// The state shown, once it was shown: (on, enabled).
+    shown: Option<(bool, bool)>,
+}
+
+impl SwitchButton {
+    fn find(
+        document: &Document,
+        id: &str,
+        off_label: &'static str,
+        on_label: &'static str,
+    ) -> Option<Self> {
+        Some(Self {
+            element: element_by_id(document, id)?,
+            labels: [off_label, on_label],
+            shown: None,
+        })
+    }
+
+    /// Shows the button as switched on or off, and whether it can be pressed.
+    fn show(&mut self, on: bool, enabled: bool) {
+        if self.shown == Some((on, enabled)) {
+            return;
+        }
+        self.shown = Some((on, enabled));
+        let _ = self.element.class_list().toggle_with_force(ON_CLASS, on);
+        let _ = self
+            .element
+            .set_attribute(ARIA_LABEL, self.labels[usize::from(on)]);
+        let _ = self
+            .element
+            .toggle_attribute_with_force(DISABLED_ATTRIBUTE, !enabled);
+    }
+}
+
 /// An arrow of the d-pad, and the direction it shows.
 struct DpadArrow {
     element: Element,
@@ -57,6 +102,10 @@ pub struct Page {
     pub touch_button: Option<HtmlElement>,
     pub dpad: Option<HtmlElement>,
     dpad_arrows: Vec<DpadArrow>,
+    /// Pauses and continues the game.
+    pub pause_button: Option<SwitchButton>,
+    /// Enters and leaves full screen; hidden where it is not offered.
+    pub full_screen_button: Option<SwitchButton>,
 }
 
 fn element_by_id<T: JsCast>(document: &Document, id: &str) -> Option<T> {
@@ -91,6 +140,13 @@ impl Page {
             touch_button: element_by_id(&document, TOUCH_BUTTON_ID),
             dpad_arrows: dpad.as_ref().map(dpad_arrows).unwrap_or_default(),
             dpad,
+            pause_button: SwitchButton::find(&document, PAUSE_BUTTON_ID, "Pause", "Continue"),
+            full_screen_button: SwitchButton::find(
+                &document,
+                FULL_SCREEN_BUTTON_ID,
+                "Full screen",
+                "Leave full screen",
+            ),
         };
         page.resize();
         Ok(page)
@@ -220,6 +276,21 @@ impl Page {
                 .element
                 .class_list()
                 .toggle_with_force(ACTIVE_CLASS, held);
+        }
+    }
+
+    /// Shows whether the game is paused on the pause button; it can't be pressed once the game is over.
+    pub fn show_paused(&mut self, paused: bool, game_over: bool) {
+        if let Some(button) = &mut self.pause_button {
+            button.show(paused, !game_over);
+        }
+    }
+
+    /// Shows the full-screen button where full screen is `offered`, and whether it is `active`.
+    pub fn show_full_screen(&mut self, offered: bool, active: bool) {
+        if let Some(button) = &mut self.full_screen_button {
+            button.element.set_hidden(!offered);
+            button.show(active, true);
         }
     }
 

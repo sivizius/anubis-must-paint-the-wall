@@ -4,12 +4,13 @@
 
 use crate::colour::Rgb;
 use crate::config::Config;
-use crate::layout::RETRY_BUTTON;
+use crate::layout::{RETRY_BUTTON, SHARE_BUTTON};
 use crate::outcome::{EndScreen, Event, Outcome};
 use crate::paint::{Paint, PaintId, PaintSelection, paint_swatch_at};
 use crate::paint_layer::PaintLayer;
 use crate::rng::Rng;
 use crate::secrets::Secrets;
+use crate::share::DayResult;
 use crate::world::{Bucket, Cat, Ladder, Player};
 
 /// The whole game.
@@ -149,6 +150,11 @@ impl Game {
         self.is_over() && RETRY_BUTTON.contains(x, y)
     }
 
+    /// Whether a click at view position (`x`, `y`) hits the end screen's "Share" button.
+    pub fn is_share_button_at(&self, x: f64, y: f64) -> bool {
+        self.is_over() && SHARE_BUTTON.contains(x, y)
+    }
+
     /// The paint whose swatch is at view position (`x`, `y`), if any.
     pub fn paint_swatch_at(&self, x: f64, y: f64) -> Option<PaintId> {
         paint_swatch_at(x, y)
@@ -223,6 +229,18 @@ impl Game {
             screen.with_ras_help()
         } else {
             screen
+        })
+    }
+
+    /// How the day went, once the game is over: for sharing the result.
+    pub fn day_result(&self) -> Option<DayResult> {
+        Some(DayResult {
+            outcome: self.outcome?,
+            paint: self.paint_selection.id,
+            elapsed: self.elapsed,
+            day_progress: self.day_progress(),
+            painted_percent: self.painted_percent,
+            ras_help: self.had_ras_help(),
         })
     }
 

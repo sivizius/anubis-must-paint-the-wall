@@ -8,6 +8,7 @@ use web_sys::{AudioNode, GainNode};
 use super::arrangement::{Arranger, MusicEvent, Scores, Section};
 use super::instruments::{Drone, play};
 use super::output::{AudioOutput, ramp_to};
+use super::score::Piece;
 
 /// How far ahead notes are scheduled; animation frames come far more often.
 const LOOKAHEAD_SECONDS: f64 = 0.3;
@@ -24,6 +25,8 @@ pub struct MusicPlayer {
     level: GainNode,
     drone: Option<Drone>,
     events: Vec<MusicEvent>,
+    /// The piece that started last.
+    piece: Option<Piece>,
 }
 
 impl MusicPlayer {
@@ -37,16 +40,17 @@ impl MusicPlayer {
             level,
             drone: None,
             events: Vec::new(),
+            piece: None,
         })
     }
 
-    /// Schedules what comes next, in `section`; returns the pieces that started, for the debug log.
+    /// Schedules what comes next, in `section`; returns the pieces that started.
     pub fn update(
         &mut self,
         output: &AudioOutput,
         scores: &Scores,
         section: Section,
-    ) -> Vec<&'static str> {
+    ) -> Vec<Piece> {
         let now = output.now();
         if self.arranger.is_behind(now) {
             // The page was in the background: start afresh rather than catch up.
@@ -70,12 +74,18 @@ impl MusicPlayer {
                     drone.stop(now, time);
                 }
                 self.drone = Drone::start(output, &destination, time, root, dark).ok();
-                started.push(piece.name());
+                self.piece = Some(piece);
+                started.push(piece);
             } else {
                 let _ = play(output, &destination, event);
             }
         }
         started
+    }
+
+    /// The piece that started last, if any.
+    pub fn piece(&self) -> Option<Piece> {
+        self.piece
     }
 
     /// The section playing now.

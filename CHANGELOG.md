@@ -22,6 +22,15 @@ All notable changes to this project are documented here. The format is based on
   while paused, and haptics stop.
 - Two secrets for a deep press (Force Touch, a pen pressed hard, or a pressure-sensitive screen); see the player
   guide in the wiki, if you don't mind spoilers (#74).
+- A **Pause** button in the touch controls, next to **Paint**; it reads **Continue** while paused (#36).
+- Full screen with `F` or the **Full screen** button in the touch controls, where the browser supports it (#35). On
+  phones the game then turns to landscape, where the browser allows it. It is not offered when the game is installed
+  and already runs in full screen, nor on iPhones, which only allow full screen for videos.
+- Share the result from the end screen with **Share** or `S` (#37): a good-humoured line about your day, with the
+  paint, the time and the link, and a picture of the wall where the share sheet takes files. Without a share sheet,
+  the line and the link are copied to the clipboard, and the button says "Copied!".
+- Media controls for the music (#38): the system shows the melody playing with the game's icon, and media keys and
+  lock screens switch the music on (play) and off (pause), while the game goes on.
 - The debug API can pause and resume the game and make deep presses (`anubis.pause()`, `anubis.resume()`,
   `anubis.deepPress(x, y)`).
 

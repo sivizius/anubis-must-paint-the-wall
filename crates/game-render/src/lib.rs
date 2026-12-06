@@ -37,6 +37,7 @@ mod mock;
 mod tests;
 
 pub use canvas::{Canvas, Composite, Font, Gradient, LineJoin, Paint, Rgba, TextAlign};
+pub use end_screen::ShareButton;
 pub use frame::{Viewport, begin_frame};
 pub use game_view::{GameRenderer, Overlay};
 pub use image::RgbaImage;

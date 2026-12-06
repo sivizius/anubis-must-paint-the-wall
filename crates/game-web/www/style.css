@@ -80,7 +80,12 @@ html, body {
   }
 
   .controls-move { grid-area: move; }
-  .controls-action { grid-area: action; }
+  /* The small buttons above the Paint button. */
+  .controls-action {
+    grid-area: action;
+    flex-direction: column;
+    gap: 12px;
+  }
 
   /* Portrait: game on top, controls below. */
   .layout {
@@ -121,6 +126,70 @@ html, body {
   }
 }
 
+/* Pause and full screen, side by side. */
+.small-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.small-button {
+  width: 64px;
+  height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #d4d4d8;
+  background: #18181b;
+  border: 2px solid #3f3f46;
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+
+.small-button svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0;
+}
+
+#btn-full-screen svg {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.small-button:active {
+  background: #27272a;
+}
+
+.small-button[hidden] {
+  display: none;
+}
+
+.small-button:disabled {
+  opacity: 0.4;
+}
+
+.small-button.on {
+  color: #fff;
+  border-color: #38bdf8;
+}
+
+/* Each button shows the icon and label of its state. */
+.small-button.on .when-off,
+.small-button:not(.on) .when-on {
+  display: none;
+}
+
 .dpad {
   position: relative;
   width: 132px;
@@ -155,6 +224,7 @@ html, body {
 }
 
 #btn-paint {
+  flex-shrink: 0;
   width: 112px;
   height: 112px;
   display: flex;

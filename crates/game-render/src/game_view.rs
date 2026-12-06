@@ -11,7 +11,7 @@ use crate::anubis::draw_anubis;
 use crate::canvas::{Canvas, LineJoin};
 use crate::cat::{draw_delighted_cat, draw_sleeping_cat, draw_walking_cat};
 use crate::credits::draw_credits;
-use crate::end_screen::draw_end_screen;
+use crate::end_screen::{ShareButton, draw_end_screen};
 use crate::hud::draw_hud;
 use crate::image::RgbaImage;
 use crate::margin_buttons::{SoundSwitches, draw_margin_buttons};
@@ -34,6 +34,8 @@ pub struct Overlay {
     pub sound: SoundSwitches,
     /// Whether the credits are shown.
     pub credits_open: bool,
+    /// The end screen's share button.
+    pub share: ShareButton,
 }
 
 /// Draws frames of the game, keeping what has to persist between frames (the
@@ -66,6 +68,27 @@ impl GameRenderer {
                 .pixels_mut()
                 .copy_from_slice(game.paint_layer().rgba());
         }
+        self.draw_scene(canvas, game, overlay.action_held);
+        draw_hud(canvas, game, overlay.pointer);
+        draw_margin_buttons(canvas, overlay.sound);
+        if let Some(end_screen) = game.end_screen() {
+            draw_end_screen(canvas, &end_screen, overlay.share);
+        }
+        if overlay.credits_open {
+            draw_credits(canvas);
+        } else if game.is_paused() {
+            draw_pause_screen(canvas);
+        }
+    }
+
+    /// A picture of the room with the painted wall, without the HUD and the end
+    /// screen: for sharing the result. Shows the paint layer as of the last frame.
+    pub fn draw_picture(&self, canvas: &mut dyn Canvas, game: &Game) {
+        self.draw_scene(canvas, game, false);
+    }
+
+    /// The room, the cat and Anubis, lit by the time of day.
+    fn draw_scene(&self, canvas: &mut dyn Canvas, game: &Game, action_held: bool) {
         let scene = Scene {
             day_progress: game.day_progress(),
             scene_time: game.scene_time(),
@@ -73,18 +96,8 @@ impl GameRenderer {
         };
         canvas.set_line_join(LineJoin::Round);
         self.draw_environment(canvas, game, &scene);
-        draw_anubis(canvas, game, overlay.action_held);
+        draw_anubis(canvas, game, action_held);
         draw_room_lighting(canvas, &scene);
-        draw_hud(canvas, game, overlay.pointer);
-        draw_margin_buttons(canvas, overlay.sound);
-        if let Some(end_screen) = game.end_screen() {
-            draw_end_screen(canvas, &end_screen);
-        }
-        if overlay.credits_open {
-            draw_credits(canvas);
-        } else if game.is_paused() {
-            draw_pause_screen(canvas);
-        }
     }
 
     /// The room with everything in it, except Anubis.
