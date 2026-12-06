@@ -91,8 +91,11 @@ const resizeCanvas = () => {
   const dpr = window.devicePixelRatio || 1;
   const cssWidth = canvas.clientWidth || window.innerWidth;
   const cssHeight = canvas.clientHeight || window.innerHeight;
-  canvas.width = Math.round(cssWidth * dpr);
-  canvas.height = Math.round(cssHeight * dpr);
+  const width = Math.round(cssWidth * dpr);
+  const height = Math.round(cssHeight * dpr);
+  // Assigning the size clears the canvas, even to the same value.
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
   const scale = Math.min(canvas.width / VIEW_WIDTH, canvas.height / VIEW_HEIGHT);
   viewport = {
     scale,
