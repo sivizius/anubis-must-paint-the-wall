@@ -104,6 +104,8 @@ public-domain or CC0 recordings. No licence requires attribution, but every sour
 - **Cat sounds** from Wikimedia Commons: meows by freemaster2, George Miquilena and Tsester (CC0 1.0) and by
   Heismark (public domain); the purr by Insanejeff (public domain).
 - **Sound effects** by Kenney ([www.kenney.nl](https://www.kenney.nl)), from *Impact Sounds* and *RPG Audio*, CC0 1.0.
+- **Font** of the native version (in the making): Noto Sans by the Noto Project Authors, under the SIL Open Font
+  License 1.1 ([`OFL.txt`](crates/game-render-skia/fonts/OFL.txt)).
 
 ## Licence
 

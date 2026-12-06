@@ -48,6 +48,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | ---------------------------- | ------------------------------------------------------------------------ |
 | `crates/game-core/`          | All game logic, without any browser dependency; tested with `cargo test` |
 | `crates/game-render/`        | All drawing, against a small `Canvas` trait                              |
+| `crates/game-render-skia/`   | The `Canvas` on tiny-skia, for the native version; screenshot tests      |
 | `crates/game-web/`           | The browser layer: main loop, input, storage, the debug API              |
 | `crates/game-web/www/`       | The page, styles, web app manifest, service worker and icons             |
 | `crates/game-web/src/audio/` | Music and sound effects (Web Audio), and the melodies' arrangement       |
@@ -78,7 +79,10 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 - **Difficulty:** `make ci` runs `make playtest`: an automated player must finish the wall before nightfall. If a
   change makes that fail, the game got harder; adjust the day length (measure with `node tools/playtest.mjs`).
 - **Tests:** add or update Rust tests for gameplay and drawing changes: unit tests next to the code, gameplay
-  tests in `crates/game-core/tests/`. `cargo test` (or `make rust-test`) runs them quickly.
+  tests in `crates/game-core/tests/`. `cargo test` (or `make rust-test`) runs them quickly. The screenshot tests in
+  `crates/game-render-skia/tests/` compare whole frames with reference images; after an intended change to the
+  drawing, look at the new frames and regenerate the references with
+  `UPDATE_REFERENCES=1 cargo test --package game-render-skia --test screenshots`.
 - **Coverage:** see [Code coverage](#code-coverage) below; it must never drop.
 - **Gameplay GIF:** the deployment records it from the scripted demo in `tools/record-gameplay.mjs` and
   publishes it with the game. If a change breaks the demo, update the demo; `make gif` records it locally.

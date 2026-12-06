@@ -14,6 +14,13 @@ All notable changes to this project are documented here. The format is based on
   [/coverage/](https://sivizius.github.io/anubis-must-paint-the-wall/coverage/), with a badge in the README.
   `make ci` and the release CI fail if the line coverage drops below its threshold (81 %); the release CI also
   shows the coverage per crate in its job summary.
+- A native drawing backend, the first step towards a desktop version (#53): `crates/game-render-skia` draws the
+  game with [tiny-skia](https://github.com/linebender/tiny-skia) on the CPU, without a browser, and its text with
+  the embedded Noto Sans (SIL Open Font License 1.1). It looks like the browser version, apart from the font.
+- Screenshot tests in `cargo test`: the start of the day, painting from the ladder, carrying and petting the cat,
+  the night, the three end screens and the pause screen, compared with reference images
+  (`UPDATE_REFERENCES=1` regenerates them). `cargo run --profile fast --package game-render-skia --example
+  frame_time` measures how long a frame takes: about 4 ms at 800 × 450 and 15 ms at 1920 × 1080 here.
 
 ### Changed
 
