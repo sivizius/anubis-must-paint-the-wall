@@ -2,18 +2,18 @@
 // only Node built-ins (Node 22+ for the global WebSocket).
 //
 // Pages run with deterministic time: requestAnimationFrame only fires when
-// `window.__step(frames)` is called, and Math.random is seeded.
+// `window.__step(frames)` is called, and Math.random is seeded (default 42).
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const DETERMINISTIC_PAGE = `(() => {
+const deterministicPage = (seed) => `(() => {
   let now = 0;
   let queue = [];
   performance.now = () => now;
   window.requestAnimationFrame = (cb) => queue.push(cb);
-  let seed = 42;
+  let seed = ${seed};
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   window.__step = (frames = 1) => {
     for (let i = 0; i < frames; i++) {
@@ -27,7 +27,11 @@ const DETERMINISTIC_PAGE = `(() => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function launchBrowser({ chromium = process.env.CHROMIUM || "chromium", port = 9222 + Math.floor(Math.random() * 1000) } = {}) {
+export async function launchBrowser({
+  chromium = process.env.CHROMIUM || "chromium",
+  port = 9222 + Math.floor(Math.random() * 1000),
+  seed = 42
+} = {}) {
   const profile = mkdtempSync(path.join(tmpdir(), "anubis-chromium-"));
   const proc = spawn(
     chromium,
@@ -89,7 +93,7 @@ export async function launchBrowser({ chromium = process.env.CHROMIUM || "chromi
 
   await send("Page.enable");
   await send("Runtime.enable");
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: DETERMINISTIC_PAGE });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: deterministicPage(seed) });
 
   return {
     send,

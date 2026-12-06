@@ -3,6 +3,10 @@
 // ---------------------------------------------------------------------------
 
 const CFG = {
+  // How long a whole day lasts, in seconds: from before sunrise until the
+  // night is complete. An automated player (tools/playtest.mjs) needs about
+  // 3 minutes (163-242 s over 9 runs); people need longer, so the day lasts 5.
+  dayLength: 300,
   playerSpeed: 220,
   climbSpeed: 170,
   climbSideSpeed: 95,
@@ -242,9 +246,19 @@ const initialPlayer = () => ({
 const game = {};
 const initialGame = () => ({
   over: false,
+  outcome: null, // why the game ended: Outcome.*
   elapsed: 0,
   paintedPercent: 0
 });
+
+const Outcome = Object.freeze({
+  WON: "won", // the whole wall is painted
+  BUCKET: "bucket", // the cat knocked over the bucket
+  NIGHT: "night" // the day ended before the wall was finished
+});
+
+// Time for animations that keep running whatever the game does (seconds).
+let sceneTime = 0;
 
 const keys = {};
 // Mouse or finger held on the canvas (only the most recent one is tracked).
@@ -490,8 +504,74 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) releaseAllInputs();
 });
 
+// Gamepads (Gamepad API), in the "standard" button layout:
+// left stick or d-pad: move and climb; A or right trigger: paint / grab the
+// ladder; shoulder buttons: switch paints; A or Start: restart after the end.
+const GamepadButton = Object.freeze({
+  A: 0,
+  LEFT_SHOULDER: 4,
+  RIGHT_SHOULDER: 5,
+  RIGHT_TRIGGER: 7,
+  START: 9,
+  DPAD_UP: 12,
+  DPAD_DOWN: 13,
+  DPAD_LEFT: 14,
+  DPAD_RIGHT: 15
+});
+const GAMEPAD_DEAD_ZONE = 0.35;
+
+const gamepad = {
+  left: false,
+  right: false,
+  up: false,
+  down: false,
+  action: false,
+  pressed: new Set(), // buttons held now, on any connected gamepad
+  previous: new Set() // buttons held in the previous frame
+};
+
+const connectedGamepads = () => {
+  try {
+    return [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
+  } catch {
+    return []; // e.g. blocked by a permissions policy
+  }
+};
+
+const pollGamepads = () => {
+  const pressed = new Set();
+  let stickX = 0;
+  let stickY = 0;
+  for (const pad of connectedGamepads()) {
+    pad.buttons.forEach((button, index) => {
+      if (button.pressed || button.value > 0.5) pressed.add(index);
+    });
+    // Use the stick that is pushed furthest, if several gamepads are connected.
+    const [x = 0, y = 0] = pad.axes;
+    if (Math.abs(x) > Math.abs(stickX)) stickX = x;
+    if (Math.abs(y) > Math.abs(stickY)) stickY = y;
+  }
+  gamepad.previous = gamepad.pressed;
+  gamepad.pressed = pressed;
+  gamepad.left = stickX < -GAMEPAD_DEAD_ZONE || pressed.has(GamepadButton.DPAD_LEFT);
+  gamepad.right = stickX > GAMEPAD_DEAD_ZONE || pressed.has(GamepadButton.DPAD_RIGHT);
+  gamepad.up = stickY < -GAMEPAD_DEAD_ZONE || pressed.has(GamepadButton.DPAD_UP);
+  gamepad.down = stickY > GAMEPAD_DEAD_ZONE || pressed.has(GamepadButton.DPAD_DOWN);
+  gamepad.action = pressed.has(GamepadButton.A) || pressed.has(GamepadButton.RIGHT_TRIGGER);
+};
+
+const gamepadButtonPressed = (button) => gamepad.pressed.has(button) && !gamepad.previous.has(button);
+
+// Gamepad buttons that act once per press rather than while held.
+const handleGamepadButtons = () => {
+  if (gamepadButtonPressed(GamepadButton.LEFT_SHOULDER)) cyclePaint(-1);
+  if (gamepadButtonPressed(GamepadButton.RIGHT_SHOULDER)) cyclePaint(1);
+  const restart = gamepadButtonPressed(GamepadButton.A) || gamepadButtonPressed(GamepadButton.START);
+  if (game.over && restart) resetGame();
+};
+
 // "Action" = paint, or grab the ladder when standing next to it.
-const isActionHeld = () => Boolean(keys.Space || input.touchButtonDown || pointer.down);
+const isActionHeld = () => Boolean(keys.Space || input.touchButtonDown || pointer.down || gamepad.action);
 
 // Combines keyboard and pointer into one set of controls for this frame.
 const readControls = () => {
@@ -502,10 +582,10 @@ const readControls = () => {
   const controls = {
     action,
     actionPressed,
-    left: keys.KeyA || keys.ArrowLeft || dpadDirections.left,
-    right: keys.KeyD || keys.ArrowRight || dpadDirections.right,
-    up: keys.KeyW || keys.ArrowUp || dpadDirections.up,
-    down: keys.KeyS || keys.ArrowDown || dpadDirections.down
+    left: keys.KeyA || keys.ArrowLeft || dpadDirections.left || gamepad.left,
+    right: keys.KeyD || keys.ArrowRight || dpadDirections.right || gamepad.right,
+    up: keys.KeyW || keys.ArrowUp || dpadDirections.up || gamepad.up,
+    down: keys.KeyS || keys.ArrowDown || dpadDirections.down || gamepad.down
   };
 
   // While the pointer is held, Anubis moves towards it.
@@ -637,11 +717,16 @@ const updatePlayer = (dt, controls) => {
   }
 };
 
-const knockOverBucket = () => {
-  bucket.knockedOver = true;
+const endGame = (outcome) => {
   game.over = true;
+  game.outcome = outcome;
   pointer.down = false;
   input.touchButtonDown = false;
+};
+
+const knockOverBucket = () => {
+  bucket.knockedOver = true;
+  endGame(Outcome.BUCKET);
 };
 
 const putCatToBed = () => {
@@ -782,14 +867,22 @@ const paintWall = (dt) => {
   if (pixelsChanged(before, after)) {
     player.paint = Math.max(0, player.paint - CFG.paintDrainRate * dt);
     updateCoverage();
+    if (game.paintedPercent >= 100) endGame(Outcome.WON);
   }
 };
 
 const update = (dt) => {
+  sceneTime += dt;
+  pollGamepads();
+  handleGamepadButtons();
   updateBucket(dt);
   if (game.over) return;
 
   game.elapsed += dt;
+  if (game.elapsed >= CFG.dayLength) {
+    endGame(Outcome.NIGHT);
+    return;
+  }
   const controls = readControls();
   updatePlayer(dt, controls);
   updateCat(dt);
@@ -857,65 +950,316 @@ const paintFillStyle = (paint, x0, y0, x1, y1) => {
 };
 
 // ---------------------------------------------------------------------------
+// Day cycle
+// ---------------------------------------------------------------------------
+
+// The day, as a fraction from 0 (before sunrise) to 1 (deep night, game over).
+const dayProgress = () => clamp(game.elapsed / CFG.dayLength, 0, 1);
+
+// When the sun and moon cross the sky, as fractions of the day.
+const SUN = { rise: 0.05, set: 0.8 };
+// The moon climbs slowly: it clears the pyramids in the last part of the night.
+const MOON = { rise: 0.84, speed: 1 / 1.2 };
+
+// Sky colours over the day; colours and light are interpolated in between.
+// `light` dims the landscape and the room, `stars` is their visibility.
+const SKY_KEYFRAMES = [
+  { at: 0.0, top: "#0f172a", bottom: "#4c1d95", light: 0.3, stars: 0.8 }, // before dawn
+  { at: 0.04, top: "#1e3a8a", bottom: "#fb923c", light: 0.55, stars: 0.3 }, // dawn
+  { at: 0.1, top: "#0ea5e9", bottom: "#fde68a", light: 0.9, stars: 0 }, // morning
+  { at: 0.2, top: "#38bdf8", bottom: "#bae6fd", light: 1, stars: 0 }, // day
+  { at: 0.68, top: "#38bdf8", bottom: "#bae6fd", light: 1, stars: 0 },
+  { at: 0.76, top: "#fb923c", bottom: "#fde047", light: 0.8, stars: 0 }, // sunset
+  { at: 0.82, top: "#6d28d9", bottom: "#f472b6", light: 0.5, stars: 0.2 }, // dusk
+  { at: 0.88, top: "#0b1026", bottom: "#1e1b4b", light: 0.25, stars: 0.9 }, // night
+  { at: 1.0, top: "#020617", bottom: "#0f172a", light: 0.2, stars: 1 }
+];
+
+const NIGHT_TINT = "#0b1026";
+
+const hexToRgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+const rgbToHex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+const mixColors = (from, to, amount) => {
+  const a = hexToRgb(from);
+  const b = hexToRgb(to);
+  return rgbToHex(a.map((v, i) => v + (b[i] - v) * amount));
+};
+
+const skyAt = (t) => {
+  const next = SKY_KEYFRAMES.findIndex((frame) => frame.at >= t);
+  if (next <= 0) return SKY_KEYFRAMES[Math.max(next, 0)];
+  const a = SKY_KEYFRAMES[next - 1];
+  const b = SKY_KEYFRAMES[next];
+  const f = (t - a.at) / (b.at - a.at);
+  return {
+    top: mixColors(a.top, b.top, f),
+    bottom: mixColors(a.bottom, b.bottom, f),
+    light: a.light + (b.light - a.light) * f,
+    stars: a.stars + (b.stars - a.stars) * f
+  };
+};
+
+// A landscape colour in the current light.
+const lit = (color, light) => mixColors(color, NIGHT_TINT, (1 - light) * 0.85);
+
+// Sun and moon follow the same arc over the panorama behind both windows:
+// rising in the left window, passing above the wall, setting in the right one.
+const HORIZON_Y = WALL.y + WINDOWS[0].y + WINDOWS[0].height * 0.72;
+const SKY_ARC = { fromX: WALL.x + 155, toX: WALL.x + 525, height: 150 };
+
+// Position on the arc for 0 (rising) … 1 (setting), or null below the horizon.
+const skyArcPosition = (s) => {
+  if (s <= 0 || s >= 1) return null;
+  return {
+    x: SKY_ARC.fromX + (SKY_ARC.toX - SKY_ARC.fromX) * s,
+    y: HORIZON_Y - SKY_ARC.height * Math.sin(Math.PI * s),
+    elevation: Math.sin(Math.PI * s)
+  };
+};
+
+const sunPosition = (t) => skyArcPosition((t - SUN.rise) / (SUN.set - SUN.rise));
+const moonPosition = (t) => skyArcPosition((t - MOON.rise) * MOON.speed);
+
+// How the end screen describes the time of day.
+const timeOfDayPhrase = (t) => {
+  if (t < 0.12) return "at dawn";
+  if (t < 0.4) return "in the morning";
+  if (t < 0.55) return "around noon";
+  if (t < 0.72) return "in the afternoon";
+  if (t < 0.8) return "at sunset";
+  return "at dusk";
+};
+
+// ---------------------------------------------------------------------------
 // Drawing: environment
 // ---------------------------------------------------------------------------
 
-const drawPyramid = (cx, baseY, halfWidth, height, withCapstone) => {
+// ---- The view through the windows -----------------------------------------
+// Both windows look out onto one panorama (view coordinates): sky, sun or
+// moon, the desert with pyramids, the sphinx and the Nile. Anything outside a
+// window is hidden by the wall.
+
+const PANORAMA = { left: WALL.x + 140, right: WALL.x + 540 };
+const PANORAMA_WIDTH = PANORAMA.right - PANORAMA.left;
+const NILE = { top: HORIZON_Y + 16, bottom: HORIZON_Y + 21 };
+const WINDOW_TOP_Y = WALL.y + WINDOWS[0].y;
+
+// Wraps an ever-growing x position around the panorama, for things that move across it.
+const wrapAcrossPanorama = (x) => PANORAMA.left + (((x - PANORAMA.left) % PANORAMA_WIDTH) + PANORAMA_WIDTH) % PANORAMA_WIDTH;
+
+// Repeatable "random" numbers for the scenery (leaves Math.random to the game).
+const pseudoRandom = (n) => {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+const STARS = Array.from({ length: 48 }, (_, i) => ({
+  x: PANORAMA.left + pseudoRandom(i) * PANORAMA_WIDTH,
+  y: WINDOW_TOP_Y + pseudoRandom(i + 100) * (HORIZON_Y - WINDOW_TOP_Y - 8),
+  size: 0.7 + pseudoRandom(i + 200) * 0.9,
+  phase: pseudoRandom(i + 300) * FULL_CIRCLE
+}));
+
+const CLOUDS = [
+  { offset: 0, y: WINDOW_TOP_Y + 14, speed: 7, scale: 1 },
+  { offset: 150, y: WINDOW_TOP_Y + 30, speed: 4.5, scale: 0.7 },
+  { offset: 290, y: WINDOW_TOP_Y + 8, speed: 5.5, scale: 0.85 }
+];
+
+const BIRDS = [
+  { offset: 40, y: WINDOW_TOP_Y + 24, speed: 38, flap: 9 },
+  { offset: 52, y: WINDOW_TOP_Y + 30, speed: 38, flap: 10 },
+  { offset: 250, y: WINDOW_TOP_Y + 40, speed: 30, flap: 8 }
+];
+
+const drawSkyBackground = (left, top, width, sky) => {
+  const gradient = ctx.createLinearGradient(0, top, 0, HORIZON_Y);
+  gradient.addColorStop(0, sky.top);
+  gradient.addColorStop(1, sky.bottom);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(left, top, width, HORIZON_Y - top + 1);
+};
+
+const drawStars = (visibility) => {
+  if (visibility <= 0) return;
+  for (const star of STARS) {
+    const twinkle = 0.6 + 0.4 * Math.sin(sceneTime * 2.3 + star.phase);
+    ctx.fillStyle = `rgba(255,255,255,${(visibility * twinkle).toFixed(3)})`;
+    ctx.fillRect(star.x, star.y, star.size, star.size);
+  }
+};
+
+const drawGlow = (x, y, radius, color, alpha) => {
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  glow.addColorStop(0, `rgba(${hexToRgb(color).join(",")},${alpha})`);
+  glow.addColorStop(1, `rgba(${hexToRgb(color).join(",")},0)`);
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+};
+
+const drawSun = (sun) => {
+  // Low in the sky, the sun turns orange.
+  const color = mixColors("#fef08a", "#f97316", (1 - sun.elevation) ** 1.5);
+  drawGlow(sun.x, sun.y, 22, color, 0.45);
+  ctx.fillStyle = color;
+  fillCircle(sun.x, sun.y, 7);
+};
+
+const drawMoon = (moon) => {
+  drawGlow(moon.x, moon.y, 18, "#e0e7ff", 0.3);
+  ctx.fillStyle = "#e5e7eb";
+  fillCircle(moon.x, moon.y, 6);
+  ctx.fillStyle = "#cbd5e1"; // craters
+  fillCircle(moon.x - 2, moon.y - 1.5, 1.4);
+  fillCircle(moon.x + 2.2, moon.y + 1.8, 1);
+};
+
+const drawClouds = (sky) => {
+  ctx.fillStyle = lit("#ffffff", sky.light);
+  ctx.globalAlpha = 0.25 + 0.55 * sky.light;
+  for (const cloud of CLOUDS) {
+    const x = wrapAcrossPanorama(cloud.offset + sceneTime * cloud.speed);
+    const k = cloud.scale;
+    ctx.beginPath();
+    ctx.ellipse(x, cloud.y, 13 * k, 4.5 * k, 0, 0, FULL_CIRCLE);
+    ctx.ellipse(x - 8 * k, cloud.y + 1.5 * k, 8 * k, 3.5 * k, 0, 0, FULL_CIRCLE);
+    ctx.ellipse(x + 9 * k, cloud.y + 1 * k, 9 * k, 3.5 * k, 0, 0, FULL_CIRCLE);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+};
+
+// Birds fly in daylight only.
+const drawBirds = (sky) => {
+  if (sky.light < 0.6) return;
+  ctx.strokeStyle = "#1f2937";
+  ctx.lineWidth = 1.2;
+  for (const bird of BIRDS) {
+    const x = wrapAcrossPanorama(bird.offset + sceneTime * bird.speed);
+    const y = bird.y + Math.sin(sceneTime * 1.1 + bird.offset) * 3;
+    const wing = Math.sin(sceneTime * bird.flap) * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - wing);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + 4, y - wing);
+    ctx.stroke();
+  }
+};
+
+const drawPyramid = (cx, baseY, halfWidth, height, withCapstone, light) => {
   const apex = [cx, baseY - height];
-  ctx.fillStyle = "#d97706"; // shaded side
+  ctx.fillStyle = lit("#d97706", light); // shaded side
   fillTriangles([apex, [cx - halfWidth, baseY], [cx + 2, baseY]]);
-  ctx.fillStyle = "#f59e0b"; // lit side
+  ctx.fillStyle = lit("#f59e0b", light); // lit side
   fillTriangles([apex, [cx + 2, baseY], [cx + halfWidth, baseY]]);
   if (withCapstone) {
-    ctx.fillStyle = "#fef3c7";
+    ctx.fillStyle = lit("#fef3c7", light);
     const capY = baseY - height * 0.72;
     fillTriangles([apex, [cx - halfWidth * 0.28, capY], [cx + halfWidth * 0.28, capY]]);
   }
 };
 
-const drawSphinx = (sx, sy) => {
-  ctx.fillStyle = "#b45309";
+const drawSphinx = (sx, sy, light) => {
+  ctx.fillStyle = lit("#b45309", light);
   ctx.fillRect(sx - 16, sy - 8, 22, 8); // body
   ctx.fillRect(sx + 4, sy - 3, 12, 3); // front paws
   fillCircle(sx - 15, sy - 4, 4); // haunch
-  ctx.fillStyle = "#92400e";
+  ctx.fillStyle = lit("#92400e", light);
   fillTriangles([[sx + 3, sy - 16], [sx - 1, sy - 7], [sx + 9, sy - 7]]); // headdress
-  ctx.fillStyle = "#d97706";
+  ctx.fillStyle = lit("#d97706", light);
   fillCircle(sx + 6, sy - 12, 3.5); // face
 };
 
+const drawPalm = (x, baseY, height, light) => {
+  const sway = Math.sin(sceneTime * 1.3 + x) * 1.5;
+  const topX = x + 3 + sway;
+  const topY = baseY - height;
+  ctx.strokeStyle = lit("#78350f", light); // trunk
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x, baseY);
+  ctx.quadraticCurveTo(x - 2, baseY - height / 2, topX, topY);
+  ctx.stroke();
+  ctx.strokeStyle = lit("#15803d", light); // fronds
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const angle = Math.PI + (i / 5) * Math.PI + Math.sin(sceneTime * 1.7 + i) * 0.08;
+    const tipX = topX + Math.cos(angle) * 13;
+    const tipY = topY + Math.sin(angle) * 6 + 5;
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.quadraticCurveTo((topX + tipX) / 2, topY - 4, tipX, tipY);
+    ctx.stroke();
+  }
+};
+
+// The Nile, with light glittering on the water and a felucca sailing by.
+const drawNile = (left, width, sky) => {
+  ctx.fillStyle = lit("#0e7490", sky.light);
+  ctx.fillRect(left, NILE.top, width, NILE.bottom - NILE.top);
+  ctx.fillStyle = `rgba(255,255,255,${(0.15 + 0.35 * sky.light).toFixed(3)})`;
+  for (let i = 0; i < 12; i++) {
+    const x = wrapAcrossPanorama(i * 37 + sceneTime * 6);
+    const y = NILE.top + 1 + (i % 3) * 1.4;
+    if (Math.sin(sceneTime * 3 + i) > 0) ctx.fillRect(x, y, 4, 0.8);
+  }
+
+  const boatX = wrapAcrossPanorama(260 + sceneTime * 9);
+  const waterY = NILE.top + 2;
+  const bob = Math.sin(sceneTime * 2) * 0.6;
+  ctx.fillStyle = lit("#78350f", sky.light); // hull
+  ctx.beginPath();
+  ctx.moveTo(boatX - 10, waterY - 2 + bob);
+  ctx.lineTo(boatX + 10, waterY - 2 + bob);
+  ctx.lineTo(boatX + 6, waterY + 1.5 + bob);
+  ctx.lineTo(boatX - 7, waterY + 1.5 + bob);
+  ctx.fill();
+  ctx.fillStyle = lit("#fef3c7", sky.light); // lateen sail
+  fillTriangles([
+    [boatX - 1, waterY - 3 + bob],
+    [boatX + 9, waterY - 4 + bob],
+    [boatX - 4, waterY - 19 + bob]
+  ]);
+};
+
+// Draws the whole outside scene for the given window (clip it to the window first).
+const drawOutsideView = (left, top, width, height) => {
+  const t = dayProgress();
+  const sky = skyAt(t);
+  drawSkyBackground(left, top, width, sky);
+  drawStars(sky.stars);
+  const sun = sunPosition(t);
+  if (sun) drawSun(sun);
+  const moon = moonPosition(t);
+  if (moon) drawMoon(moon);
+  drawClouds(sky);
+  drawBirds(sky);
+
+  ctx.fillStyle = lit(COLOR.gold, sky.light); // sand
+  ctx.fillRect(left, HORIZON_Y, width, top + height - HORIZON_Y);
+
+  // Giza in the left window, smaller pyramids and the sphinx in the right one.
+  drawPyramid(WALL.x + 178, HORIZON_Y + 1, 25, 36, true, sky.light);
+  drawPyramid(WALL.x + 216, HORIZON_Y + 2, 29, 44, false, sky.light);
+  drawPyramid(WALL.x + 463, HORIZON_Y + 1, 19, 25, false, sky.light);
+  drawPyramid(WALL.x + 447, HORIZON_Y + 2, 6, 7, false, sky.light);
+  drawPyramid(WALL.x + 456, HORIZON_Y + 2, 6, 7, false, sky.light);
+  drawSphinx(WALL.x + 500, HORIZON_Y + 13, sky.light);
+  drawPalm(WALL.x + 236, HORIZON_Y + 15, 26, sky.light);
+  drawPalm(WALL.x + 520, HORIZON_Y + 15, 22, sky.light);
+  drawNile(left, width, sky);
+};
+
 // A window with a view of the desert.
-const drawWindow = (win, index) => {
+const drawWindow = (win) => {
   const left = WALL.x + win.x;
   const top = WALL.y + win.y;
-  const horizon = top + win.height * 0.72;
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, win.width, win.height);
   ctx.clip();
-
-  const sky = ctx.createLinearGradient(0, top, 0, horizon);
-  sky.addColorStop(0, "#38bdf8");
-  sky.addColorStop(1, "#bae6fd");
-  ctx.fillStyle = sky;
-  ctx.fillRect(left, top, win.width, win.height);
-
-  ctx.fillStyle = "#fef08a"; // sun
-  fillCircle(left + (index ? 18 : 74), top + 18, 6.5);
-
-  ctx.fillStyle = COLOR.gold; // sand
-  ctx.fillRect(left, horizon, win.width, win.height - (horizon - top));
-
-  if (index === 0) {
-    drawPyramid(left + 28, horizon + 1, 25, 36, true);
-    drawPyramid(left + 66, horizon + 2, 29, 44, false);
-  } else {
-    drawPyramid(left + 25, horizon + 1, 19, 25, false);
-    drawPyramid(left + 9, horizon + 2, 6, 7, false);
-    drawPyramid(left + 18, horizon + 2, 6, 7, false);
-    drawSphinx(left + 62, horizon + 13);
-  }
+  drawOutsideView(left, top, win.width, win.height);
   ctx.restore();
 
   // Frame with cross bars, and the sill.
@@ -1111,6 +1455,63 @@ const drawWalkingCat = () => {
   fillCircle(13, -16, 1.5);
 
   ctx.restore();
+};
+
+// Torches in wall brackets left and right of the wall; they light the room at night.
+const TORCHES = [
+  { x: WALL.x - 30, y: WALL.y + 170 },
+  { x: WALL.x + WALL.width + 30, y: WALL.y + 170 }
+];
+
+const torchFlicker = (torch) =>
+  0.85 + 0.1 * Math.sin(sceneTime * 13 + torch.x) + 0.05 * Math.sin(sceneTime * 7.3 + torch.x * 0.5);
+
+const drawTorch = (torch) => {
+  const { x, y } = torch;
+  ctx.fillStyle = "#78350f"; // wooden handle
+  ctx.fillRect(x - 2.5, y, 5, 30);
+  ctx.fillStyle = COLOR.darkGold; // bracket and bowl
+  ctx.fillRect(x - 8, y + 18, 16, 4);
+  ctx.beginPath();
+  ctx.moveTo(x - 9, y - 2);
+  ctx.lineTo(x + 9, y - 2);
+  ctx.lineTo(x + 5, y + 6);
+  ctx.lineTo(x - 5, y + 6);
+  ctx.fill();
+
+  const flicker = torchFlicker(torch);
+  const height = 16 * flicker;
+  const lean = Math.sin(sceneTime * 5 + torch.x) * 2;
+  ctx.fillStyle = "#f97316"; // outer flame
+  ctx.beginPath();
+  ctx.moveTo(x - 7, y - 2);
+  ctx.quadraticCurveTo(x - 6, y - height * 0.6, x + lean, y - height - 4);
+  ctx.quadraticCurveTo(x + 6, y - height * 0.6, x + 7, y - 2);
+  ctx.fill();
+  ctx.fillStyle = COLOR.brightGold; // inner flame
+  ctx.beginPath();
+  ctx.moveTo(x - 3.5, y - 2);
+  ctx.quadraticCurveTo(x - 3, y - height * 0.4, x + lean * 0.6, y - height * 0.7);
+  ctx.quadraticCurveTo(x + 3, y - height * 0.4, x + 3.5, y - 2);
+  ctx.fill();
+};
+
+// The room gets darker with the day, and the torches light it up.
+const drawRoomLighting = () => {
+  const { light } = skyAt(dayProgress());
+  const darkness = (1 - light) * 0.5;
+  if (darkness > 0) {
+    ctx.fillStyle = `rgba(8,10,30,${darkness.toFixed(3)})`;
+    ctx.fillRect(0, WALL.y, VIEW_WIDTH, VIEW_HEIGHT - WALL.y);
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const torch of TORCHES) {
+    const strength = (0.02 + 0.26 * (1 - light)) * torchFlicker(torch);
+    drawGlow(torch.x, torch.y - 8, 130, "#fb923c", strength.toFixed(3));
+  }
+  ctx.restore();
+  for (const torch of TORCHES) drawTorch(torch);
 };
 
 const drawEnvironment = () => {
@@ -1317,7 +1718,7 @@ const drawPlayer = () => {
 // Drawing: HUD and game over screen
 // ---------------------------------------------------------------------------
 
-const PAINT_BAR = { x: 405, y: 12, width: 140, height: 16 };
+const PAINT_BAR = { x: 418, y: 12, width: 140, height: 16 };
 
 const drawHud = () => {
   if (pointer.down && !game.over) {
@@ -1331,8 +1732,8 @@ const drawHud = () => {
   ctx.fillStyle = "#fff";
   ctx.font = `bold 16px ${FONT}`;
   ctx.fillText(`Wall Painted: ${game.paintedPercent}%`, 20, 26);
-  ctx.fillText(`Time: ${formatTime(game.elapsed)}`, 175, 26);
-  ctx.fillText("Brush Paint:", 305, 26);
+  ctx.fillText(`Time: ${formatTime(game.elapsed)}`, 192, 26);
+  ctx.fillText("Brush Paint:", 318, 26);
 
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 2;
@@ -1380,18 +1781,52 @@ const drawPaintSwatches = () => {
   });
 };
 
+// What the end screen says, depending on how the game ended.
+const endScreenText = () => {
+  const time = formatTime(game.elapsed);
+  switch (game.outcome) {
+    case Outcome.WON:
+      return {
+        title: "WALL PAINTED!",
+        color: COLOR.brightGold,
+        lines: [`Anubis finished ${timeOfDayPhrase(dayProgress())}, after ${time}.`, "Ra smiles upon your work."],
+        button: "Play Again"
+      };
+    case Outcome.NIGHT:
+      return {
+        title: "NIGHT HAS FALLEN",
+        color: "#a78bfa",
+        lines: [
+          "Ra's solar barque has sailed into the underworld,",
+          `and only ${Math.min(game.paintedPercent, 99)}% of the wall is painted.`
+        ],
+        button: "Try Again"
+      };
+    default:
+      return {
+        title: "GAME OVER",
+        color: COLOR.danger,
+        lines: [`The cat knocked over your paint bucket! (${time})`],
+        button: "Try Again"
+      };
+  }
+};
+
 const drawGameOver = () => {
   const centerX = VIEW_WIDTH / 2;
+  const text = endScreenText();
   ctx.fillStyle = "rgba(9,9,11,0.78)";
   ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = COLOR.danger;
+  ctx.fillStyle = text.color;
   ctx.font = `bold 52px ${FONT}`;
-  ctx.fillText("GAME OVER", centerX, 214);
+  ctx.fillText(text.title, centerX, 214 - (text.lines.length - 1) * 12);
   ctx.fillStyle = COLOR.wall;
   ctx.font = `18px ${FONT}`;
-  ctx.fillText(`The cat knocked over your paint bucket! (${formatTime(game.elapsed)})`, centerX, 248);
+  text.lines.forEach((line, i) => {
+    ctx.fillText(line, centerX, 248 - (text.lines.length - 1) * 12 + i * 24);
+  });
 
   const button = RETRY_BUTTON;
   ctx.fillStyle = COLOR.accent;
@@ -1401,7 +1836,7 @@ const drawGameOver = () => {
   ctx.strokeRect(button.x, button.y, button.width, button.height);
   ctx.fillStyle = "#fff";
   ctx.font = `bold 18px ${FONT}`;
-  ctx.fillText("Try Again", centerX, button.y + 29);
+  ctx.fillText(text.button, centerX, button.y + 29);
   ctx.textAlign = "left";
 };
 
@@ -1418,6 +1853,7 @@ const draw = () => {
 
   drawEnvironment();
   drawPlayer();
+  drawRoomLighting();
   drawHud();
   if (game.over) drawGameOver();
 };

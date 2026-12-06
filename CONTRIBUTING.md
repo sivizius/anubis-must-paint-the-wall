@@ -44,6 +44,7 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
 | `game.js`                                 | The whole game: configuration, state, input, update and drawing |
 | `test/`                                   | Tests (Node's built-in test runner, with a fake browser)        |
 | `tools/record-gameplay.mjs`               | Records the README's gameplay GIF in headless Chromium          |
+| `tools/playtest.mjs`                      | Automated player; checks that a day is long enough to finish    |
 | `flake.nix`, `nix/`, `*.nix`              | Nix packaging and development shell                             |
 | `.github/`                                | CI, GitHub Pages deployment and issue/PR templates              |
 
@@ -57,6 +58,8 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
   (colour, licence, behaviour, centre). Identifiers and web APIs keep their own spelling (`color`, `center`).
 - **Desktop and mobile.** Check that changes to controls or layout work with keyboard, mouse and touch,
   in landscape and portrait.
+- **Difficulty:** CI runs `make playtest`: an automated player must finish the wall before nightfall. If a
+  change makes that fail, the game got harder; adjust `CFG.dayLength` (measure with `node tools/playtest.mjs`).
 - **Tests:** add or update tests in `test/` for gameplay changes. The harness in `test/harness.mjs` runs
   the real `game.js` with simulated time and input.
 - **Gameplay GIF:** the deployment records it from the scripted demo in `tools/record-gameplay.mjs` and

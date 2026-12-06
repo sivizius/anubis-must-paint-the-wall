@@ -42,6 +42,10 @@ dist: ## Copy the playable site into dist/
 gif: ## Record dist/gameplay.gif (needs Chromium and ImageMagick)
 	$(NODE) tools/record-gameplay.mjs
 
+.PHONY: playtest
+playtest: ## Check that an automated player finishes before nightfall (needs Chromium)
+	$(NODE) tools/playtest.mjs 3 --check
+
 .PHONY: clean
 clean: ## Remove build output
 	rm -rf $(DIST) result

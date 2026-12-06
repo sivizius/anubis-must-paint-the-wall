@@ -34,7 +34,8 @@ const createFakeContext = () => {
     getImageData: (_x, _y, width, height) => ({
       data: new Uint8ClampedArray(width * height * 4).fill(state.pixel)
     }),
-    createLinearGradient: () => ({ addColorStop() {} })
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} })
   };
   return new Proxy(state, {
     get: (target, prop) => (prop in methods ? methods[prop] : prop in target ? target[prop] : () => {}),
@@ -94,7 +95,17 @@ export function createMemoryStorage() {
   };
 }
 
-export function createGame({ seed = 1, storage } = {}) {
+/** A gamepad in the "standard" layout, with nothing pressed. Change `buttons` and `axes` to play. */
+export function createGamepad() {
+  return {
+    connected: true,
+    mapping: "standard",
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+  };
+}
+
+export function createGame({ seed = 1, storage, gamepads = [] } = {}) {
   let now = 0;
   let frameQueue = [];
   const windowListeners = {};
@@ -118,7 +129,7 @@ export function createGame({ seed = 1, storage } = {}) {
     innerWidth: 800,
     innerHeight: 450,
     devicePixelRatio: 1,
-    navigator: {},
+    navigator: { getGamepads: () => gamepads },
     localStorage: storage,
     performance: { now: () => now },
     requestAnimationFrame: (cb) => frameQueue.push(cb),
@@ -141,6 +152,7 @@ export function createGame({ seed = 1, storage } = {}) {
 
   return {
     elements,
+    gamepads,
     /** Evaluates an expression inside the game's global scope. */
     eval: (expression) => vm.runInContext(expression, context),
     /** Like eval, but copies the result out of the VM (for deepEqual). */
