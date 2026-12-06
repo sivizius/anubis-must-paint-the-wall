@@ -106,10 +106,43 @@ demo-check: site ## Check that the GIF's scripted demo still plays to its end (q
 playtest: site ## Check that an automated player finishes before nightfall (needs Chromium)
 	$(NODE) tools/playtest.mjs 8 --check --site $(SITE)
 
+# Code coverage (#59, #61), measured with cargo-llvm-cov: the workspace's tests
+# run natively, and every line they run is counted. The report marks each line
+# as covered or not; the deployment publishes it at /coverage/.
+COVERAGE := target/coverage
+
+# Never below this line coverage, in per cent: the coverage measured when the
+# threshold was last raised, rounded down. Raise it whenever the coverage
+# improves (see CONTRIBUTING.md), never lower it.
+COVERAGE_MIN := 81
+
+# Not measured: the browser glue in game-web, which only runs in a browser, as
+# it calls web-sys and js-sys at run time (natively these panic), and so has no
+# tests. Its logic lives in files that are measured (input/, audio/arrangement.rs,
+# …). Files that mix glue with tested logic (canvas.rs, page.rs, debug.rs, …) are
+# measured, glue and all. The list is documented in CONTRIBUTING.md.
+COVERAGE_GLUE := app events force_touch full_screen js lib share storage \
+	audio/effects audio/instruments audio/library audio/media_session audio/mod audio/music \
+	device/mod device/vibration device/wake_lock
+space := $(subst ,, )
+COVERAGE_IGNORE := crates/game-web/src/($(subst $(space),|,$(strip $(COVERAGE_GLUE))))\.rs$$
+COVERAGE_REPORT := cargo llvm-cov report --ignore-filename-regex '$(COVERAGE_IGNORE)'
+
+.PHONY: coverage
+coverage: ## Measure the Rust tests' coverage: report in target/coverage/html, fails below the threshold
+	cargo llvm-cov --workspace --no-report
+	$(COVERAGE_REPORT) --html --output-dir $(COVERAGE)
+	$(COVERAGE_REPORT) --lcov --output-path $(COVERAGE)/lcov.info
+	$(COVERAGE_REPORT) --json --summary-only --output-path $(COVERAGE)/summary.json
+	@$(NODE) tools/coverage.mjs $(COVERAGE)/summary.json --table $(COVERAGE)/summary.md --badge $(COVERAGE)/badge.json
+	@echo "Report: $(COVERAGE)/html/index.html"
+	@$(COVERAGE_REPORT) --summary-only --fail-under-lines $(COVERAGE_MIN) > /dev/null \
+		|| { echo "The line coverage is below $(COVERAGE_MIN) %." >&2; exit 1; }
+
 # Every check CI runs, locally and all at once: the parts are independent, and
 # Nix and cargo build in parallel by themselves.
 NIX_PARALLEL := --max-jobs auto --cores 0
-CI_CHECKS := ci-flake ci-classic ci-licences ci-tools ci-browser
+CI_CHECKS := ci-flake ci-classic ci-licences ci-tools ci-browser ci-coverage
 
 .PHONY: ci $(CI_CHECKS)
 ci: ## Run every check CI runs, locally and in parallel (use before merging)
@@ -132,6 +165,10 @@ ci-tools:
 # by the deployment and the releases; here it's enough that the demo still plays.
 ci-browser:
 	nix develop --command $(MAKE) --no-print-directory --jobs --output-sync=target demo-check playtest
+
+# The instrumented build has its own target directory, target/llvm-cov-target.
+ci-coverage:
+	nix develop --command $(MAKE) --no-print-directory coverage
 
 .PHONY: clean
 clean: ## Remove build output

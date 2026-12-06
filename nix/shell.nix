@@ -16,6 +16,7 @@
   wasm-bindgen-cli,
   binaryen,
   cargo-deny,
+  cargo-llvm-cov,
   watchexec,
   # Pre-commit hooks from git-hooks.nix; only the flake passes these in.
   preCommit ? null,
@@ -37,11 +38,17 @@ mkShell {
     wasm-bindgen-cli
     binaryen
     cargo-deny
+    cargo-llvm-cov # `make coverage`
     watchexec # `make dev`: rebuild on every change
   ]
   # Chromium (for `make gif`) is not packaged for every platform.
   ++ lib.optional (lib.meta.availableOn stdenv.hostPlatform chromium) chromium
   ++ lib.optionals (preCommit != null) preCommit.enabledPackages;
+
+  # `make coverage`: cargo-llvm-cov needs llvm-cov and llvm-profdata from the
+  # same LLVM as rustc (rustup's llvm-tools-preview, which Nix doesn't have).
+  LLVM_COV = "${rustc.llvmPackages.llvm}/bin/llvm-cov";
+  LLVM_PROFDATA = "${rustc.llvmPackages.llvm}/bin/llvm-profdata";
 
   shellHook = ''
     ${lib.optionalString (preCommit != null) preCommit.shellHook}

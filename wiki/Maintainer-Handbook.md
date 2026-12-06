@@ -34,6 +34,10 @@ our code only rebuilds our crates.
 - `tools/browser.mjs`: drives headless Chromium over the DevTools protocol, with time that only moves when told to.
 - `tools/game-driver.mjs`: serves the built game over HTTP and drives it through its debug API.
 - `tools/record-gameplay.mjs` (`make gif`): records the README's GIF from a scripted demo.
+- `make coverage`: the Rust tests' line coverage, with `cargo llvm-cov`; an HTML report in
+  `target/coverage/html`, and a summary per crate. It fails below `COVERAGE_MIN` in the `Makefile`; raise that
+  whenever the coverage improves, never lower it. CONTRIBUTING.md lists what isn't measured (the browser glue).
+- `tools/coverage.mjs`: the summary per crate (Markdown) and the README's coverage badge.
 - `tools/playtest.mjs` (`make playtest`): an automated player. Without `--check` it measures how long a game
   takes; with it, it fails unless every game is won before nightfall.
 
@@ -42,16 +46,19 @@ our code only rebuilds our crates.
 - **Pre-commit hooks** (git-hooks.nix, installed by `nix develop`): syntax, linting, gitleaks, British English.
 - **`make ci`** runs every check locally before merging, all at once: `nix flake check` (every hook, and the game's
   build with fmt, clippy, tests and the size budget), the classic `nix-build`, `cargo deny`, the tests of the
-  tools, and the GIF and playtest in headless Chromium.
+  tools, the code coverage and its threshold, and the GIF and playtest in headless Chromium.
 - **CI on GitHub** (`.github/workflows/ci.yml`) runs the same checks, but only for releases (the release workflow
-  calls it before publishing anything) and when started by hand, so day-to-day work never waits for it.
+  calls it before publishing anything) and when started by hand, so day-to-day work never waits for it. Its
+  coverage job puts the coverage per crate into the job summary and keeps the report as an artefact.
 - `main` is protected: changes arrive through pull requests, no force pushes. The deployment to GitHub Pages still
   runs after every merge.
 
 ## Deployment
 
-Every push to `main` runs `.github/workflows/pages.yml`: tests, `make dist`, `make gif`, then publishes `dist/` to
-GitHub Pages. The README loads the GIF from there.
+Every push to `main` runs `.github/workflows/pages.yml`: tests, `make dist`, `make gif`, `make coverage`, then
+publishes `dist/` to GitHub Pages, with the coverage report at `/coverage/` and its badge at
+`/coverage/badge.json` (in the shields.io endpoint format). The README loads the GIF and the badge from there. If
+the coverage drops below its threshold, the deployment fails.
 
 ## Releases
 
