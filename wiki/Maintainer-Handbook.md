@@ -57,8 +57,9 @@ our code only rebuilds our crates.
 
 Every push to `main` runs `.github/workflows/pages.yml`: tests, `make dist`, `make gif`, `make coverage`, then
 publishes `dist/` to GitHub Pages, with the coverage report at `/coverage/` and its badge at
-`/coverage/badge.json` (in the shields.io endpoint format). The README loads the GIF and the badge from there. If
-the coverage drops below its threshold, the deployment fails.
+`/coverage/badge.json` (in the shields.io endpoint format). The README loads the GIF and the badge from there. The
+deployment only publishes the coverage; its threshold is enforced by `make ci` and the release CI, so a drop never
+stops the game from being deployed.
 
 ## Releases
 
