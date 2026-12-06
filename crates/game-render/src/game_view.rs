@@ -10,9 +10,11 @@ use game_core::{CatState, Game, PlayerState};
 use crate::anubis::draw_anubis;
 use crate::canvas::{Canvas, LineJoin};
 use crate::cat::{draw_sleeping_cat, draw_walking_cat};
+use crate::credits::draw_credits;
 use crate::end_screen::draw_end_screen;
 use crate::hud::draw_hud;
 use crate::image::RgbaImage;
+use crate::margin_buttons::{SoundSwitches, draw_margin_buttons};
 use crate::props::{draw_bucket, draw_ladder, draw_spilled_paint};
 use crate::{Scene, draw_room, draw_room_lighting};
 
@@ -26,6 +28,10 @@ pub struct Overlay {
     /// Whether the action is held (key, paint button, pointer or gamepad), so
     /// that Anubis reaches out with the brush while climbing.
     pub action_held: bool,
+    /// Which sounds are on, for the buttons in the margin.
+    pub sound: SoundSwitches,
+    /// Whether the credits are shown.
+    pub credits_open: bool,
 }
 
 /// Draws frames of the game, keeping what has to persist between frames (the
@@ -67,8 +73,12 @@ impl GameRenderer {
         draw_anubis(canvas, game, overlay.action_held);
         draw_room_lighting(canvas, &scene);
         draw_hud(canvas, game, overlay.pointer);
+        draw_margin_buttons(canvas, overlay.sound);
         if let Some(end_screen) = game.end_screen() {
             draw_end_screen(canvas, &end_screen);
+        }
+        if overlay.credits_open {
+            draw_credits(canvas);
         }
     }
 

@@ -4,11 +4,12 @@
 use std::cell::RefCell;
 
 use game_core::{Event, Game, Input, PaintId, Rgb};
-use game_render::{GameRenderer, Overlay, begin_frame};
+use game_render::{GameRenderer, MarginButton, Overlay, begin_frame};
 use js_sys::{Date, Math};
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, Window};
 
+use crate::audio::Audio;
 use crate::canvas::WebCanvas;
 use crate::debug::DebugState;
 use crate::device::Devices;
@@ -31,6 +32,9 @@ pub struct App {
     pub debug: DebugState,
     /// Vibration, gamepad rumble and the screen wake lock.
     pub devices: Devices,
+    pub audio: Audio,
+    /// Whether the credits are shown (the game waits meanwhile).
+    credits_open: bool,
 }
 
 thread_local! {
@@ -75,6 +79,8 @@ impl App {
             storage,
             debug: DebugState::default(),
             devices: Devices::new(window),
+            audio: Audio::new(window),
+            credits_open: false,
         };
         APP.with(|cell| *cell.borrow_mut() = Some(app));
     }
@@ -85,8 +91,9 @@ impl App {
     pub fn frame(&mut self, now: f64) {
         let steps = self.time_step.advance(now);
         self.poll_gamepads();
-        self.step(steps);
+        self.step(if self.credits_open { 0 } else { steps });
         self.devices.frame(now, &self.game);
+        self.audio.update(&self.game);
         self.page.resize();
         self.draw();
     }
@@ -96,6 +103,7 @@ impl App {
         for _ in 0..steps {
             let input = self.game_input();
             let events = self.game.update(TIME_STEP, &input).to_vec();
+            self.audio.after_step(&self.game, &events);
             for event in events {
                 self.handle_event(event);
             }
@@ -130,6 +138,8 @@ impl App {
             pointer: self.game_input().pointer.filter(|_| !self.game.is_over()),
             paint_layer_changed: self.game.take_paint_layer_dirty(),
             action_held: self.is_action_held(),
+            sound: self.audio.switches(),
+            credits_open: self.credits_open,
         };
         self.renderer.draw(&mut self.canvas, &self.game, &overlay);
     }
@@ -169,6 +179,19 @@ impl App {
         match command {
             KeyCommand::Restart => self.restart(),
             KeyCommand::CyclePaint(step) => self.cycle_paint(step),
+            KeyCommand::ToggleMusic => self.audio.toggle_music(),
+            KeyCommand::ToggleEffects => self.audio.toggle_effects(),
+            KeyCommand::ToggleCredits => self.credits_open = !self.credits_open,
+            KeyCommand::CloseCredits => self.credits_open = false,
+        }
+    }
+
+    /// A click or tap on a button in the left margin.
+    pub fn press_margin_button(&mut self, button: MarginButton) {
+        match button {
+            MarginButton::Music => self.audio.toggle_music(),
+            MarginButton::Effects => self.audio.toggle_effects(),
+            MarginButton::Credits => self.credits_open = !self.credits_open,
         }
     }
 
@@ -180,6 +203,8 @@ impl App {
             match command {
                 GamepadCommand::Restart => self.restart(),
                 GamepadCommand::CyclePaint(step) => self.cycle_paint(step),
+                GamepadCommand::ToggleMusic => self.audio.toggle_music(),
+                GamepadCommand::ToggleEffects => self.audio.toggle_effects(),
             }
         }
     }
@@ -188,6 +213,14 @@ impl App {
     /// (and has to be captured), or was a click on a button.
     pub fn press_canvas(&mut self, id: i32, position: (f64, f64)) -> bool {
         let (x, y) = position;
+        if self.credits_open {
+            self.credits_open = false;
+            return false;
+        }
+        if let Some(button) = MarginButton::at(x, y) {
+            self.press_margin_button(button);
+            return false;
+        }
         if self.game.is_over() {
             if self.game.is_retry_button_at(x, y) {
                 self.restart();
