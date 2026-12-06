@@ -20,12 +20,21 @@ There is no countdown. A day lasts five minutes, and the windows show how much o
 | 4:40     | The moon clears the pyramids: hurry!              |
 | 5:00     | Night has fallen; the game is over                |
 
+Listen, too: from sunset on, the music turns dramatic (Verdi's *Aida* march instead of the calm Egyptian songs),
+and when the cat wakes up, you hear it meow.
+
 ## Paint
 
 - The brush holds a limited amount of paint (the bar at the top). Stand next to the bucket to refill it.
 - Painting over the same colour again is free; painting over a different colour uses paint.
 - With the **trans pride flag** (the default), the brush picks the colour of the stripe it paints on by itself.
   Choose other paints with the swatches in the top right corner, `C`, or the gamepad's shoulder buttons.
+
+## Sound
+
+Music and sound effects start with your first key press, click or tap. Switch them off separately with `M` and `N`,
+the ♫ and speaker buttons in the left margin, or the gamepad's Back and Y buttons; the game remembers your choice.
+`I` or the **i** button shows the credits for the music and sounds.
 
 ## The ladder
 

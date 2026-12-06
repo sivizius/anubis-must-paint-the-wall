@@ -9,6 +9,17 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- Music, synthesised with Web Audio from transcribed melodies on an oud, a ney, a horn, a frame drum and a drone:
+  E. W. Lane's Egyptian songs during the day and, from sunset, the trumpet theme of Verdi's *Aida*, faster and
+  with more drums. It starts with the first key press, click or tap, as browsers require.
+- Cat sounds: a meow when the cat wakes up, and purring while Anubis carries or pets it.
+- Sound effects: footsteps, the ladder being grabbed, carried and set down, creaking rungs while climbing, a fanfare
+  from *Aida* for a finished wall, and the end of a Lane song, slow and low, for the other endings. Painting stays
+  silent.
+- Music and sound effects can be switched off separately with `M` and `N`, the buttons in the left margin, or the
+  gamepad's Back and Y buttons; the game remembers the choice.
+- Credits for the music and sounds: in the README, in the game (`I` or the **i** button) and in the release
+  archive (`CREDITS.md`), with a test that every audio file is credited.
 - Phones vibrate gently when Anubis picks up the cat and when it is back in its bed, and nowhere else (#31).
 - Gamepads rumble along, and purr softly at the rhythm of a cat's breathing while Anubis carries or pets the cat
   (#32).

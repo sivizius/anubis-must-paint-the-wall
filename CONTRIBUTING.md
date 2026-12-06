@@ -43,6 +43,8 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `crates/game-render/`        | All drawing, against a small `Canvas` trait                              |
 | `crates/game-web/`           | The browser layer: main loop, input, storage, the debug API              |
 | `crates/game-web/www/`       | The page, styles, web app manifest, service worker and icons             |
+| `crates/game-web/src/audio/` | Music and sound effects (Web Audio), and the melodies' arrangement       |
+| `assets/`                    | Recordings and transcribed melodies; every file is listed in CREDITS.md  |
 | `docs/adr/`                  | Architecture decision records                                            |
 | `test/`                      | Tests of the site and the release tooling (Node's test runner)           |
 | `tools/playtest.mjs`         | Automated player; checks that a day is long enough to finish             |
@@ -71,6 +73,9 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
   tests in `crates/game-core/tests/`. `cargo test` (or `make rust-test`) runs them quickly.
 - **Gameplay GIF:** the deployment records it from the scripted demo in `tools/record-gameplay.mjs` and
   publishes it with the game. If a change breaks the demo, update the demo; `make gif` records it locally.
+- **Assets:** new recordings or melodies must be public domain or CC0 (or clearly licensed without NC/ND terms),
+  and get an entry in [CREDITS.md](CREDITS.md) with source, author, licence and changes; `make test` checks that
+  every file in `assets/` has one. Add them to the service worker's list, too.
 - **Changelog:** add a line to [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
 
 ## Pull requests
