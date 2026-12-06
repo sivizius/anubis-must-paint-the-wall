@@ -176,16 +176,66 @@ impl App {
         self.storage.save(self.game.paint_selection());
     }
 
+    // ---- Pausing and secrets ------------------------------------------------------
+
+    /// Pauses the game: nothing stays held, and the devices stop purring and rumbling.
+    pub fn pause(&mut self) {
+        self.game.pause();
+        self.release_all_input();
+        if self.game.is_paused() {
+            self.devices.stop_haptics();
+        }
+    }
+
+    pub fn toggle_pause(&mut self) {
+        if self.game.is_paused() {
+            self.game.resume();
+        } else {
+            self.pause();
+        }
+    }
+
+    /// A click or tap anywhere resumes a paused game; returns whether it did.
+    pub fn resume_by_tap(&mut self) -> bool {
+        let paused = self.game.is_paused();
+        self.game.resume();
+        paused
+    }
+
+    /// Paints are switched during a game, not while it is paused.
+    fn cycle_paint_unless_paused(&mut self, step: i32) {
+        if !self.game.is_paused() {
+            self.cycle_paint(step);
+        }
+    }
+
+    /// A deep press at view position `position`: returns the secret it revealed, if any.
+    pub fn deep_press(&mut self, position: (f64, f64)) -> Option<Event> {
+        let (x, y) = position;
+        let event = self.game.deep_press(x, y)?;
+        self.handle_event(event);
+        Some(event)
+    }
+
     // ---- Input ------------------------------------------------------------------
 
     pub fn key_command(&mut self, command: KeyCommand) {
         match command {
             KeyCommand::Restart => self.restart(),
-            KeyCommand::CyclePaint(step) => self.cycle_paint(step),
+            KeyCommand::CyclePaint(step) => self.cycle_paint_unless_paused(step),
+            KeyCommand::TogglePause => self.close_credits_or_toggle_pause(),
             KeyCommand::ToggleMusic => self.audio.toggle_music(),
             KeyCommand::ToggleEffects => self.audio.toggle_effects(),
             KeyCommand::ToggleCredits => self.credits_open = !self.credits_open,
-            KeyCommand::CloseCredits => self.credits_open = false,
+        }
+    }
+
+    /// Esc and P: close the credits if they are open, else pause or resume a running game.
+    fn close_credits_or_toggle_pause(&mut self) {
+        if self.credits_open {
+            self.credits_open = false;
+        } else if !self.game.is_over() {
+            self.toggle_pause();
         }
     }
 
@@ -206,7 +256,8 @@ impl App {
         for command in commands {
             match command {
                 GamepadCommand::Restart => self.restart(),
-                GamepadCommand::CyclePaint(step) => self.cycle_paint(step),
+                GamepadCommand::CyclePaint(step) => self.cycle_paint_unless_paused(step),
+                GamepadCommand::TogglePause => self.toggle_pause(),
                 GamepadCommand::ToggleMusic => self.audio.toggle_music(),
                 GamepadCommand::ToggleEffects => self.audio.toggle_effects(),
             }
@@ -221,8 +272,12 @@ impl App {
             self.credits_open = false;
             return false;
         }
+        // The buttons in the margin work while paused, without resuming.
         if let Some(button) = MarginButton::at(x, y) {
             self.press_margin_button(button);
+            return false;
+        }
+        if self.resume_by_tap() {
             return false;
         }
         if self.game.is_over() {
@@ -248,6 +303,9 @@ impl App {
 
     /// The action button went down; returns whether it is held (and has to be captured).
     pub fn press_touch_button(&mut self) -> bool {
+        if self.resume_by_tap() {
+            return false;
+        }
         if self.game.is_over() {
             self.restart();
             return false;

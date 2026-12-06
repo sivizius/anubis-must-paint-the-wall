@@ -4,7 +4,9 @@
 mod day;
 mod game;
 mod paint;
+mod pause;
 mod pet;
+mod secrets;
 
 use game_core::{Event, Game, Input};
 

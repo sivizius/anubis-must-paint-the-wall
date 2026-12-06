@@ -20,6 +20,7 @@ pub mod outcome;
 pub mod paint;
 pub mod paint_layer;
 mod rng;
+mod secrets;
 mod update;
 pub mod world;
 
@@ -31,5 +32,6 @@ pub use layout::{VIEW_HEIGHT, VIEW_WIDTH};
 pub use outcome::{EndScreen, Event, Outcome, format_time};
 pub use paint::{PAINTS, Paint, PaintId, PaintSelection};
 pub use paint_layer::PaintLayer;
+pub use secrets::{CAT_DELIGHT_DURATION, SLEEPING_CAT_AREA, SUN_PRESS_RADIUS};
 pub use update::BrushPosition;
 pub use world::{Bucket, Cat, CatState, Facing, Ladder, Player, PlayerState};

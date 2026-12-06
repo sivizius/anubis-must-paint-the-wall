@@ -15,8 +15,8 @@ use game_core::layout::{
 
 use crate::Scene;
 use crate::canvas::{Canvas, Gradient, Rgba};
-use crate::palette::{GOLD, WHITE};
-use crate::shapes::{draw_glow, fill_circle, fill_triangles, round_alpha};
+use crate::palette::{BRIGHT_GOLD, GOLD, WHITE};
+use crate::shapes::{draw_glow, fill_circle, fill_triangles, round_alpha, stroke_line};
 
 /// Repeatable "random" numbers from 0 to 1 for the scenery, the same as in the JavaScript version.
 pub fn pseudo_random(n: f64) -> f64 {
@@ -111,6 +111,12 @@ pub const SUN_RADIUS: f64 = 7.0;
 const SUN_HIGH_COLOUR: Rgb = Rgb::hex("#fef08a");
 const SUN_LOW_COLOUR: Rgb = Rgb::hex("#f97316");
 pub const MOON_RADIUS: f64 = 6.0;
+/// The halo of the sun that Ra holds: its size, its rays and how fast they turn (radians
+/// per second), and how long it fades out at the end of the halt (seconds).
+const HALTED_SUN_HALO_RADIUS: f64 = 34.0;
+const HALTED_SUN_RAYS: u8 = 12;
+const HALTED_SUN_RAY_SPEED: f64 = 0.4;
+const HALTED_SUN_FADE: f64 = 1.0;
 
 fn draw_sky_background(canvas: &mut dyn Canvas, area: Rect, sky: &Sky) {
     let gradient = Gradient::linear(0.0, area.y, 0.0, HORIZON_Y)
@@ -131,7 +137,43 @@ fn draw_stars(canvas: &mut dyn Canvas, scene: &Scene, visibility: f64) {
     }
 }
 
-fn draw_sun(canvas: &mut dyn Canvas, sun: SkyPosition) {
+/// How brightly the sun glows with `halt_left` seconds of Ra's halt left: fully, fading out at the end.
+pub fn halted_sun_glow(halt_left: f64) -> f64 {
+    (halt_left / HALTED_SUN_FADE).clamp(0.0, 1.0)
+}
+
+/// A golden halo with slowly turning rays around the sun that Ra holds.
+fn draw_halted_sun_halo(canvas: &mut dyn Canvas, sun: SkyPosition, scene: &Scene) {
+    let glow = scene.sun_glow;
+    draw_glow(
+        canvas,
+        sun.x,
+        sun.y,
+        HALTED_SUN_HALO_RADIUS,
+        BRIGHT_GOLD,
+        0.75 * glow,
+    );
+    canvas.set_stroke(&Rgba::new(BRIGHT_GOLD, 0.8 * glow).into());
+    canvas.set_line_width(1.5);
+    let turn = scene.scene_time * HALTED_SUN_RAY_SPEED;
+    for ray in 0..HALTED_SUN_RAYS {
+        let angle = turn + TAU * f64::from(ray) / f64::from(HALTED_SUN_RAYS);
+        let (sin, cos) = angle.sin_cos();
+        let (inner, outer) = (SUN_RADIUS + 3.0, SUN_RADIUS + 10.0);
+        stroke_line(
+            canvas,
+            sun.x + cos * inner,
+            sun.y + sin * inner,
+            sun.x + cos * outer,
+            sun.y + sin * outer,
+        );
+    }
+}
+
+fn draw_sun(canvas: &mut dyn Canvas, sun: SkyPosition, scene: &Scene) {
+    if scene.sun_glow > 0.0 {
+        draw_halted_sun_halo(canvas, sun, scene);
+    }
     // Low in the sky, the sun turns orange.
     let colour = SUN_HIGH_COLOUR.mix(SUN_LOW_COLOUR, (1.0 - sun.elevation).powf(1.5));
     draw_glow(canvas, sun.x, sun.y, 22.0, colour, 0.45);
@@ -375,7 +417,7 @@ pub fn draw_outside_view(canvas: &mut dyn Canvas, scene: &Scene, area: Rect) {
     draw_sky_background(canvas, area, &sky);
     draw_stars(canvas, scene, sky.stars);
     if let Some(sun) = sun_position(t) {
-        draw_sun(canvas, sun);
+        draw_sun(canvas, sun, scene);
     }
     if let Some(moon) = moon_position(t) {
         draw_moon(canvas, moon);

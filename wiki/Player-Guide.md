@@ -50,6 +50,12 @@ the ♫ and speaker buttons in the left margin, or the gamepad's Back and Y butt
 - Hold the cat for 30 seconds and Anubis sits down cross-legged to pet it. Lovely, but the sun keeps moving: any
   movement makes him stand up again, still holding the cat.
 
+## Pausing
+
+Press `P` or `Esc`, or Start on a gamepad, to pause; the same keys, or a click or tap anywhere, continue. The game
+also pauses when you switch to another tab or app, and waits for you when you come back. While paused, everything
+stands still: the day, the cat and the clouds.
+
 ## A strategy that works
 
 An automated player finishes in about three minutes with this plan, which leaves time to spare:
@@ -64,3 +70,18 @@ Moving the ladder by less than its width matters: from each new spot, the brush 
 behind the ladder at the previous spot.
 
 Whenever the cat wakes up, drop everything and deal with it first.
+
+## Secrets
+
+<details><summary>Spoilers</summary>
+
+Two secrets need a *deep press*: a Force Touch click on a Mac trackpad (Safari), pressing hard with a pen, or
+pressing hard on an iPhone with 3D Touch. Other devices can't press deeply, so there they stay secret.
+
+- **A happy cat:** press deeply on the sleeping cat. It stretches, and a heart pops up. It doesn't wake up any
+  earlier for that.
+- **Ra's help:** press deeply on the sun while it shows in a window. Ra halts it: the sun glows, and the day stands
+  still for 15 seconds while Anubis works on. It works once per game, and the end screen tells that the wall was
+  painted with Ra's help.
+
+</details>

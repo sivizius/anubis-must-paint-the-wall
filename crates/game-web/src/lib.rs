@@ -7,7 +7,8 @@
 //! offers a debug API for the browser tools as `window.anubis`.
 //! See `docs/adr/0001-rust-wasm.md`.
 //!
-//! Vibration, gamepad rumble and the screen wake lock are in `device`.
+//! Vibration, gamepad rumble and the screen wake lock are in `device`; deep
+//! presses for the game's secrets are detected in `force_touch`.
 
 mod app;
 mod audio;
@@ -15,6 +16,7 @@ mod canvas;
 mod debug;
 mod device;
 mod events;
+mod force_touch;
 mod input;
 mod main_loop;
 mod page;
@@ -37,6 +39,7 @@ pub fn start() -> Result<(), JsValue> {
         .ok_or("no 2D context")?
         .dyn_into()?;
     events::listen_to_everything(&window, &page)?;
+    force_touch::listen_for_deep_presses(&page);
     device::listen(&window, &window.document().ok_or("no document")?);
     audio::listen_for_gestures(&window);
     App::start(&window, page, context);

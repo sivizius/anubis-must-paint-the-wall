@@ -1,4 +1,5 @@
-//! The cat: asleep in its bed, walking to the bucket, carried by Anubis, or on his lap.
+//! The cat: asleep in its bed (or stretching there, delighted), walking to the
+//! bucket, carried by Anubis, or on his lap.
 
 use core::f64::consts::{PI, TAU};
 
@@ -16,6 +17,9 @@ const SNORE_PERIOD: f64 = 0.7;
 /// A heart floats up from the cat on Anubis' lap this often, in seconds.
 pub const HEART_PERIOD: f64 = 2.0;
 pub const HEART_COLOUR: Rgb = Rgb::hex("#f472b6");
+/// The heart above the delighted cat: how much larger than the petted cat's, and how far it rises.
+const DELIGHT_HEART_SCALE: f64 = 1.8;
+const DELIGHT_HEART_RISE: f64 = 22.0;
 
 /// The cat curled up in its bed, with a rising "z Z"; `scene_time` moves the letters.
 pub fn draw_sleeping_cat(canvas: &mut dyn Canvas, scene_time: f64) {
@@ -184,15 +188,92 @@ pub fn draw_cat_on_lap(canvas: &mut dyn Canvas, scene_time: f64) {
 /// A heart that floats up from the cat and fades, again every [`HEART_PERIOD`].
 fn draw_floating_heart(canvas: &mut dyn Canvas, scene_time: f64) {
     let phase = (scene_time % HEART_PERIOD) / HEART_PERIOD;
-    let x = 22.0;
-    let y = -40.0 - phase * 18.0;
     canvas.set_global_alpha(1.0 - phase);
+    fill_heart(canvas, 22.0, -40.0 - phase * 18.0, 1.0);
+    canvas.set_global_alpha(1.0);
+}
+
+/// A heart around `(x, y)`, `scale` times the size of the one above the petted cat.
+fn fill_heart(canvas: &mut dyn Canvas, x: f64, y: f64, scale: f64) {
     canvas.set_fill(&HEART_COLOUR.into());
-    fill_circle(canvas, x - 1.6, y, 1.9);
-    fill_circle(canvas, x + 1.6, y, 1.9);
+    fill_circle(canvas, x - 1.6 * scale, y, 1.9 * scale);
+    fill_circle(canvas, x + 1.6 * scale, y, 1.9 * scale);
     fill_triangles(
         canvas,
-        &[[(x - 3.4, y + 0.6), (x + 3.4, y + 0.6), (x, y + 4.5)]],
+        &[[
+            (x - 3.4 * scale, y + 0.6 * scale),
+            (x + 3.4 * scale, y + 0.6 * scale),
+            (x, y + 4.5 * scale),
+        ]],
     );
+}
+
+/// The delighted cat in its bed, `progress` (0 to 1) through its stretch: it
+/// stretches out its front legs and raises its tail and rear, eyes happily
+/// closed, then curls up again, while a heart pops up above it.
+pub fn draw_delighted_cat(canvas: &mut dyn Canvas, progress: f64) {
+    // Up to a full stretch half way, and back.
+    let stretch = (PI * progress).sin();
+    canvas.save();
+    canvas.translate(BED_X - 3.0, GROUND_Y - 10.0);
+
+    canvas.set_stroke(&FUR.into()); // tail, raised
+    canvas.set_line_width(3.5);
+    canvas.begin_path();
+    canvas.move_to(-10.0, -1.0);
+    canvas.quadratic_curve_to(-18.0, -4.0 - 6.0 * stretch, -15.0, -9.0 - 9.0 * stretch);
+    canvas.stroke();
+
+    canvas.set_fill(&FUR.into());
+    let paw_reach = 8.0 + 14.0 * stretch; // front legs, stretched out beyond the head
+    canvas.fill_rect(4.0, 3.0, paw_reach, 2.5);
+    canvas.fill_rect(4.0, 5.5, paw_reach - 3.0, 2.5);
+    canvas.begin_path(); // body, its rear raised
+    canvas.ellipse(
+        -1.0,
+        -1.0 - 2.0 * stretch,
+        11.0 + 3.0 * stretch,
+        6.5 - stretch,
+        0.25 * stretch,
+        0.0,
+        TAU,
+        false,
+    );
+    canvas.fill();
+
+    // The head, low between the front legs at full stretch.
+    let head = (10.0 + 4.0 * stretch, -2.0 + 2.0 * stretch);
+    draw_happy_head(canvas, head);
+    canvas.restore();
+
+    draw_popping_heart(canvas, progress);
+}
+
+/// The cat's head with its eyes closed happily (curved upwards), at `(x, y)` in its coordinates.
+fn draw_happy_head(canvas: &mut dyn Canvas, (x, y): (f64, f64)) {
+    fill_circle(canvas, x, y, 5.5);
+    fill_triangles(
+        canvas,
+        &[
+            [(x - 4.0, y - 4.0), (x - 3.0, y - 10.0), (x + 1.0, y - 5.0)],
+            [(x + 1.0, y - 5.0), (x + 4.0, y - 10.0), (x + 5.0, y - 4.0)],
+        ],
+    );
+    canvas.set_fill(&GOLD.into()); // collar
+    canvas.fill_rect(x - 5.0, y + 1.0, 3.0, 4.5);
+    canvas.set_stroke(&BRIGHT_GOLD.into());
+    canvas.set_line_width(1.2);
+    canvas.begin_path();
+    canvas.arc(x + 1.5, y, 1.8, 1.1 * PI, 1.9 * PI, false);
+    canvas.stroke();
+}
+
+/// The heart above the delighted cat: it pops up, grows, rises and fades away.
+fn draw_popping_heart(canvas: &mut dyn Canvas, progress: f64) {
+    let x = BED_X + 8.0;
+    let y = GROUND_Y - 30.0 - progress * DELIGHT_HEART_RISE;
+    let scale = DELIGHT_HEART_SCALE * (progress * 4.0).min(1.0);
+    canvas.set_global_alpha(((1.0 - progress) * 2.0).min(1.0));
+    fill_heart(canvas, x, y, scale);
     canvas.set_global_alpha(1.0);
 }

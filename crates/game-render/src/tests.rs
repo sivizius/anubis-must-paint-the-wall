@@ -19,6 +19,7 @@ fn scene_at(day_progress: f64) -> Scene {
     Scene {
         day_progress,
         scene_time: day_progress * 300.0,
+        sun_glow: 0.0,
     }
 }
 

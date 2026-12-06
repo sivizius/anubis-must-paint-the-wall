@@ -29,6 +29,10 @@ pub enum Event {
     ClimbingStopped,
     /// The game ended; the browser should release a held pointer.
     GameOver(Outcome),
+    /// A deep press on the sleeping cat: it stretches happily (a secret, no effect on the game).
+    CatDelighted,
+    /// A deep press on the sun: it stands still for a while (a secret, once per game).
+    RaHaltedTheSun,
 }
 
 /// Formats seconds as `mm:ss.s`, like `formatTime` in the JavaScript version.
@@ -53,6 +57,10 @@ const WON_COLOUR: Rgb = Rgb::hex("#facc15");
 const NIGHT_COLOUR: Rgb = Rgb::hex("#a78bfa");
 const DANGER_COLOUR: Rgb = Rgb::hex("#ef4444");
 
+const WON_TITLE: &str = "WALL PAINTED!";
+/// Instead of "Ra smiles upon your work.", when Ra halted the sun.
+const RAS_HELP_LINE: &str = "He held the sun in the sky for you.";
+
 /// What the end screen says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EndScreen {
@@ -69,7 +77,7 @@ impl EndScreen {
         let time = format_time(elapsed);
         match outcome {
             Outcome::Won => Self {
-                title: "WALL PAINTED!",
+                title: WON_TITLE,
                 title_colour: WON_COLOUR,
                 lines: vec![
                     format!(
@@ -99,6 +107,20 @@ impl EndScreen {
                 button: "Try Again",
             },
         }
+    }
+}
+
+impl EndScreen {
+    /// The same screen, telling that Ra halted the sun during the game: a won game
+    /// says the wall was painted with his help.
+    pub fn with_ras_help(mut self) -> Self {
+        if let [finished, praise] = self.lines.as_mut_slice()
+            && self.title == WON_TITLE
+        {
+            *finished = format!("{}, with Ra's help.", finished.trim_end_matches('.'));
+            *praise = RAS_HELP_LINE.into();
+        }
+        self
     }
 }
 
@@ -149,5 +171,19 @@ mod tests {
             ["The cat knocked over your paint bucket! (00:12.0)"]
         );
         assert_eq!(bucket.button, "Try Again");
+    }
+
+    #[test]
+    fn credits_ra_for_a_wall_painted_with_his_help() {
+        let won = EndScreen::new(Outcome::Won, 75.5, 0.3, 100).with_ras_help();
+        assert_eq!(
+            won.lines,
+            [
+                "Anubis finished in the morning, after 01:15.5, with Ra's help.",
+                "He held the sun in the sky for you."
+            ]
+        );
+        let night = EndScreen::new(Outcome::Night, 300.0, 1.0, 50);
+        assert_eq!(night.clone().with_ras_help(), night, "nothing to credit");
     }
 }

@@ -18,7 +18,11 @@ use crate::page::Page;
 const POINTER_END_EVENTS: [&str; 3] = ["pointerup", "pointercancel", "lostpointercapture"];
 
 /// Calls `handler` on every `kind` event of `target`, for as long as the page lives.
-fn listen<E: JsCast>(target: &EventTarget, kind: &str, handler: impl FnMut(E) + 'static) {
+pub(crate) fn listen<E: JsCast>(
+    target: &EventTarget,
+    kind: &str,
+    handler: impl FnMut(E) + 'static,
+) {
     listen_with(target, kind, handler, &AddEventListenerOptions::new());
 }
 
@@ -149,6 +153,9 @@ fn listen_to_dpad(page: &Page) {
     };
     listen_with_app(dpad, "pointerdown", |app, event: PointerEvent| {
         event.prevent_default();
+        if app.resume_by_tap() {
+            return;
+        }
         if let Some(dpad) = &app.page.dpad {
             capture(dpad, event.pointer_id());
         }
@@ -180,13 +187,14 @@ fn keep_gestures_from_the_browser(document: &Document) {
     listen_with(document, "touchmove", prevent_default, &not_passive);
 }
 
-/// Releases all input when the page loses focus or is hidden, so nothing stays "held".
+/// Releases all input when the page loses focus or is hidden, so nothing stays "held";
+/// a hidden page also pauses the game, which stays paused when the page is shown again.
 fn release_input_when_leaving(window: &Window, document: &Document) {
     listen_with_app(window, "blur", |app, _: Event| app.release_all_input());
     let hidden_document = document.clone();
     listen(document, "visibilitychange", move |_: Event| {
         if hidden_document.hidden() {
-            with_app(App::release_all_input);
+            with_app(App::pause);
         }
     });
 }

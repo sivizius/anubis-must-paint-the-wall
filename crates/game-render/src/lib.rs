@@ -7,7 +7,8 @@
 //! [`GameRenderer::draw`] draws a whole frame, in the order of the JavaScript
 //! version: the room with the cat, the ladder and the bucket, then Anubis, the
 //! lighting of the room, the HUD with the buttons in the margin, the end screen
-//! once the game is over, and the credits when they are open. The
+//! once the game is over (or the pause screen while it is paused), and the
+//! credits when they are open. The
 //! scenery on its own ([`draw_room`], [`draw_room_lighting`]) depends only on
 //! the time of day.
 
@@ -23,6 +24,7 @@ pub mod image;
 pub mod margin_buttons;
 pub mod outside;
 pub mod palette;
+pub mod pause_screen;
 pub mod props;
 pub mod room;
 pub mod shapes;
@@ -50,6 +52,8 @@ pub struct Scene {
     pub day_progress: f64,
     /// Seconds since the start, for animations (clouds, birds, flames, …); keeps running after the game.
     pub scene_time: f64,
+    /// How brightly the sun glows while Ra halts it, from 0 (not at all) to 1.
+    pub sun_glow: f64,
 }
 
 impl Scene {
