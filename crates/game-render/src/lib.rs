@@ -10,6 +10,7 @@
 
 pub mod canvas;
 pub mod frame;
+pub mod game_view;
 pub mod image;
 pub mod outside;
 pub mod palette;
@@ -23,6 +24,7 @@ mod tests;
 
 pub use canvas::{Canvas, Composite, Font, Gradient, LineJoin, Paint, Rgba, TextAlign};
 pub use frame::{Viewport, begin_frame};
+pub use game_view::{GameRenderer, Overlay};
 pub use image::RgbaImage;
 pub use room::{draw_bed, draw_floor, draw_room_lighting, draw_wall};
 
