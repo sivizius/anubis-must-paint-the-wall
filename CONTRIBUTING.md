@@ -53,6 +53,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `crates/game-web/`           | The browser layer: main loop, input, storage, the debug API              |
 | `crates/game-web/www/`       | The page, styles, web app manifest, service worker and icons             |
 | `crates/game-audio/`         | What sounds when (melodies, arrangement, cues, purr), for every platform |
+| `crates/game-audio-native/`  | Plays it natively: a synthesiser and the recordings, through `cpal`      |
 | `crates/game-web/src/audio/` | Plays it in the browser, with Web Audio                                  |
 | `crates/gameplay-recorder/`  | Records the README's gameplay animation (animated WebP) from a demo      |
 | `assets/`                    | Recordings and transcribed melodies; every file is listed in CREDITS.md  |

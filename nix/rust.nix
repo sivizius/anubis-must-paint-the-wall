@@ -13,12 +13,17 @@
   binaryen,
   python3,
   runtimeShell,
+  stdenv,
+  pkg-config,
+  alsa-lib,
 }:
 
 let
   version = (lib.importTOML ../Cargo.toml).workspace.package.version;
 
-  # The melodies, which `game-audio` builds in (and the site serves).
+  # The melodies, which `game-audio` builds in, and the recordings, which
+  # `game-audio-native` builds in (the site serves both).
+  recordings = lib.fileset.fileFilter (file: file.hasExt "mp3") ../assets/audio;
   melodies = lib.fileset.fileFilter (file: file.hasExt "json") ../assets/music;
 
   # What cargo needs, and nothing else: changes to the page, the docs or the
@@ -29,18 +34,19 @@ let
       ../Cargo.toml
       ../Cargo.lock
       (lib.fileset.difference ../crates ../crates/game-web/www)
+      recordings
       melodies
     ];
   };
 
-  # The site additionally needs the page and the sounds.
+  # The site additionally needs the page.
   siteSource = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
       ../Cargo.toml
       ../Cargo.lock
       ../crates
-      (lib.fileset.fileFilter (file: file.hasExt "mp3") ../assets/audio)
+      recordings
       melodies
     ];
   };
@@ -65,6 +71,9 @@ let
   hostArgs = common // {
     CARGO_PROFILE = "dev";
     cargoExtraArgs = "--workspace";
+    # The native sound plays through ALSA on Linux.
+    nativeBuildInputs = lib.optional stdenv.hostPlatform.isLinux pkg-config;
+    buildInputs = lib.optional stdenv.hostPlatform.isLinux alsa-lib;
   };
 
   wasmDependencies = craneLib.buildDepsOnly wasmArgs;

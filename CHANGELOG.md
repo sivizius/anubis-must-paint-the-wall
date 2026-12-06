@@ -21,6 +21,14 @@ All notable changes to this project are documented here. The format is based on
   the night, the three end screens and the pause screen, compared with reference images
   (`UPDATE_REFERENCES=1` regenerates them). `cargo run --profile fast --package game-render-skia --example
   frame_time` measures how long a frame takes: about 4 ms at 800 × 450 and 15 ms at 1920 × 1080 here.
+- Native sound for the desktop version: `crates/game-audio-native` plays the same music and effects without a
+  browser, through [cpal](https://github.com/RustAudio/cpal) (on Linux, ALSA). A small software synthesiser rebuilds
+  the Web Audio instruments (the plucked oud with its two strings and filter sweep, the ney with vibrato and breath,
+  the horn, the frame drum, the drone), with the same reverb and compressor; the recordings are decoded with
+  [Symphonia](https://github.com/pdeljanov/Symphonia)'s MP3 decoder (MPL-2.0, which the EUPL-1.2 lists as
+  compatible). Melodies and recordings are built into the program. The audio callback never allocates or locks: the
+  game sends it commands through a lock-free queue. `cargo run --release --package game-audio-native --example
+  render -- excerpt.wav` renders an excerpt without a sound card, and the tests check such renders by their levels.
 
 - Drawing on the GPU, explored (#65): `crates/game-render-gpu` draws the game with
   [vello](https://github.com/linebender/vello) on [wgpu](https://wgpu.rs) (Vulkan, Metal, Direct3D 12, OpenGL 4.3+),
