@@ -2,8 +2,8 @@
 //! the resource compiler of the Windows SDK (`rc.exe`). Cross-compiled from
 //! another system, the .exe has no icon, which is all it lacks.
 //!
-//! `icon.ico` is made from the web version's icon, with ImageMagick:
-//! `magick crates/game-web/www/icons/icon-512.png -define icon:auto-resize=256,64,48,32,24,16 crates/game-desktop/icon.ico`
+//! `icon.ico` is made from the web version's icon, in six sizes stored as PNG
+//! (see `tools/windows-icon.py`).
 
 fn main() {
     println!("cargo::rerun-if-changed=build.rs");

@@ -176,6 +176,7 @@ ci-classic:
 
 ci-licences:
 	nix develop --command cargo deny check
+	nix develop --command $(MAKE) --no-print-directory third-party-licences
 
 ci-tools:
 	nix develop --command $(MAKE) --no-print-directory check
@@ -188,6 +189,18 @@ ci-browser:
 # The instrumented build has its own target directory, target/llvm-cov-target.
 ci-coverage:
 	nix develop --command $(MAKE) --no-print-directory coverage
+
+# The licences of the Rust crates built into the desktop app, with their texts, for
+# its release archives (tools/package-desktop.sh): on every platform it is built
+# for (about.toml). cargo-about reads them from the crates, and fetches those
+# missing from a crate's package from its repository.
+THIRD_PARTY_LICENCES := target/THIRD-PARTY-LICENCES.txt
+
+.PHONY: third-party-licences
+third-party-licences: ## List the desktop app's Rust crates and their licences in target/THIRD-PARTY-LICENCES.txt
+	cargo about generate --locked --fail --config about.toml --manifest-path crates/game-desktop/Cargo.toml \
+		--output-file $(THIRD_PARTY_LICENCES) tools/third-party-licences.hbs
+	@echo "$(THIRD_PARTY_LICENCES): $$(grep -c '^- ' $(THIRD_PARTY_LICENCES)) crates"
 
 .PHONY: clean
 clean: ## Remove build output

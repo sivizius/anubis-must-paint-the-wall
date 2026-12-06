@@ -32,7 +32,7 @@ if [ "${version%%.*}" -ge 2 ]; then
 ### Downloads
 
 - **Browser:** play at <https://sivizius.github.io/anubis-must-paint-the-wall/>, or host \`${name}.zip\` yourself.
-- **Linux** (glibc 2.39 or newer, X11 or Wayland): \`${name}-x86_64-unknown-linux-gnu.tar.gz\` or \`${name}-aarch64-unknown-linux-gnu.tar.gz\`; with Nix: \`nix run github:sivizius/anubis-must-paint-the-wall/v${version}#desktop\`.
+- **Linux** (glibc 2.35 or newer, X11 or Wayland): \`${name}-x86_64-unknown-linux-gnu.tar.gz\` or \`${name}-aarch64-unknown-linux-gnu.tar.gz\`; with Nix: \`nix run github:sivizius/anubis-must-paint-the-wall/v${version}#desktop\`.
 - **Windows** (10 or later, x86_64): \`${name}-x86_64-pc-windows-msvc.zip\`. Not signed: if SmartScreen warns, choose *More info → Run anyway*.
 - **macOS** (11 or later, Apple silicon and Intel): \`${name}-universal-apple-darwin.zip\`. Not notarised: right-click the app and choose *Open* the first time.
 

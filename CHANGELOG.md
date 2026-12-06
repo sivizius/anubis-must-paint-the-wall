@@ -31,7 +31,10 @@ All notable changes to this project are documented here. The format is based on
   (permissive, like MIT; the clipboard on Windows).
 - Desktop releases (#55): every release has the desktop app for Linux (x86_64 and aarch64, `.tar.gz`), Windows
   (x86_64, `.zip`) and macOS (an app bundle for Apple silicon and Intel, ad-hoc signed, `.zip`), each with
-  `LICENSE`, `CREDITS.md`, the font's `OFL.txt` and a `README.txt`, and a `SHA256SUMS` file. They are built by
+  `LICENSE`, `CREDITS.md`, the font's `OFL.txt`, a `README.txt` and `THIRD-PARTY-LICENCES.txt` (every Rust crate in
+  the program with its licence text, made by [cargo-about](https://github.com/EmbarkStudios/cargo-about) with
+  `make third-party-licences`), and a `SHA256SUMS` file. The Linux builds need glibc 2.35 or newer (Debian 12,
+  Ubuntu 22.04), and all builds use the Rust version of the Nix development shell. They are built by
   `.github/workflows/desktop.yml`, which can also be started by hand to try the builds before a release, and packed
   by `tools/package-desktop.sh`. INSTALL.md explains how to run them on each system, and the release notes list the
   downloads.

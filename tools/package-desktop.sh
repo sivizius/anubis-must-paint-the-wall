@@ -11,7 +11,9 @@
 #
 # The archive holds one directory, anubis-must-paint-the-wall-vVERSION-TARGET,
 # with the program (on macOS an app bundle), LICENSE, CREDITS.md, OFL.txt (the
-# licence of the built-in font) and a README.txt:
+# licence of the built-in font), THIRD-PARTY-LICENCES.txt (the Rust crates in the
+# program and their licences, from `make third-party-licences`; THIRD_PARTY_LICENCES
+# for another path) and a README.txt:
 #   Linux    .tar.gz  also the .desktop file and the icon
 #   Windows  .zip     anubis-must-paint-the-wall.exe
 #   macOS    .zip     Anubis MUST Paint the Wall.app, ad-hoc signed, with its .icns
@@ -19,6 +21,7 @@
 #
 # Used by .github/workflows/desktop.yml; run it locally to check the Linux layout:
 #   cargo build --profile desktop -p game-desktop
+#   make third-party-licences
 #   tools/package-desktop.sh 2.0.0 x86_64-unknown-linux-gnu target/desktop/anubis-must-paint-the-wall
 set -euo pipefail
 
@@ -28,6 +31,12 @@ binary=${3:?usage: package-desktop.sh VERSION TARGET BINARY}
 out_dir=$(realpath "${OUT_DIR:-.}")
 root=$(realpath "$(dirname "$0")/..")
 binary=$(realpath "$binary")
+third_party_licences=${THIRD_PARTY_LICENCES:-$root/target/THIRD-PARTY-LICENCES.txt}
+if [ ! -s "$third_party_licences" ]; then
+  echo "No $third_party_licences: run \`make third-party-licences\` first." >&2
+  exit 1
+fi
+third_party_licences=$(realpath "$third_party_licences")
 
 program=anubis-must-paint-the-wall
 title="Anubis MUST Paint the Wall"
@@ -39,7 +48,8 @@ trap 'rm -rf "$staging"' EXIT
 directory="$staging/$name"
 mkdir -p "$directory"
 
-cp "$root/LICENSE" "$root/CREDITS.md" "$root/crates/game-render-skia/fonts/OFL.txt" "$directory/"
+cp "$root/LICENSE" "$root/CREDITS.md" "$root/crates/game-render-skia/fonts/OFL.txt" "$third_party_licences" \
+  "$directory/"
 
 # The README.txt, from the part all platforms share and the part of this one.
 readme() {
@@ -61,7 +71,8 @@ I shows the credits; gamepads work too. \`--help\` lists every key and option.
 
 The game is free software under the EUPL-1.2 (LICENSE). CREDITS.md lists the
 sounds, melodies and the font it contains; the font, Noto Sans, is under the
-SIL Open Font License 1.1 (OFL.txt).
+SIL Open Font License 1.1 (OFL.txt). THIRD-PARTY-LICENCES.txt lists the Rust
+crates built into the program, with their licences.
 EOF
 }
 
@@ -77,13 +88,14 @@ Run
 
     ./${program}            (or --full-screen)
 
-It needs glibc, ALSA (libasound.so.2) and libudev (libudev.so.1), and loads
+It needs glibc 2.35 or newer (Debian 12, Ubuntu 22.04, Fedora 36, Raspberry
+Pi OS bookworm and their successors), ALSA (libasound.so.2) and libudev (libudev.so.1), and loads
 the libraries of your session when it starts: on X11 libX11, libXcursor,
 libXi, libXrandr and libxkbcommon-x11, on Wayland libwayland-client and
 libxkbcommon. Desktop distributions have all of these; on Debian or Ubuntu,
-for example: sudo apt install libasound2t64 libudev1 libx11-6 libxcursor1
+for example: sudo apt install libasound2 libudev1 libx11-6 libxcursor1
 libxi6 libxrandr2 libxkbcommon-x11-0 libwayland-client0
-(libasound2 instead of libasound2t64 before Debian 13 and Ubuntu 24.04).
+(libasound2t64 instead of libasound2 from Debian 13 and Ubuntu 24.04 on).
 No sound card is needed: without one, the game stays silent.
 
 Install for your user (optional), so that it appears among your applications:

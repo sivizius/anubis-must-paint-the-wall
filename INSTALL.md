@@ -56,7 +56,8 @@ pinned in `flake.lock`.
 From version 2.0.0, every [release](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest) has
 the desktop app for Linux, Windows and macOS, ready to play: download the archive for your system, unpack it and
 start the game. Each archive holds one folder with the program, a `README.txt`, the game's licence (`LICENSE`), the
-credits of the sounds, melodies and font (`CREDITS.md`) and the font's licence (`OFL.txt`). `SHA256SUMS` lists the
+credits of the sounds, melodies and font (`CREDITS.md`), the font's licence (`OFL.txt`) and the Rust crates built
+into the program with their licences (`THIRD-PARTY-LICENCES.txt`). `SHA256SUMS` lists the
 checksums of all downloads (`sha256sum --check --ignore-missing SHA256SUMS`).
 
 | System                                        | Download                                                             |
@@ -74,14 +75,17 @@ cd anubis-must-paint-the-wall-vX.Y.Z-x86_64-unknown-linux-gnu
 ./anubis-must-paint-the-wall
 ```
 
-It runs on distributions with glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 and their successors), with
+It runs on distributions with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Raspberry Pi OS bookworm, Fedora 36
+and their successors), with
 X11 or Wayland. It links against ALSA (`libasound.so.2`) and libudev (`libudev.so.1`), and loads the libraries of
 the session when it starts: libX11, libXcursor, libXi, libXrandr and libxkbcommon-x11 on X11, libwayland-client and
 libxkbcommon on Wayland. Desktop systems have them all; on Debian or Ubuntu, for example:
 
 ```sh
-sudo apt install libasound2t64 libudev1 libx11-6 libxcursor1 libxi6 libxrandr2 libxkbcommon-x11-0 libwayland-client0
+sudo apt install libasound2 libudev1 libx11-6 libxcursor1 libxi6 libxrandr2 libxkbcommon-x11-0 libwayland-client0
 ```
+
+(`libasound2t64` instead of `libasound2` from Debian 13 and Ubuntu 24.04 on.)
 
 Without a sound card, the game stays silent. The `README.txt` shows how to install the program, its `.desktop`
 file and icon for your user, so that it appears among your applications. With Nix, `nix run

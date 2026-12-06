@@ -6,6 +6,9 @@ name: Desktop
 # (desktop-<target>). The release workflow calls this one and attaches the
 # archives to the release; started by hand (Actions → Desktop → Run workflow),
 # it builds any branch, to try the archives before tagging a release.
+#
+# The Rust version is the one `nix develop` has (from flake.lock), so the release
+# builds use the compiler that `make ci` checked with.
 on:
   workflow_call:
   workflow_dispatch:
@@ -14,20 +17,46 @@ permissions:
   contents: read
 
 jobs:
+  prepare:
+    name: Rust version and third-party licences
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.rust.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - name: Find the Rust version of the development shell
+        id: rust
+        run: |
+          set -euo pipefail
+          version=$(nix shell --inputs-from . nixpkgs#rustc --command rustc --version | cut -d ' ' -f 2)
+          echo "Rust ${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - name: List the Rust crates in the desktop app and their licences
+        run: nix shell --inputs-from . nixpkgs#cargo nixpkgs#cargo-about --command make third-party-licences
+      - uses: actions/upload-artifact@v4
+        with:
+          name: third-party-licences
+          path: target/THIRD-PARTY-LICENCES.txt
+          if-no-files-found: error
+          retention-days: 14
+
   build:
     name: ${{ matrix.target }}
+    needs: prepare
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Built on the oldest supported Ubuntu runner: the binary needs a glibc at
-          # least as new as the runner's (2.39), and loads X11 or Wayland at run time.
+          # Built on the oldest Ubuntu runner: the binary needs a glibc at least as
+          # new as the runner's (2.35: Debian 12, Raspberry Pi OS bookworm), and loads
+          # X11 or Wayland at run time.
           - target: x86_64-unknown-linux-gnu
-            runner: ubuntu-24.04
+            runner: ubuntu-22.04
             binary: target/desktop/anubis-must-paint-the-wall
           - target: aarch64-unknown-linux-gnu
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-22.04-arm
             binary: target/desktop/anubis-must-paint-the-wall
           - target: x86_64-pc-windows-msvc
             runner: windows-latest
@@ -41,6 +70,7 @@ jobs:
         shell: bash
     env:
       CARGO_TERM_COLOR: always
+      RUST_VERSION: ${{ needs.prepare.outputs.rust }}
       # The oldest macOS the app bundle claims to run on (Info.plist).
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -60,8 +90,8 @@ jobs:
       - name: Install Rust
         run: |
           set -euo pipefail
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
           if [ "$RUNNER_OS" = macOS ]; then
             rustup target add aarch64-apple-darwin x86_64-apple-darwin
           fi
@@ -99,6 +129,10 @@ jobs:
               exit 1
             fi
           fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: third-party-licences
+          path: target
       - name: Pack
         run: |
           set -euo pipefail

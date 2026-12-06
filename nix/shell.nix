@@ -15,6 +15,7 @@
   wasm-bindgen-cli,
   binaryen,
   cargo-deny,
+  cargo-about,
   cargo-llvm-cov,
   watchexec,
   pkg-config,
@@ -39,6 +40,7 @@ mkShell {
     wasm-bindgen-cli
     binaryen
     cargo-deny
+    cargo-about # the desktop archives' THIRD-PARTY-LICENCES.txt
     cargo-llvm-cov # `make coverage`
     watchexec # `make dev`: rebuild on every change
   ]

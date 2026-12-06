@@ -76,26 +76,37 @@ Before tagging a release that changes the desktop app, try its builds (see below
 ## Desktop builds
 
 `.github/workflows/desktop.yml` builds the desktop app (`crates/game-desktop`) in the `desktop` profile on each
-platform's own runner, with the stable Rust from `rustup` (not Nix: the binaries must run outside of it), and packs
-each build with `tools/package-desktop.sh` into
+platform's own runner, with Rust from `rustup` (not Nix: the binaries must run outside of it), and packs each build
+with `tools/package-desktop.sh` into
 `anubis-must-paint-the-wall-vX.Y.Z-<target>.tar.gz` or `.zip`, `X.Y.Z` being the version in `Cargo.toml`:
 
 | Target                      | Runner             | Archive                                                                            |
 | --------------------------- | ------------------ | ---------------------------------------------------------------------------------- |
-| `x86_64-unknown-linux-gnu`  | `ubuntu-24.04`     | `.tar.gz`: the program, its `.desktop` file, the icon (PNG and SVG)                |
-| `aarch64-unknown-linux-gnu` | `ubuntu-24.04-arm` | the same                                                                           |
+| `x86_64-unknown-linux-gnu`  | `ubuntu-22.04`     | `.tar.gz`: the program, its `.desktop` file, the icon (PNG and SVG)                |
+| `aarch64-unknown-linux-gnu` | `ubuntu-22.04-arm` | the same                                                                           |
 | `x86_64-pc-windows-msvc`    | `windows-latest`   | `.zip`: `anubis-must-paint-the-wall.exe`, with its icon built in                   |
 | `universal-apple-darwin`    | `macos-latest`     | `.zip`: `Anubis MUST Paint the Wall.app`, Apple silicon and Intel joined by `lipo` |
 
 Every archive holds a single folder with the program, `README.txt` (how to run it, what it needs), `LICENSE`,
-`CREDITS.md` and `OFL.txt` (the licence of the built-in font, which must come with it).
+`CREDITS.md`, `OFL.txt` (the licence of the built-in font, which must come with it) and `THIRD-PARTY-LICENCES.txt`.
 
-- **Linux:** built on Ubuntu 24.04, so it needs glibc 2.39 or newer. It links ALSA and libudev, and loads X11 or
+A first job prepares what all builds share:
+
+- **The Rust version:** the `rustc` of the flake's nixpkgs, the one `nix develop` and `make ci` use; the builds
+  install exactly that version with `rustup`. Updating `flake.lock` updates it, so there is nothing else to bump.
+- **`THIRD-PARTY-LICENCES.txt`:** `make third-party-licences` (cargo-about, configured in `about.toml`, with the
+  template `tools/third-party-licences.hbs`) lists every Rust crate built into the desktop app on any of its
+  platforms, with its licence, and the texts of those licences, which MIT, BSD and Apache-2.0 ask to come with the
+  program. `make ci` generates it too, so a crate whose licence cargo-about cannot find fails before a release.
+
+- **Linux:** built on Ubuntu 22.04, so it needs glibc 2.35 or newer (Debian 12, Raspberry Pi OS bookworm). Don't
+  move to a newer runner without need: it would raise that minimum. It links ALSA and libudev, and loads X11 or
   Wayland at run time (`dlopen`), like the Nix package. The job prints its libraries and newest glibc symbol, and
   plays it for five seconds under `xvfb-run`.
 - **Windows:** the release build is a GUI program (`windows_subsystem = "windows"`): no console window. `--help` and
   errors go to a message box unless the output is redirected. `crates/game-desktop/build.rs` builds `icon.ico` and the
   version information into the `.exe` with `winresource` and the SDK's `rc.exe`; the window shows the same icon.
+  `icon.ico` stores its six sizes as PNG; `tools/windows-icon.py` shows how to make it again.
   Not signed: SmartScreen warns on first start.
 - **macOS:** both architectures are built and joined with `lipo`; the packing makes the `.icns` from
   `icon-512.png` with `sips` and `iconutil`, writes `Info.plist` (minimum macOS 11) and signs the bundle ad hoc
@@ -111,6 +122,7 @@ the library path on NixOS, where `nix run .#desktop` is the better choice):
 
 ```sh
 cargo build --profile desktop --package game-desktop
+make third-party-licences
 tools/package-desktop.sh 2.0.0 x86_64-unknown-linux-gnu target/desktop/anubis-must-paint-the-wall
 ```
 

@@ -64,6 +64,8 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `tools/game-driver.mjs`      | Drives the game for the tools, through its debug API                     |
 | `tools/coverage.mjs`         | Summarises the code coverage per crate, and writes the coverage badge    |
 | `tools/package-desktop.sh`   | Packs a desktop build into its release archive (Linux, Windows, macOS)   |
+| `tools/windows-icon.py`      | Packs PNG images into the Windows icon of the desktop app (`icon.ico`)   |
+| `about.toml`                 | Which crates' licences `make third-party-licences` lists, and how        |
 | `flake.nix`, `nix/`, `*.nix` | Nix packaging, the build of the site, and the development shell          |
 | `.github/`                   | CI, GitHub Pages deployment, releases and issue/PR templates             |
 | `wiki/`                      | The GitHub wiki; published by a workflow, so edit it here                |
