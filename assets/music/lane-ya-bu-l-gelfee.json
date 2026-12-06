@@ -1,0 +1,142 @@
+{
+  "title": "Ya-bu-l-gelfee",
+  "translation": "O thou in the long-sleeved yelek!",
+  "source": {
+    "author": "Edward William Lane",
+    "work": "An Account of the Manners and Customs of the Modern Egyptians (1836), chapter XVIII, “Music”",
+    "edition": "Project Gutenberg eBook #70796",
+    "url": "https://www.gutenberg.org/files/70796/70796-h/70796-h.htm",
+    "figure": "“Songs”, No. 2, p. 339 of the printed edition",
+    "images": [
+      "images/p3390a_music.jpg",
+      "images/p3390b_music.jpg",
+      "images/p3390c_music.jpg"
+    ],
+    "licence": "Public domain"
+  },
+  "key_signature": "one flat (no B occurs in the tune)",
+  "tempo_bpm": 84,
+  "time_signature": [
+    4,
+    4
+  ],
+  "pickup_beats": 1.0,
+  "notes": [
+    {
+      "pitch": "F5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "G5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "G5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 3.0
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "G5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "G5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 3.0
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "G5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "G5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 2.0
+    },
+    {
+      "pitch": null,
+      "beats": 1.0
+    }
+  ]
+}

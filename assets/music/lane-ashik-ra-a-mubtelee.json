@@ -1,0 +1,138 @@
+{
+  "title": "’A′shik ra-a mubtelee",
+  "translation": "A lover saw another afflicted",
+  "source": {
+    "author": "Edward William Lane",
+    "work": "An Account of the Manners and Customs of the Modern Egyptians (1836), chapter XVIII, “Music”",
+    "edition": "Project Gutenberg eBook #70796",
+    "url": "https://www.gutenberg.org/files/70796/70796-h/70796-h.htm",
+    "figure": "“Songs”, No. 4, p. 342–343 of the printed edition",
+    "images": [
+      "images/p3420a_music.jpg",
+      "images/p3420b_music.jpg",
+      "images/p3430_music1.jpg"
+    ],
+    "licence": "Public domain"
+  },
+  "key_signature": "one sharp (F♯); the tune ends on E",
+  "tempo_bpm": 72,
+  "time_signature": [
+    4,
+    4
+  ],
+  "pickup_beats": 2.0,
+  "notes": [
+    {
+      "pitch": null,
+      "beats": 1.0
+    },
+    {
+      "pitch": "G4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "A4",
+      "beats": 1.5
+    },
+    {
+      "pitch": "G4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "A4",
+      "beats": 2.0
+    },
+    {
+      "pitch": "A4",
+      "beats": 1.5
+    },
+    {
+      "pitch": "B4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "G4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "F#4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "G4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "A4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "B4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "A4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "G4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "A4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "G4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F#4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "E4",
+      "beats": 1.0
+    },
+    {
+      "pitch": null,
+      "beats": 2.0
+    },
+    {
+      "pitch": "E4",
+      "beats": 0.75
+    },
+    {
+      "pitch": "F#4",
+      "beats": 0.25
+    },
+    {
+      "pitch": "G4",
+      "beats": 1.5
+    },
+    {
+      "pitch": "F#4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "A4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "G4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F#4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "E4",
+      "beats": 1.0
+    },
+    {
+      "pitch": null,
+      "beats": 1.0
+    }
+  ]
+}

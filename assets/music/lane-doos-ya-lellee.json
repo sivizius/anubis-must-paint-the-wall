@@ -1,0 +1,206 @@
+{
+  "title": "Doos yá lellee",
+  "translation": "Tread! O my joy!",
+  "source": {
+    "author": "Edward William Lane",
+    "work": "An Account of the Manners and Customs of the Modern Egyptians (1836), chapter XVIII, “Music”",
+    "edition": "Project Gutenberg eBook #70796",
+    "url": "https://www.gutenberg.org/files/70796/70796-h/70796-h.htm",
+    "figure": "“Songs”, No. 1, p. 337 of the printed edition",
+    "images": [
+      "images/p3370a_music.jpg",
+      "images/p3370b_music.jpg",
+      "images/p3370c_music.jpg"
+    ],
+    "licence": "Public domain"
+  },
+  "key_signature": "one flat (no B occurs in the tune)",
+  "tempo_bpm": 96,
+  "time_signature": [
+    4,
+    4
+  ],
+  "pickup_beats": 1.0,
+  "notes": [
+    {
+      "pitch": "D5",
+      "beats": 0.75
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "E5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.75
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.75
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "E5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.75
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.75
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "G5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "G5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "A5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "G5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "F5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.75
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "F5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "E5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": null,
+      "beats": 1.0
+    }
+  ]
+}
