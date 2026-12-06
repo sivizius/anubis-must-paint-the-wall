@@ -1,8 +1,10 @@
 # Credits
 
-Third-party material used in *Anubis MUST Paint the Wall*. Everything listed
-here is in the public domain or dedicated to it under CC0 1.0, so no licence
-requires attribution, in the game or elsewhere; we credit every source anyway.
+Third-party material used in *Anubis MUST Paint the Wall*. The recordings and
+melodies are in the public domain or dedicated to it under CC0 1.0, so no
+licence requires attribution, in the game or elsewhere; we credit every source
+anyway. The font of the native version is under the SIL Open Font License 1.1,
+which asks for its licence to come with it (see [Font](#font-native-version)).
 All licences were checked on the source pages on 6 December 2026, the date
 on which every file was downloaded.
 
@@ -42,6 +44,19 @@ as stated on the asset pages and in the `License.txt` inside each download.
 | `assets/audio/ladder-knock-1.mp3`, `ladder-knock-2.mp3` | Impact Sounds: `Audio/impactWood_light_000.ogg`, `impactWood_light_001.ogg` | <https://kenney.nl/assets/impact-sounds> | as above |
 | `assets/audio/ladder-set-down.mp3` | Impact Sounds: `Audio/impactPlank_medium_000.ogg` | <https://kenney.nl/assets/impact-sounds> | as above |
 | `assets/audio/ladder-creak-1.mp3` … `ladder-creak-3.mp3` | RPG Audio: `Audio/creak1.ogg` … `creak3.ogg` | <https://kenney.nl/assets/rpg-audio> | as above |
+
+## Font (native version)
+
+The native drawing backend (`crates/game-render-skia`) draws its text with Noto
+Sans, embedded in the program. The browser version uses the system's font.
+
+| Asset | Font | Author | Licence as stated | Source | Changes |
+| --- | --- | --- | --- | --- | --- |
+| `crates/game-render-skia/fonts/NotoSans-Regular.ttf`, `NotoSans-Bold.ttf` | Noto Sans 2.015 (variable font `NotoSans.ttf`, as packaged in nixpkgs' `noto-fonts` 2026.11.01) | The Noto Project Authors (<https://github.com/notofonts/latin-greek-cyrillic>) | SIL Open Font License 1.1, no Reserved Font Name; licence text in [`crates/game-render-skia/fonts/OFL.txt`](crates/game-render-skia/fonts/OFL.txt) | <https://notofonts.github.io/> | static instances at weight 400 and 700 (fontTools `varLib.instancer`), reduced to Latin letters, Latin-1, Latin Extended-A, π and common punctuation, without hinting and layout tables (`pyftsubset`) |
+
+The OFL allows bundling the font with software under any licence, as long as
+the font is not sold on its own and `OFL.txt` comes with it: native releases
+must ship `OFL.txt` next to `CREDITS.md`.
 
 ## Music (transcribed from public-domain notation)
 

@@ -1,0 +1,21 @@
+[package]
+name = "game-render-skia"
+description = "Native drawing backend of Anubis MUST Paint the Wall: the canvas trait on tiny-skia"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+game-core = { path = "../game-core" }
+game-render = { path = "../game-render" }
+# Without PNG support: only the screenshot tests need it.
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+skrifa = { version = "0.50", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+png = "0.18"
+
+[lints]
+workspace = true
