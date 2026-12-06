@@ -48,3 +48,9 @@ describe("web app", () => {
     }
   });
 });
+
+describe("the page title", () => {
+  it("is the game's name, without leftovers from the preview", () => {
+    assert.match(html, /<title>Anubis MUST Paint the Wall<\/title>/);
+  });
+});

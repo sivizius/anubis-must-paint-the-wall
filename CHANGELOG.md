@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-06
+
+### Fixed
+
+- The page title no longer says "Rust preview".
+
 ## [1.1.0] - 2026-12-06
 
 The game is rewritten in Rust and runs as WebAssembly, with the same gameplay, controls and look as v1.0.0. And
@@ -81,6 +87,7 @@ the paint bucket. Plays in the browser on desktop and mobile, with keyboard, mou
 - There were two suns: each window drew its own. Both windows now look out onto one landscape with one sun.
 - The canvas no longer flickers blank for a frame when the page starts or the layout is re-measured.
 
-[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sivizius/anubis-must-paint-the-wall/releases/tag/v1.0.0
