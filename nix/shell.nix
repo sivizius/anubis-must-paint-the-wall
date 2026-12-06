@@ -7,6 +7,15 @@
   gnumake,
   imagemagick,
   chromium,
+  cargo,
+  rustc,
+  clippy,
+  rustfmt,
+  rust-analyzer,
+  lld,
+  wasm-bindgen-cli,
+  binaryen,
+  cargo-deny,
   # Pre-commit hooks from git-hooks.nix; only the flake passes these in.
   preCommit ? null,
 }:
@@ -17,6 +26,16 @@ mkShell {
     python3 # `make serve`
     gnumake
     imagemagick # `make gif`
+    # The Rust/WebAssembly version
+    cargo
+    rustc
+    clippy
+    rustfmt
+    rust-analyzer
+    lld
+    wasm-bindgen-cli
+    binaryen
+    cargo-deny
   ]
   # Chromium (for `make gif`) is not packaged for every platform.
   ++ lib.optional (lib.meta.availableOn stdenv.hostPlatform chromium) chromium

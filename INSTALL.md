@@ -21,6 +21,13 @@ The game can be installed like an app, with its own icon and window, and then wo
 Installed, it starts in full screen and in landscape. Updates arrive by themselves: the game loads straight from
 its offline copy and fetches the new version in the background for the next start.
 
+## Preview the Rust version
+
+The game is being rewritten in Rust, compiled to WebAssembly. Its current state is published as a preview at
+<https://sivizius.github.io/anubis-must-paint-the-wall/rust/>. To build it yourself: `nix build .#wasm`, or
+`make wasm` in `nix develop` (it then needs a local web server, e.g. `make serve`, as browsers don't load
+WebAssembly from `file://`).
+
 ## Run from a checkout
 
 ```sh

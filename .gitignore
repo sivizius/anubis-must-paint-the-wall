@@ -1,5 +1,7 @@
 # Build output
 /dist/
+/target/
+/pkg/
 /result
 /result-*
 

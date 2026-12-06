@@ -48,10 +48,15 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
 | `flake.nix`, `nix/`, `*.nix`              | Nix packaging and development shell                             |
 | `.github/`                                | CI, GitHub Pages deployment and issue/PR templates              |
 | `wiki/`                                   | The GitHub wiki; published by a workflow, so edit it here       |
+| `Cargo.toml`, `crates/`                   | The Rust rewrite: `game-core` (logic), `game-web` (browser)     |
+| `docs/adr/`                               | Architecture decision records                                   |
 
 ## Guidelines
 
-- **No dependencies and no build step.** The game must keep working by opening `index.html`.
+- **No build step for players.** The published game is plain static files that need nothing installed. The
+  JavaScript version keeps working by opening `index.html`. The Rust/WebAssembly rewrite (v1.1.0, see
+  [ADR 0001](docs/adr/0001-rust-wasm.md)) needs a build, which Nix and CI do; its dependencies must have licences
+  compatible with the EUPL-1.2 (`cargo deny check`).
 - **Readable code.** Use descriptive names, small functions, and named constants for numbers that mean
   something. Tuning values go into `CFG` at the top of `game.js`.
 - **Style:** 2 spaces, double quotes, semicolons, `const` by default. `.editorconfig` covers the basics.

@@ -42,6 +42,20 @@ dist: ## Copy the playable site into dist/
 gif: ## Record dist/gameplay.gif (needs Chromium and ImageMagick)
 	$(NODE) tools/record-gameplay.mjs
 
+.PHONY: wasm
+wasm: ## Build the Rust/WebAssembly version into dist/rust/
+	cargo build --release --target wasm32-unknown-unknown --package game-web
+	wasm-bindgen --target web --no-typescript --out-dir $(DIST)/rust \
+		target/wasm32-unknown-unknown/release/game_web.wasm
+	cp crates/game-web/www/index.html style.css $(DIST)/rust/
+	cp -r icons $(DIST)/rust/
+
+.PHONY: rust-test
+rust-test: ## Check formatting and lints, and run the Rust tests
+	cargo fmt --all --check
+	cargo clippy --workspace --all-targets -- --deny warnings
+	cargo test --workspace
+
 .PHONY: playtest
 playtest: ## Check that an automated player finishes before nightfall (needs Chromium)
 	$(NODE) tools/playtest.mjs 3 --check
