@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-06
+
+Ancient Egypt can now be heard: music synthesised from public-domain melodies, a cat that meows and purrs, and
+sound effects. Phones and gamepads join in when Anubis carries the cat.
+
 ### Added
 
 - Music, synthesised with Web Audio from transcribed melodies on an oud, a ney, a horn, a frame drum and a drone:
@@ -107,7 +112,8 @@ the paint bucket. Plays in the browser on desktop and mobile, with keyboard, mou
 - There were two suns: each window drew its own. Both windows now look out onto one landscape with one sun.
 - The canvas no longer flickers blank for a frame when the page starts or the layout is re-measured.
 
-[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sivizius/anubis-must-paint-the-wall/releases/tag/v1.0.0
