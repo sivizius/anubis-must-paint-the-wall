@@ -200,6 +200,7 @@ ABOUT_FLAGS ?= --locked
 
 .PHONY: third-party-licences
 third-party-licences: ## List the desktop app's Rust crates and their licences in target/THIRD-PARTY-LICENCES.txt
+	@mkdir -p $(dir $(THIRD_PARTY_LICENCES))
 	cargo about generate $(ABOUT_FLAGS) --fail --config about.toml --manifest-path crates/game-desktop/Cargo.toml \
 		--output-file $(THIRD_PARTY_LICENCES) tools/third-party-licences.hbs
 	@echo "$(THIRD_PARTY_LICENCES): $$(grep -c '^- ' $(THIRD_PARTY_LICENCES)) crates"
