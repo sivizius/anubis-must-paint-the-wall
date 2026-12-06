@@ -5,10 +5,15 @@
 //! once per frame with the game's state and a small [`Overlay`] of things only
 //! the platform knows about.
 
-use game_core::Game;
+use game_core::{CatState, Game, PlayerState};
 
-use crate::canvas::Canvas;
+use crate::anubis::draw_anubis;
+use crate::canvas::{Canvas, LineJoin};
+use crate::cat::{draw_sleeping_cat, draw_walking_cat};
+use crate::end_screen::draw_end_screen;
+use crate::hud::draw_hud;
 use crate::image::RgbaImage;
+use crate::props::{draw_bucket, draw_ladder, draw_spilled_paint};
 use crate::{Scene, draw_room, draw_room_lighting};
 
 /// Things the platform layer knows and the drawing needs, besides the game itself.
@@ -18,13 +23,16 @@ pub struct Overlay {
     pub pointer: Option<(f64, f64)>,
     /// Whether the paint layer changed since the last frame (`Game::take_paint_layer_dirty`).
     pub paint_layer_changed: bool,
+    /// Whether the action is held (key, paint button, pointer or gamepad), so
+    /// that Anubis reaches out with the brush while climbing.
+    pub action_held: bool,
 }
 
 /// Draws frames of the game, keeping what has to persist between frames (the
 /// paint layer's image, so it is only uploaded again when it changed).
 #[derive(Debug)]
 pub struct GameRenderer {
-    paint_layer: RgbaImage,
+    pub(crate) paint_layer: RgbaImage,
 }
 
 impl Default for GameRenderer {
@@ -42,7 +50,8 @@ impl GameRenderer {
         }
     }
 
-    /// Draws one frame of the game in view coordinates (call `begin_frame` first).
+    /// Draws one frame of the game in view coordinates (call `begin_frame` first),
+    /// in the order of `draw` in the JavaScript version.
     pub fn draw(&mut self, canvas: &mut dyn Canvas, game: &Game, overlay: &Overlay) {
         if overlay.paint_layer_changed {
             self.paint_layer
@@ -53,10 +62,29 @@ impl GameRenderer {
             day_progress: game.day_progress(),
             scene_time: game.scene_time(),
         };
-        draw_room(canvas, &scene, Some(&self.paint_layer));
-        // Still to come (#22): ladder, bucket and spilled paint, the cats, Anubis,
-        // then the room lighting (already here), the HUD with the paint swatches,
-        // the pointer circle, and the end screen.
+        canvas.set_line_join(LineJoin::Round);
+        self.draw_environment(canvas, game, &scene);
+        draw_anubis(canvas, game, overlay.action_held);
         draw_room_lighting(canvas, &scene);
+        draw_hud(canvas, game, overlay.pointer);
+        if let Some(end_screen) = game.end_screen() {
+            draw_end_screen(canvas, &end_screen);
+        }
+    }
+
+    /// The room with everything in it, except Anubis.
+    fn draw_environment(&self, canvas: &mut dyn Canvas, game: &Game, scene: &Scene) {
+        draw_room(canvas, scene, Some(&self.paint_layer));
+        let cat = game.cat();
+        if cat.state == CatState::Sleeping {
+            draw_sleeping_cat(canvas, game.scene_time());
+        }
+        let ladder_carried = game.player().state == PlayerState::MovingLadder;
+        draw_ladder(canvas, game.ladder(), ladder_carried);
+        draw_spilled_paint(canvas, game.bucket(), game.current_paint());
+        draw_bucket(canvas, game.bucket(), game.current_paint());
+        if cat.state == CatState::Walking {
+            draw_walking_cat(canvas, cat);
+        }
     }
 }

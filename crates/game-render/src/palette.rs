@@ -12,5 +12,15 @@ pub const DARK_GOLD: Rgb = Rgb::hex("#ca8a04");
 /// The bare, unpainted wall.
 pub const WALL_COLOUR: Rgb = Rgb::hex("#e4e4e7");
 pub const WHITE: Rgb = Rgb::hex("#ffffff");
+pub const BLACK: Rgb = Rgb::hex("#000000");
 /// Shadows on the floor.
-pub const SHADOW: Rgba = Rgba::new(Rgb::hex("#000000"), 0.3);
+pub const SHADOW: Rgba = Rgba::new(BLACK, 0.3);
+/// Fur of Anubis and the cat.
+pub const FUR: Rgb = Rgb::hex("#18181b");
+/// Anubis' kilt.
+pub const LINEN: Rgb = Rgb::hex("#f4f4f5");
+/// The bristles of a brush without paint.
+pub const EMPTY_BRUSH: Rgb = Rgb::hex("#3f3f46");
+pub const DANGER: Rgb = Rgb::hex("#ef4444");
+pub const ACCENT: Rgb = Rgb::hex("#0284c7");
+pub const HIGHLIGHT: Rgb = Rgb::hex("#38bdf8");

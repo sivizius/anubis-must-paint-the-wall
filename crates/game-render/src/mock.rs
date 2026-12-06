@@ -29,6 +29,8 @@ pub struct Draw {
     pub clip: Option<Rect>,
     pub alpha: f64,
     pub composite: Composite,
+    /// The text drawn, for text.
+    pub text: Option<String>,
 }
 
 /// An affine transform `[a c e; b d f]`.
@@ -155,6 +157,7 @@ impl MockCanvas {
             clip: self.state.clip,
             alpha: self.state.alpha,
             composite: self.state.composite,
+            text: None,
         });
     }
 
@@ -167,6 +170,21 @@ impl MockCanvas {
             t.apply(x + width, y + height),
         ];
         self.record(kind, &corners);
+    }
+
+    fn record_text(&mut self, text: &str, x: f64, y: f64) {
+        self.record_box(DrawKind::Text, x, y, 0.0, 0.0);
+        if let Some(draw) = self.draws.last_mut() {
+            draw.text = Some(text.into());
+        }
+    }
+
+    /// All texts drawn, in order.
+    pub fn texts(&self) -> Vec<&str> {
+        self.draws
+            .iter()
+            .filter_map(|draw| draw.text.as_deref())
+            .collect()
     }
 
     fn record_path(&mut self, kind: DrawKind) {
@@ -298,12 +316,12 @@ impl Canvas for MockCanvas {
 
     fn set_text_align(&mut self, _align: TextAlign) {}
 
-    fn fill_text(&mut self, _text: &str, x: f64, y: f64) {
-        self.record_box(DrawKind::Text, x, y, 0.0, 0.0);
+    fn fill_text(&mut self, text: &str, x: f64, y: f64) {
+        self.record_text(text, x, y);
     }
 
-    fn stroke_text(&mut self, _text: &str, x: f64, y: f64) {
-        self.record_box(DrawKind::Text, x, y, 0.0, 0.0);
+    fn stroke_text(&mut self, text: &str, x: f64, y: f64) {
+        self.record_text(text, x, y);
     }
 
     fn draw_image(&mut self, image: &RgbaImage, x: f64, y: f64) {

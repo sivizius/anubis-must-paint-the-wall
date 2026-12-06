@@ -4,19 +4,28 @@
 //! implements it on its 2D canvas (`game-web`), a native backend can follow.
 //! See `docs/adr/0001-rust-wasm.md`, section 3.
 //!
-//! So far this draws the scenery, which depends only on the time of day: the
-//! wall with the view through its windows, the floor, the cat's bed, and the
-//! torches with the lighting of the room.
+//! [`GameRenderer::draw`] draws a whole frame, in the order of the JavaScript
+//! version: the room with the cat, the ladder and the bucket, then Anubis, the
+//! lighting of the room, the HUD, and the end screen once the game is over. The
+//! scenery on its own ([`draw_room`], [`draw_room_lighting`]) depends only on
+//! the time of day.
 
+pub mod anubis;
 pub mod canvas;
+pub mod cat;
+pub mod end_screen;
 pub mod frame;
 pub mod game_view;
+pub mod hud;
 pub mod image;
 pub mod outside;
 pub mod palette;
+pub mod props;
 pub mod room;
 pub mod shapes;
 
+#[cfg(test)]
+mod game_tests;
 #[cfg(test)]
 mod mock;
 #[cfg(test)]
