@@ -2,13 +2,15 @@
 //!
 //! It runs the core's game (`game-core`) in fixed steps on every animation
 //! frame, reads the keyboard, pointer, touch controls and gamepads into its
-//! input, draws it with `game-render` on the page's canvas, remembers the paint
-//! selection, and offers a debug API for the browser tools as `window.anubis`.
+//! input, draws it with `game-render` on the page's canvas, plays music and
+//! sound effects, remembers the paint selection and the sound switches, and
+//! offers a debug API for the browser tools as `window.anubis`.
 //! See `docs/adr/0001-rust-wasm.md`.
 //!
 //! Vibration, gamepad rumble and the screen wake lock are in `device`.
 
 mod app;
+mod audio;
 mod canvas;
 mod debug;
 mod device;
@@ -36,6 +38,7 @@ pub fn start() -> Result<(), JsValue> {
         .dyn_into()?;
     events::listen_to_everything(&window, &page)?;
     device::listen(&window, &window.document().ok_or("no document")?);
+    audio::listen_for_gestures(&window);
     App::start(&window, page, context);
     debug::install(&window)?;
     page::register_service_worker(&window);

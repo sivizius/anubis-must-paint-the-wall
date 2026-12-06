@@ -38,14 +38,21 @@ behind the sphinx; when the moon is up and the night is complete, the day is ove
 
 ## Controls
 
-| Action                  | Keyboard          | Mouse                                  | Touch            | Gamepad                     |
-| ----------------------- | ----------------- | -------------------------------------- | ---------------- | --------------------------- |
-| Move / climb            | `WASD` or arrows  | Hold the button on the spot to walk to | D-pad            | Left stick or d-pad         |
-| Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button | A or right trigger          |
-| Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     | Shoulder buttons            |
-| Restart after the end   | `Space`           | Click the button                       | **Paint** button | A or Start                  |
+| Action                  | Keyboard          | Mouse                                  | Touch            | Gamepad             |
+| ----------------------- | ----------------- | -------------------------------------- | ---------------- | ------------------- |
+| Move / climb            | `WASD` or arrows  | Hold the button on the spot to walk to | D-pad            | Left stick or d-pad |
+| Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button | A or right trigger  |
+| Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     | Shoulder buttons    |
+| Restart after the end   | `Space`           | Click the button                       | **Paint** button | A or Start          |
+| Music on / off          | `M`               | Click ♫ (left margin)                  | Tap ♫            | Back (Select, View) |
+| Sound effects on / off  | `N`               | Click the speaker (left margin)        | Tap the speaker  | Y                   |
+| Vibration on / off      | `V`               | Click the phone (left margin)          | Tap the phone    |                     |
+| Credits                 | `I`               | Click **i** (left margin)              | Tap **i**        |                     |
 
 On phones, landscape gives the biggest view.
+
+The game has music and sound effects; browsers only allow them after your first key press, click or tap. The game
+remembers whether you switched them off.
 
 ## Running it locally
 
@@ -73,6 +80,19 @@ make              # list all targets
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. Found a security problem?
 See [SECURITY.md](SECURITY.md).
+
+## Credits
+
+The music is synthesised in the game from melodies transcribed by hand from public-domain notation; the sounds are
+public-domain or CC0 recordings. No licence requires attribution, but every source is credited; see
+[CREDITS.md](CREDITS.md) for the source pages, licences and changes. The game shows the credits, too (`I`).
+
+- **Music:** four Cairo street songs noted by Edward William Lane in *An Account of the Manners and Customs of the
+  Modern Egyptians* (1836, Project Gutenberg eBook #70796), and the trumpet theme of the Triumphal March from
+  Giuseppe Verdi's *Aida* (1871, after the piano arrangement by Edwin Vaile McIntyre, 1903); public domain.
+- **Cat sounds** from Wikimedia Commons: meows by freemaster2, George Miquilena and Tsester (CC0 1.0) and by
+  Heismark (public domain); the purr by Insanejeff (public domain).
+- **Sound effects** by Kenney ([www.kenney.nl](https://www.kenney.nl)), from *Impact Sounds* and *RPG Audio*, CC0 1.0.
 
 ## Licence
 

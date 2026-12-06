@@ -1,5 +1,6 @@
 //! The keyboard: arrow keys or WASD move and climb, Space paints (and restarts
-//! after the end), C and Shift+C switch to the next or previous paint.
+//! after the end), C and Shift+C switch to the next or previous paint, M and N
+//! switch the music and the sound effects on or off, and I shows the credits.
 
 use super::Directions;
 
@@ -33,6 +34,13 @@ const SCROLL_KEYS: [&str; 5] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight
 const RESTART_KEY: &str = "Space";
 /// The key that switches paints (backwards with Shift).
 const CYCLE_PAINT_KEY: &str = "KeyC";
+/// Keys that do something once per press, whatever else is going on.
+const COMMAND_KEYS: [(&str, KeyCommand); 4] = [
+    ("KeyM", KeyCommand::ToggleMusic),
+    ("KeyN", KeyCommand::ToggleEffects),
+    ("KeyI", KeyCommand::ToggleCredits),
+    ("Escape", KeyCommand::CloseCredits),
+];
 
 /// Whether the browser's default action of a key (scrolling) has to be prevented.
 pub fn prevents_scrolling(code: &str) -> bool {
@@ -45,16 +53,26 @@ pub enum KeyCommand {
     Restart,
     /// Select the next (1) or previous (-1) paint.
     CyclePaint(i32),
+    ToggleMusic,
+    ToggleEffects,
+    /// Show or hide the credits.
+    ToggleCredits,
+    CloseCredits,
 }
 
 /// What pressing the key `code` does once; `repeat` is set for presses repeated by holding the key.
 pub fn key_command(code: &str, repeat: bool, shift: bool, game_over: bool) -> Option<KeyCommand> {
     if code == RESTART_KEY && game_over {
         Some(KeyCommand::Restart)
-    } else if code == CYCLE_PAINT_KEY && !repeat {
+    } else if repeat {
+        None
+    } else if code == CYCLE_PAINT_KEY {
         Some(KeyCommand::CyclePaint(if shift { -1 } else { 1 }))
     } else {
-        None
+        COMMAND_KEYS
+            .iter()
+            .find(|(key, _)| *key == code)
+            .map(|(_, command)| *command)
     }
 }
 
@@ -166,6 +184,27 @@ mod tests {
             Some(KeyCommand::Restart)
         );
         assert_eq!(key_command("Space", false, false, false), None);
+    }
+
+    #[test]
+    fn sound_and_credits_keys() {
+        assert_eq!(
+            key_command("KeyM", false, false, false),
+            Some(KeyCommand::ToggleMusic)
+        );
+        assert_eq!(
+            key_command("KeyN", false, false, true),
+            Some(KeyCommand::ToggleEffects)
+        );
+        assert_eq!(
+            key_command("KeyI", false, false, false),
+            Some(KeyCommand::ToggleCredits)
+        );
+        assert_eq!(
+            key_command("Escape", false, false, false),
+            Some(KeyCommand::CloseCredits)
+        );
+        assert_eq!(key_command("KeyM", true, false, false), None, "held down");
     }
 
     #[test]

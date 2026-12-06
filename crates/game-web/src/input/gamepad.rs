@@ -1,6 +1,7 @@
 //! Gamepads, in the "standard" button layout of the Gamepad API: left stick or
 //! d-pad move and climb; A or the right trigger paint (or grab the ladder); the
-//! shoulder buttons switch paints; A or Start restart after the end.
+//! shoulder buttons switch paints; A or Start restart after the end; Back
+//! (Select, View) switches the music and Y the sound effects on or off.
 
 use super::Directions;
 
@@ -8,9 +9,11 @@ use super::Directions;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GamepadButton {
     A = 0,
+    Y = 3,
     LeftShoulder = 4,
     RightShoulder = 5,
     RightTrigger = 7,
+    Back = 8,
     Start = 9,
     DpadUp = 12,
     DpadDown = 13,
@@ -68,6 +71,8 @@ pub enum GamepadCommand {
     Restart,
     /// Select the next (1) or previous (-1) paint.
     CyclePaint(i32),
+    ToggleMusic,
+    ToggleEffects,
 }
 
 /// The gamepads' state, polled once per frame.
@@ -112,6 +117,10 @@ impl Gamepads {
             self.was_pressed(GamepadButton::RightShoulder)
                 .then_some(GamepadCommand::CyclePaint(1)),
             restart.then_some(GamepadCommand::Restart),
+            self.was_pressed(GamepadButton::Back)
+                .then_some(GamepadCommand::ToggleMusic),
+            self.was_pressed(GamepadButton::Y)
+                .then_some(GamepadCommand::ToggleEffects),
         ]
         .into_iter()
         .flatten()
@@ -192,6 +201,20 @@ mod tests {
             gamepads.commands(false).collect::<Vec<_>>(),
             [GamepadCommand::CyclePaint(-1)]
         );
+    }
+
+    #[test]
+    fn back_and_y_switch_the_sounds_once_per_press() {
+        let mut gamepads = polled(&[GamepadButton::Back, GamepadButton::Y], (0.0, 0.0));
+        assert_eq!(
+            gamepads.commands(false).collect::<Vec<_>>(),
+            [GamepadCommand::ToggleMusic, GamepadCommand::ToggleEffects]
+        );
+        gamepads.update(&GamepadSnapshot {
+            pressed: GamepadButton::Back.mask(),
+            stick: (0.0, 0.0),
+        });
+        assert_eq!(gamepads.commands(true).count(), 0, "still held");
     }
 
     #[test]

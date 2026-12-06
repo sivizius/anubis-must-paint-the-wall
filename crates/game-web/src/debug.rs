@@ -23,6 +23,10 @@
 //! - `anubis.reset()`, `anubis.selectPaint(id)` (returns whether `id` exists),
 //!   `anubis.cyclePaint(step)`: like the player's controls, saving the paint selection.
 //! - `anubis.paintLayer()`: the paint on the wall as RGBA bytes, 680 × 350 pixels.
+//! - `anubis.audio()`: the sound, as `{ context, music, effects, section, purring,
+//!   samplesLoaded, melodiesLoaded, log }`: `context` is `null` before the first
+//!   gesture, else e.g. `"running"`; `section` is `"day"`, `"dusk"` or `null` (no music);
+//!   `log` lists what started playing since the last call, e.g. `"meow-3"`.
 
 use game_core::world::{BED_WIDTH, BUCKET_X, LADDER_HEIGHT, LADDER_WIDTH};
 use game_core::{CatState, Config, Event, Input, Outcome, PaintId, PlayerState};
@@ -379,6 +383,10 @@ impl AnubisDebugApi {
     #[wasm_bindgen(js_name = paintLayer)]
     pub fn paint_layer(&self) -> Vec<u8> {
         with_app(|app| app.game.paint_layer().rgba().to_vec()).unwrap_or_default()
+    }
+
+    pub fn audio(&self) -> JsValue {
+        with_app(|app| app.audio.debug_state()).unwrap_or(JsValue::NULL)
     }
 }
 

@@ -6,18 +6,21 @@
 //!
 //! [`GameRenderer::draw`] draws a whole frame, in the order of the JavaScript
 //! version: the room with the cat, the ladder and the bucket, then Anubis, the
-//! lighting of the room, the HUD, and the end screen once the game is over. The
+//! lighting of the room, the HUD with the buttons in the margin, the end screen
+//! once the game is over, and the credits when they are open. The
 //! scenery on its own ([`draw_room`], [`draw_room_lighting`]) depends only on
 //! the time of day.
 
 pub mod anubis;
 pub mod canvas;
 pub mod cat;
+pub mod credits;
 pub mod end_screen;
 pub mod frame;
 pub mod game_view;
 pub mod hud;
 pub mod image;
+pub mod margin_buttons;
 pub mod outside;
 pub mod palette;
 pub mod props;
@@ -35,6 +38,7 @@ pub use canvas::{Canvas, Composite, Font, Gradient, LineJoin, Paint, Rgba, TextA
 pub use frame::{Viewport, begin_frame};
 pub use game_view::{GameRenderer, Overlay};
 pub use image::RgbaImage;
+pub use margin_buttons::{MarginButton, SoundSwitches};
 pub use room::{draw_bed, draw_floor, draw_room_lighting, draw_wall};
 
 use game_core::day::{Sky, sky_at};

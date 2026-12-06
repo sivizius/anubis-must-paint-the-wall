@@ -11,9 +11,14 @@ The game is written in Rust and compiled to WebAssembly, in three crates (see
 - **`game-core`:** all game logic, without any browser dependency: configuration, layout, paints, the paint on
   the wall and its coverage, player, ladder, cat, the day cycle, outcomes, input mapping and events.
 - **`game-render`:** all drawing, written once against a small `Canvas` trait: the room, the view through the
-  windows, Anubis, the cats, the HUD and the end screens.
+  windows, Anubis, the cats, the HUD, the buttons in the left margin, the end screens and the credits.
 - **`game-web`:** the browser layer: the main loop (fixed 1/60 s steps), keyboard, pointer, touch and gamepad
-  input, storage, the `Canvas` trait on the 2D canvas, and the debug API `window.anubis`.
+  input, storage, the `Canvas` trait on the 2D canvas, sound (`audio/`, on the Web Audio API) and the debug API
+  `window.anubis` (`anubis.audio()` tells which sounds started).
+
+The recordings in `assets/audio/` and the transcribed melodies in `assets/music/` are copied into the site's
+`audio/` and `music/`. Every file needs an entry in `CREDITS.md` (a test checks it) and a line in the service
+worker's list, so the game has its sound offline.
 
 `crates/game-web/www/` holds the page, the styles with the touch controls, the web app manifest, the service
 worker (offline play) and the icons. `nix build` (or `make site`) builds the site; its build also runs
