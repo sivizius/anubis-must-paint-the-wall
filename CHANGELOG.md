@@ -22,6 +22,14 @@ All notable changes to this project are documented here. The format is based on
   (`UPDATE_REFERENCES=1` regenerates them). `cargo run --profile fast --package game-render-skia --example
   frame_time` measures how long a frame takes: about 4 ms at 800 × 450 and 15 ms at 1920 × 1080 here.
 
+- Drawing on the GPU, explored (#65): `crates/game-render-gpu` draws the game with
+  [vello](https://github.com/linebender/vello) on [wgpu](https://wgpu.rs) (Vulkan, Metal, Direct3D 12, OpenGL 4.3+),
+  off-screen or into a window, with the same Noto Sans; tiny-skia stays the fallback. Its screenshot tests compare
+  it with tiny-skia's references (ignored by default, as they need a GPU or a software renderer), and
+  `cargo run --profile fast --package game-render-gpu --example gpu_frame_time` compares both backends from
+  800 × 450 to 3840 × 2160. [docs/gpu-rendering.md](docs/gpu-rendering.md) compares vello, femtovg, Skia and lyon,
+  with the measurements and a recommendation. The coverage threshold rises to 85 %.
+
 ### Changed
 
 - The gameplay animation in the README is recorded in Rust, without a browser or ImageMagick (#69):
