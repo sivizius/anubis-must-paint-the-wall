@@ -7,15 +7,34 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-### Added
+## [1.1.0] - 2026-12-06
 
-- The Rust/WebAssembly rewrite has begun: a Cargo workspace with `game-core` and `game-web`, built and checked by
-  Nix and CI (formatting, clippy, tests, licences, size budget), and previewed at `/rust/` on GitHub Pages.
-- The Rust preview at `/rust/` shows the animated room and the view through its windows, with a day passing every
-  minute: the scenery is drawn by the new `game-render` crate, against a small canvas trait.
+The game is rewritten in Rust and runs as WebAssembly, with the same gameplay, controls and look as v1.0.0. And
+Anubis has learnt to pet the cat.
+
+### Added
 
 - After holding the cat for 30 seconds, Anubis sits down cross-legged and pets it. Moving makes him stand up again,
   still holding the cat.
+- A debug API for tools (`window.anubis`): reading and setting the game's state, injecting input, stepping time.
+
+### Changed
+
+- The game is now written in Rust and compiled to WebAssembly (see `docs/adr/0001-rust-wasm.md`):
+  - `game-core` holds all game logic without any browser dependency, including the paint on the wall, so the
+    coverage is tested with `cargo test`;
+  - `game-render` draws everything against a small canvas trait, ready for a native desktop version;
+  - `game-web` runs the game in the browser: main loop, keyboard, mouse, touch and gamepad input, storage.
+  Saved paint choices carry over from v1.0.0.
+- The game now needs to be served over HTTP (`make serve` or `nix run`); browsers don't load WebAssembly from
+  files opened directly.
+- Checks run locally and in parallel (`make ci`); GitHub runs them for releases.
+- Release notes join the lines that the changelog wraps.
+
+### Removed
+
+- The JavaScript version (`game.js`) and its tests: the Rust version replaces them. The site's files moved to
+  `crates/game-web/www/`; the old preview address `/rust/` sends visitors to the game.
 
 ## [1.0.0] - 2026-12-06
 
@@ -62,5 +81,6 @@ the paint bucket. Plays in the browser on desktop and mobile, with keyboard, mou
 - There were two suns: each window drew its own. Both windows now look out onto one landscape with one sun.
 - The canvas no longer flickers blank for a frame when the page starts or the layout is re-measured.
 
-[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sivizius/anubis-must-paint-the-wall/releases/tag/v1.0.0

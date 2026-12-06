@@ -49,8 +49,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
-      - name: Build the WASM version (also runs fmt, clippy, tests and the size check)
-        run: nix build --print-build-logs .#wasm
+      - name: Build the game (also runs fmt, clippy, tests and the size check)
+        run: nix build --print-build-logs
       - name: Check dependency licences, sources and advisories
         run: nix develop --command cargo deny check
 
@@ -64,8 +64,6 @@ jobs:
         run: nix develop --command make gif
       - name: Check that the default day is long enough to finish
         run: nix develop --command make playtest
-      - name: Check that the Rust version plays like the JavaScript one, and can be finished
-        run: nix develop --command make playtest-rust
       - uses: actions/upload-artifact@v4
         with:
           name: gameplay-gif

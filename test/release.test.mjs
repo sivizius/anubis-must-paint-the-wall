@@ -15,8 +15,8 @@ describe("releases", () => {
   });
 
   it("use the same version everywhere", () => {
-    const nix = readFileSync(new URL("nix/package.nix", root), "utf8");
-    assert.match(nix, new RegExp(`version = "${version.replaceAll(".", "\\.")}";`));
+    const cargo = readFileSync(new URL("Cargo.toml", root), "utf8");
+    assert.match(cargo, new RegExp(`^version = "${version.replaceAll(".", "\\.")}"$`, "m"));
   });
 
   it("fail for versions without release notes", () => {

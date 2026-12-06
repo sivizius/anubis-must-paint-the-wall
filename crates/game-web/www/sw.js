@@ -1,10 +1,10 @@
-// Service worker of the Rust/WebAssembly version: makes the game work offline
-// once it has been opened.
+// Service worker: makes the game work offline once it has been opened.
 //
-// Strategy "stale while revalidate", as in the JavaScript version: answer from
-// the cache straight away, and fetch a fresh copy in the background for the
-// next visit. The cache name differs from the JavaScript version's, so both can
-// live side by side while the WASM version is a preview at /rust/.
+// Strategy "stale while revalidate": answer from the cache straight away (so
+// the game starts instantly and offline), and fetch a fresh copy in the
+// background for the next visit. New versions therefore arrive by themselves,
+// one visit later. Caches of older versions (such as the JavaScript version of
+// v1.0.0, which had a different cache) are deleted on activation.
 
 const CACHE = "anubis-must-paint-the-wall-wasm";
 
@@ -31,7 +31,12 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", (event) => {

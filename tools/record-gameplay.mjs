@@ -5,16 +5,15 @@
 //
 //   node tools/record-gameplay.mjs [output.gif]
 //
-// Either version of the game: `--version js` (the default) or `--version rust`
-// (the site from `nix build .#wasm`, or `--rust-site DIR`); see tools/game-driver.mjs.
+// `--site DIR` records the game built there (default: what `make site` builds).
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { launchBrowser } from "./browser.mjs";
-import { GameDriver, parseVersionArgs, root, serveGame } from "./game-driver.mjs";
+import { GameDriver, parseSiteArgs, root, serveGame } from "./game-driver.mjs";
 
-const { version, rustSite, rest: args } = parseVersionArgs(process.argv.slice(2));
+const { site: siteDir, rest: args } = parseSiteArgs(process.argv.slice(2));
 const output = path.resolve(args[0] ?? path.join(root, "dist", "gameplay.gif"));
 mkdirSync(path.dirname(output), { recursive: true });
 const magick = process.env.MAGICK || "magick";
@@ -67,10 +66,10 @@ window.__tick = () => { const step = __demo.next(); __game.step(1); return !step
 `;
 
 const framesDir = mkdtempSync(path.join(tmpdir(), "anubis-frames-"));
-const site = await serveGame(version, { rustSite });
+const site = await serveGame(siteDir);
 const browser = await launchBrowser();
 try {
-  const game = await GameDriver.open(browser, version, site.url);
+  const game = await GameDriver.open(browser, site.url);
   await game.evaluate(DEMO);
 
   let frame = 0;

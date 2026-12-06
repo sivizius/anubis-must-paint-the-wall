@@ -1,4 +1,4 @@
-# The Rust version of the game, compiled to WebAssembly, as a static site.
+# The game, compiled from Rust to WebAssembly, as a static site plus a launcher.
 # Building it also checks formatting, clippy and the Rust tests, and the size
 # budget of the .wasm (see docs/adr/0001-rust-wasm.md).
 {
@@ -12,6 +12,8 @@
   lld,
   wasm-bindgen-cli,
   binaryen,
+  python3,
+  runtimeShell,
 }:
 
 let
@@ -19,7 +21,7 @@ let
   sizeBudget = 300 * 1024;
 in
 stdenv.mkDerivation {
-  pname = "anubis-must-paint-the-wall-wasm";
+  pname = "anubis-must-paint-the-wall";
   version = (lib.importTOML ../Cargo.toml).workspace.package.version;
 
   src = lib.fileset.toSource {
@@ -28,9 +30,6 @@ stdenv.mkDerivation {
       ../Cargo.toml
       ../Cargo.lock
       ../crates
-      ../style.css
-      ../manifest.webmanifest
-      ../icons
     ];
   };
 
@@ -76,18 +75,29 @@ stdenv.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    site=$out/share/anubis-must-paint-the-wall-wasm
+    site=$out/share/anubis-must-paint-the-wall
     mkdir -p $site
-    cp crates/game-web/www/index.html crates/game-web/www/sw.js style.css manifest.webmanifest $site/
-    cp -r icons $site/
+    cp -r crates/game-web/www/. $site/
     cp pkg/game_web.js pkg/game_web_bg.wasm $site/
+
+    # A small launcher that serves the site locally (browsers don't load WebAssembly from file://).
+    mkdir -p $out/bin
+    cat > $out/bin/anubis-must-paint-the-wall <<'EOF'
+    #!${runtimeShell}
+    port="''${PORT:-8000}"
+    echo "Anubis is waiting at http://localhost:$port/"
+    exec ${lib.getExe python3} -m http.server "$port" --bind 127.0.0.1 --directory "@site@"
+    EOF
+    substituteInPlace $out/bin/anubis-must-paint-the-wall --replace-fail "@site@" "$site"
+    chmod +x $out/bin/anubis-must-paint-the-wall
     runHook postInstall
   '';
 
   meta = {
-    description = "Anubis MUST Paint the Wall, the Rust/WebAssembly version (preview)";
+    description = "Browser game: Anubis must paint the wall before the cat knocks over the bucket (Rust/WebAssembly)";
     homepage = "https://github.com/sivizius/anubis-must-paint-the-wall";
     license = lib.licenses.eupl12;
     platforms = lib.platforms.all;
+    mainProgram = "anubis-must-paint-the-wall";
   };
 }
