@@ -8,21 +8,20 @@
 //! events and Anubis' state; painting makes no sound. The media controls of
 //! the system show the melody playing, and switch the music (see [`media_session`]).
 //!
-//! The pure parts (melodies, arrangement, cues) are tested without a browser.
+//! What plays and when (melodies, arrangement, cues, purr, switches) is decided
+//! by `game-audio`, which the native version shares, and tested there without a
+//! browser; this module only plays it with Web Audio.
 
-mod arrangement;
-mod cues;
 mod effects;
 mod instruments;
-mod jingles;
 mod library;
 mod media_session;
 mod music;
 mod output;
-mod samples;
-mod score;
 mod settings;
 
+use game_audio::mix::{EFFECTS_VOLUME, MUSIC_VOLUME, bus_volume};
+use game_audio::{CueTracker, Piece, all_loaded, music_wanted, section_of, wanted_purr};
 use game_core::{Event, Game};
 use game_render::SoundSwitches;
 use js_sys::{Array, Object, Reflect};
@@ -30,14 +29,11 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use web_sys::{Document, Window};
 
-use self::arrangement::Section;
-use self::cues::{CueTracker, purr_level};
 use self::effects::EffectsPlayer;
 use self::library::Library;
 use self::media_session::MediaSession;
 use self::music::MusicPlayer;
-use self::output::{AudioOutput, EFFECTS_VOLUME, MUSIC_VOLUME, respect_the_mute_switch};
-use self::score::Piece;
+use self::output::{AudioOutput, respect_the_mute_switch};
 use self::settings::SwitchStorage;
 use crate::app::with_app;
 
@@ -141,11 +137,10 @@ impl Audio {
         let Some(output) = &self.output else {
             return;
         };
-        let volume = |on: bool, volume: f32| if on { volume } else { 0.0 };
-        output.set_bus_volume(&output.music, volume(self.switches.music, MUSIC_VOLUME));
+        output.set_bus_volume(&output.music, bus_volume(self.switches.music, MUSIC_VOLUME));
         output.set_bus_volume(
             &output.effects,
-            volume(self.switches.effects, EFFECTS_VOLUME),
+            bus_volume(self.switches.effects, EFFECTS_VOLUME),
         );
         if !self.switches.effects
             && let Some(entry) = self.effects.set_purr(output, &self.library, 0.0)
@@ -216,14 +211,10 @@ impl Audio {
         let Some(output) = running(&self.output) else {
             return;
         };
-        let purr = if self.switches.effects {
-            purr_level(game.player(), game.is_over())
-        } else {
-            0.0
-        };
+        let purr = wanted_purr(self.switches.effects, game);
         let purr_entry = self.effects.set_purr(output, &self.library, purr);
-        let section = Section::at(game.day_progress());
-        let wanted = self.switches.music && !game.is_over();
+        let section = section_of(game);
+        let wanted = music_wanted(self.switches.music, game);
         let mut entries: Vec<String> = purr_entry.into_iter().map(String::from).collect();
         match (self.music.take(), wanted) {
             (Some(music), false) => {
@@ -241,7 +232,7 @@ impl Audio {
                 }
                 self.music = Some(music);
             }
-            (None, true) if self.library.loaded().1 == Piece::ALL.len() => {
+            (None, true) if self.library.with_scores(all_loaded) => {
                 self.music = MusicPlayer::start(output, section).ok();
                 entries.push(format!("music-start: {}", section.name()));
             }

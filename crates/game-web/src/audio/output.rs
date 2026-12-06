@@ -1,34 +1,17 @@
-//! The Web Audio graph: one `AudioContext`, a bus for the music and one for the
-//! sound effects (each with its own volume, for the switches), a little reverb
-//! for both, and a compressor so that many sounds at once don't clip.
-//!
-//! ```text
-//! music ───┬──────────────────► master ─► compressor ─► speakers
-//! effects ─┼──────────────────►   ▲
-//!          └─► reverb sends ─► convolver
-//! ```
+//! The Web Audio graph of `game_audio::mix`: one `AudioContext`, a bus for the
+//! music and one for the sound effects, a reverb (a convolver) for both, and a
+//! compressor.
 
+use game_audio::mix::{
+    BUS_RAMP_SECONDS, EFFECTS_REVERB_SEND, MASTER_VOLUME, MUSIC_REVERB_SEND, NOISE_SECONDS,
+    NoiseGenerator, REVERB_DECAY_SECONDS, REVERB_SECONDS,
+};
 use js_sys::Reflect;
 use wasm_bindgen::prelude::*;
 use web_sys::{
     AudioBuffer, AudioBufferSourceNode, AudioContext, AudioContextState, AudioNode, AudioParam,
     BiquadFilterNode, BiquadFilterType, GainNode, OscillatorNode, OscillatorType, Window,
 };
-
-/// Volumes of the buses when switched on, and of everything together.
-const MASTER_VOLUME: f32 = 0.8;
-pub const MUSIC_VOLUME: f32 = 0.45;
-pub const EFFECTS_VOLUME: f32 = 0.9;
-/// How much of each bus goes into the reverb.
-const MUSIC_REVERB_SEND: f32 = 0.3;
-const EFFECTS_REVERB_SEND: f32 = 0.15;
-/// The reverb: a small, warm room.
-const REVERB_SECONDS: f64 = 1.4;
-const REVERB_DECAY_SECONDS: f64 = 0.35;
-/// White noise for the drums and the ney's breath.
-const NOISE_SECONDS: f64 = 1.0;
-/// How long volume changes take, so that nothing clicks.
-pub const BUS_RAMP_SECONDS: f64 = 0.25;
 
 /// The audio context and the fixed part of the graph.
 pub struct AudioOutput {
@@ -229,22 +212,6 @@ fn decaying_noise(
     Ok(buffer)
 }
 
-/// White noise from xorshift64, in -1 to 1.
-struct NoiseGenerator(u64);
-
-impl NoiseGenerator {
-    fn new(seed: u64) -> Self {
-        Self(seed | 1)
-    }
-
-    fn next(&mut self) -> f64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        (self.0 >> 11) as f64 / (1_u64 << 52) as f64 - 1.0
-    }
-}
-
 /// Asks iOS to treat the game's sound like other ambient sounds, so that the
 /// phone's mute switch silences it (`navigator.audioSession`, Safari 16.4 and later).
 pub fn respect_the_mute_switch(window: &Window) {
@@ -253,20 +220,5 @@ pub fn respect_the_mute_switch(window: &Window) {
         && session.is_object()
     {
         let _ = Reflect::set(&session, &"type".into(), &"ambient".into());
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn noise_stays_within_full_scale_and_averages_out() {
-        let mut noise = NoiseGenerator::new(7);
-        let samples: Vec<f64> = (0..10_000).map(|_| noise.next()).collect();
-        assert!(samples.iter().all(|sample| (-1.0..1.0).contains(sample)));
-        let mean = samples.iter().sum::<f64>() / samples.len() as f64;
-        assert!(mean.abs() < 0.05);
-        assert!(samples.iter().any(|&sample| sample > 0.9));
     }
 }

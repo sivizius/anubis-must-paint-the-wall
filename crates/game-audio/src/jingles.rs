@@ -3,8 +3,8 @@
 //! finished, and the last phrase of Lane's “’A′shik ra-a mubtelee”, slow and an
 //! octave lower, when the cat knocked over the bucket or night fell.
 
-use super::arrangement::{Drum, MusicEvent, Voice};
-use super::score::Score;
+use crate::arrangement::{Drum, MusicEvent, Voice};
+use crate::score::Score;
 
 /// The fanfare: the first two bars of the theme, brisker than the march.
 const FANFARE_BEATS: f64 = 8.0;
@@ -138,8 +138,8 @@ pub fn losing_phrase(song: &Score, start: f64) -> Vec<MusicEvent> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audio::score::parse_pitch;
-    use crate::audio::score::tests::score;
+    use crate::score::parse_pitch;
+    use crate::score::tests::score;
 
     fn pitches(events: &[MusicEvent], wanted: Voice) -> Vec<i32> {
         events

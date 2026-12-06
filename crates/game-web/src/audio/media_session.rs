@@ -7,9 +7,9 @@ use wasm_bindgen::JsValue;
 use wasm_bindgen::prelude::*;
 use web_sys::Window;
 
-use super::score::Piece;
 use crate::app::with_app;
 use crate::js::{call_method, construct, object_member, plain_object, set_member};
+use game_audio::Piece;
 
 /// The album the melodies are shown in.
 const ALBUM: &str = "Anubis MUST Paint the Wall";

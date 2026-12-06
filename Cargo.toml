@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/game-audio",
     "crates/game-core",
     "crates/game-render",
     "crates/game-render-gpu",

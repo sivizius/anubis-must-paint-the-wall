@@ -1,12 +1,13 @@
-//! Simple synthesised instruments, in the spirit of ancient Egyptian music: a
-//! plucked oud (or lyre), a reed flute (ney), a horn, a frame drum, and a drone.
+//! The synthesised instruments of `game_audio::instruments`, built from Web
+//! Audio nodes: a plucked oud (or lyre), a reed flute (ney), a horn, a frame
+//! drum, and a drone.
 
+use game_audio::instruments::*;
+use game_audio::{Drum, MusicEvent, Voice, frequency};
 use wasm_bindgen::prelude::*;
 use web_sys::{AudioNode, BiquadFilterType, GainNode, OscillatorNode, OscillatorType};
 
-use super::arrangement::{Drum, MusicEvent, Voice};
 use super::output::{AudioOutput, held_envelope, pluck_envelope, ramp_to};
-use super::score::frequency;
 
 /// Plays a note or a drum stroke into `destination`. A piece's start is the
 /// player's business (it changes the drone), so it is ignored here.
@@ -56,17 +57,6 @@ struct NoteToPlay {
 
 // ---- Oud ----------------------------------------------------------------------------
 
-const OUD_LEVEL: f32 = 0.32;
-const OUD_ATTACK: f64 = 0.004;
-/// The pluck rings shorter for short notes, at most this long (time constant).
-const OUD_LONGEST_DECAY: f64 = 0.45;
-/// The string is damped this quickly at the end of the note.
-const OUD_DAMPING: f64 = 0.08;
-/// The brightness of the pluck, a multiple of the note's frequency, fading to `OUD_BODY`.
-const OUD_BRIGHTNESS: f64 = 8.0;
-const OUD_BODY: f64 = 2.5;
-const OUD_BRIGHTNESS_DECAY: f64 = 0.12;
-
 fn play_oud(
     output: &AudioOutput,
     destination: &AudioNode,
@@ -75,16 +65,15 @@ fn play_oud(
     let end = note.time + note.duration;
     let stop = end + OUD_DAMPING * 3.0;
     let envelope = output.gain(0.0, destination)?;
-    let decay = (note.duration * 0.6).clamp(0.12, OUD_LONGEST_DECAY);
     pluck_envelope(
         &envelope.gain(),
         note.time,
         OUD_LEVEL * note.velocity,
         OUD_ATTACK,
-        decay,
+        oud_decay(note.duration),
     );
     damp(&envelope, end, OUD_DAMPING);
-    let tone = output.filter(BiquadFilterType::Lowpass, 0.0, 3.0, &envelope)?;
+    let tone = output.filter(BiquadFilterType::Lowpass, 0.0, OUD_FILTER_Q, &envelope)?;
     let cutoff = tone.frequency();
     let _ = cutoff.set_value_at_time((note.frequency * OUD_BRIGHTNESS) as f32, note.time);
     let _ = cutoff.set_target_at_time(
@@ -107,7 +96,7 @@ fn play_oud(
         note.time,
         stop,
     )?;
-    second.detune().set_value(7.0);
+    second.detune().set_value(OUD_SECOND_STRING_CENTS);
     Ok(())
 }
 
@@ -118,24 +107,13 @@ fn damp(envelope: &GainNode, end: f64, seconds: f64) {
 
 // ---- Ney ----------------------------------------------------------------------------
 
-const NEY_LEVEL: f32 = 0.24;
-const NEY_ATTACK: f64 = 0.07;
-const NEY_RELEASE: f64 = 0.12;
-const NEY_CUTOFF: f32 = 2600.0;
-/// The breath at the start of a note.
-const NEY_BREATH_LEVEL: f32 = 0.05;
-const NEY_BREATH_SECONDS: f64 = 0.09;
-const NEY_BREATH_FREQUENCY: f32 = 1800.0;
-const VIBRATO_RATE: f64 = 5.2;
-const NEY_VIBRATO_CENTS: f32 = 9.0;
-
 fn play_ney(
     output: &AudioOutput,
     destination: &AudioNode,
     note: &NoteToPlay,
 ) -> Result<(), JsValue> {
     let end = note.time + note.duration;
-    let stop = end + NEY_RELEASE + 0.02;
+    let stop = end + NEY_RELEASE + HELD_NOTE_TAIL;
     let envelope = output.gain(0.0, destination)?;
     held_envelope(
         &envelope.gain(),
@@ -145,7 +123,12 @@ fn play_ney(
         NEY_ATTACK,
         NEY_RELEASE,
     );
-    let tone = output.filter(BiquadFilterType::Lowpass, NEY_CUTOFF, 0.7, &envelope)?;
+    let tone = output.filter(
+        BiquadFilterType::Lowpass,
+        NEY_CUTOFF,
+        NEY_FILTER_Q,
+        &envelope,
+    )?;
     let main = output.oscillator(
         OscillatorType::Triangle,
         note.frequency,
@@ -153,7 +136,7 @@ fn play_ney(
         note.time,
         stop,
     )?;
-    let overtone_level = output.gain(0.12, &tone)?;
+    let overtone_level = output.gain(NEY_OVERTONE_LEVEL, &tone)?;
     let overtone = output.oscillator(
         OscillatorType::Sine,
         note.frequency * 2.0,
@@ -174,13 +157,13 @@ fn play_ney(
         &breath_level.gain(),
         note.time,
         NEY_BREATH_LEVEL * note.velocity,
-        0.01,
+        NEY_BREATH_ATTACK,
         NEY_BREATH_SECONDS / 3.0,
     );
     let breath = output.filter(
         BiquadFilterType::Bandpass,
         NEY_BREATH_FREQUENCY,
-        0.8,
+        NEY_BREATH_Q,
         &breath_level,
     )?;
     output.noise(&breath, note.time, NEY_BREATH_SECONDS)
@@ -205,22 +188,13 @@ fn add_vibrato(
 
 // ---- Horn ---------------------------------------------------------------------------
 
-const HORN_LEVEL: f32 = 0.2;
-const HORN_ATTACK: f64 = 0.035;
-const HORN_RELEASE: f64 = 0.1;
-/// The horn opens up (brightens) at the start of each note, as multiples of its frequency.
-const HORN_CLOSED: f64 = 1.5;
-const HORN_OPEN: f64 = 6.0;
-const HORN_SUSTAIN: f64 = 4.0;
-const HORN_VIBRATO_CENTS: f32 = 5.0;
-
 fn play_horn(
     output: &AudioOutput,
     destination: &AudioNode,
     note: &NoteToPlay,
 ) -> Result<(), JsValue> {
     let end = note.time + note.duration;
-    let stop = end + HORN_RELEASE + 0.02;
+    let stop = end + HORN_RELEASE + HELD_NOTE_TAIL;
     let envelope = output.gain(0.0, destination)?;
     held_envelope(
         &envelope.gain(),
@@ -230,7 +204,7 @@ fn play_horn(
         HORN_ATTACK,
         HORN_RELEASE,
     );
-    let tone = output.filter(BiquadFilterType::Lowpass, 0.0, 1.2, &envelope)?;
+    let tone = output.filter(BiquadFilterType::Lowpass, 0.0, HORN_FILTER_Q, &envelope)?;
     let cutoff = tone.frequency();
     let _ = cutoff.set_value_at_time((note.frequency * HORN_CLOSED) as f32, note.time);
     let _ = cutoff
@@ -238,7 +212,7 @@ fn play_horn(
     let _ = cutoff.set_target_at_time(
         (note.frequency * HORN_SUSTAIN) as f32,
         note.time + HORN_ATTACK,
-        0.1,
+        HORN_CLOSING,
     );
     let main = output.oscillator(
         OscillatorType::Sawtooth,
@@ -247,7 +221,7 @@ fn play_horn(
         note.time,
         stop,
     )?;
-    let reed_level = output.gain(0.35, &tone)?;
+    let reed_level = output.gain(HORN_REED_LEVEL, &tone)?;
     let reed = output.oscillator(
         OscillatorType::Square,
         note.frequency,
@@ -255,25 +229,11 @@ fn play_horn(
         note.time,
         stop,
     )?;
-    reed.detune().set_value(-6.0);
+    reed.detune().set_value(HORN_REED_CENTS);
     add_vibrato(output, &[&main, &reed], HORN_VIBRATO_CENTS, note.time, stop)
 }
 
 // ---- Frame drum ---------------------------------------------------------------------
-
-/// The dum: a low thump whose pitch drops, with a little slap of the skin.
-const DUM_LEVEL: f32 = 0.7;
-const DUM_FROM_HZ: f32 = 120.0;
-const DUM_TO_HZ: f32 = 52.0;
-const DUM_PITCH_DROP: f64 = 0.12;
-const DUM_DECAY: f64 = 0.09;
-const DUM_SLAP_LEVEL: f32 = 0.15;
-/// The tak: a short, bright click at the rim, with the ring of the frame.
-const TAK_LEVEL: f32 = 0.45;
-const TAK_FREQUENCY: f32 = 2800.0;
-const TAK_DECAY: f64 = 0.022;
-const TAK_RING_HZ: f64 = 640.0;
-const TAK_RING_LEVEL: f32 = 0.12;
 
 fn play_dum(
     output: &AudioOutput,
@@ -281,13 +241,13 @@ fn play_dum(
     time: f64,
     velocity: f32,
 ) -> Result<(), JsValue> {
-    let stop = time + DUM_DECAY * 6.0;
+    let stop = time + DUM_DECAY * DUM_LENGTH_IN_DECAYS;
     let envelope = output.gain(0.0, destination)?;
     pluck_envelope(
         &envelope.gain(),
         time,
         DUM_LEVEL * velocity,
-        0.003,
+        DUM_ATTACK,
         DUM_DECAY,
     );
     let thump = output.oscillator(
@@ -307,11 +267,16 @@ fn play_dum(
         &slap_level.gain(),
         time,
         DUM_SLAP_LEVEL * velocity,
-        0.002,
-        0.015,
+        DUM_SLAP_ATTACK,
+        DUM_SLAP_DECAY,
     );
-    let slap = output.filter(BiquadFilterType::Lowpass, 500.0, 0.7, &slap_level)?;
-    output.noise(&slap, time, 0.06)
+    let slap = output.filter(
+        BiquadFilterType::Lowpass,
+        DUM_SLAP_CUTOFF,
+        DUM_SLAP_Q,
+        &slap_level,
+    )?;
+    output.noise(&slap, time, DUM_SLAP_SECONDS)
 }
 
 fn play_tak(
@@ -325,44 +290,32 @@ fn play_tak(
         &envelope.gain(),
         time,
         TAK_LEVEL * velocity,
-        0.001,
+        TAK_ATTACK,
         TAK_DECAY,
     );
-    let click = output.filter(BiquadFilterType::Bandpass, TAK_FREQUENCY, 1.5, &envelope)?;
-    output.noise(&click, time, TAK_DECAY * 6.0)?;
+    let click = output.filter(BiquadFilterType::Bandpass, TAK_FREQUENCY, TAK_Q, &envelope)?;
+    output.noise(&click, time, TAK_DECAY * TAK_LENGTH_IN_DECAYS)?;
 
     let ring_level = output.gain(0.0, destination)?;
     pluck_envelope(
         &ring_level.gain(),
         time,
         TAK_RING_LEVEL * velocity,
-        0.001,
-        0.03,
+        TAK_ATTACK,
+        TAK_RING_DECAY,
     );
     output.oscillator(
         OscillatorType::Triangle,
         TAK_RING_HZ,
         &ring_level,
         time,
-        time + 0.2,
+        time + TAK_RING_SECONDS,
     )?;
     Ok(())
 }
 
 // ---- Drone --------------------------------------------------------------------------
 
-const DRONE_LEVEL: f32 = 0.09;
-const DRONE_FADE_IN: f64 = 1.5;
-const DRONE_FADE_OUT: f64 = 1.2;
-/// The drone's brightness: warm by day, darker after sunset.
-const DRONE_CUTOFF: f32 = 750.0;
-const DARK_DRONE_CUTOFF: f32 = 380.0;
-/// Intervals above the root: the fifth and the octave; the dark drone adds the octave below.
-const DRONE_INTERVALS: [f64; 3] = [0.0, 7.0, 12.0];
-const DARK_DRONE_INTERVAL: f64 = -12.0;
-/// After sunset, the drone swells slowly.
-const DARK_SWELL_RATE: f64 = 0.3;
-const DARK_SWELL_DEPTH: f32 = 0.04;
 /// Oscillators have to be stopped at some time; the drone is stopped long before.
 const DRONE_LONGEST: f64 = 3600.0;
 
@@ -391,7 +344,7 @@ impl Drone {
         } else {
             DRONE_CUTOFF
         };
-        let tone = output.filter(BiquadFilterType::Lowpass, cutoff, 0.8, &level)?;
+        let tone = output.filter(BiquadFilterType::Lowpass, cutoff, DRONE_FILTER_Q, &level)?;
         let mut intervals = DRONE_INTERVALS.to_vec();
         if dark {
             intervals.push(DARK_DRONE_INTERVAL);
@@ -403,7 +356,7 @@ impl Drone {
             let oscillator =
                 output.oscillator(OscillatorType::Sawtooth, pitch, &tone, time, stop)?;
             // Slightly out of tune with each other, so the drone beats gently.
-            oscillator.detune().set_value(index as f32 * 3.0 - 4.0);
+            oscillator.detune().set_value(drone_detune(index));
             oscillators.push(oscillator);
         }
         if dark {

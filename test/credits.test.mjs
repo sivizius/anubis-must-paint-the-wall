@@ -52,8 +52,8 @@ describe("credits", () => {
 
 describe("audio files", () => {
   const serviceWorker = read("crates/game-web/www/sw.js");
-  const samples = read("crates/game-web/src/audio/samples.rs");
-  const melodies = read("crates/game-web/src/audio/score.rs");
+  const samples = read("crates/game-audio/src/samples.rs");
+  const melodies = read("crates/game-audio/src/score.rs");
 
   it("are all played by the game and cached for offline play", () => {
     for (const asset of assets) {

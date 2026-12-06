@@ -1,0 +1,14 @@
+[package]
+name = "game-audio"
+description = "Sound of Anubis MUST Paint the Wall, without any platform: what plays and when"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+game-core = { path = "../game-core" }
+
+[lints]
+workspace = true

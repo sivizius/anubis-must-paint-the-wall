@@ -18,6 +18,9 @@
 let
   version = (lib.importTOML ../Cargo.toml).workspace.package.version;
 
+  # The melodies, which `game-audio` builds in (and the site serves).
+  melodies = lib.fileset.fileFilter (file: file.hasExt "json") ../assets/music;
+
   # What cargo needs, and nothing else: changes to the page, the docs or the
   # tools don't rebuild any Rust.
   cargoSource = lib.fileset.toSource {
@@ -26,6 +29,7 @@ let
       ../Cargo.toml
       ../Cargo.lock
       (lib.fileset.difference ../crates ../crates/game-web/www)
+      melodies
     ];
   };
 
@@ -37,7 +41,7 @@ let
       ../Cargo.lock
       ../crates
       (lib.fileset.fileFilter (file: file.hasExt "mp3") ../assets/audio)
-      (lib.fileset.fileFilter (file: file.hasExt "json") ../assets/music)
+      melodies
     ];
   };
 

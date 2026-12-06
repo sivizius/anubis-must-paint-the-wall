@@ -52,7 +52,8 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `crates/game-render-gpu/`    | The `Canvas` on vello and wgpu, on the GPU (see `docs/gpu-rendering.md`) |
 | `crates/game-web/`           | The browser layer: main loop, input, storage, the debug API              |
 | `crates/game-web/www/`       | The page, styles, web app manifest, service worker and icons             |
-| `crates/game-web/src/audio/` | Music and sound effects (Web Audio), and the melodies' arrangement       |
+| `crates/game-audio/`         | What sounds when (melodies, arrangement, cues, purr), for every platform |
+| `crates/game-web/src/audio/` | Plays it in the browser, with Web Audio                                  |
 | `crates/gameplay-recorder/`  | Records the README's gameplay animation (animated WebP) from a demo      |
 | `assets/`                    | Recordings and transcribed melodies; every file is listed in CREDITS.md  |
 | `docs/adr/`                  | Architecture decision records                                            |
@@ -134,16 +135,16 @@ that runs as WebAssembly. These files are left out of the report (`COVERAGE_GLUE
 | `lib.rs`, `app.rs`                                                                           | Start the game and connect it to the page                     |
 | `events.rs`, `force_touch.rs`, `full_screen.rs`                                              | Listen to browser events, deep presses and the Fullscreen API |
 | `js.rs`, `storage.rs`, `share.rs`                                                            | Optional browser APIs, `localStorage` and the Web Share API   |
-| `audio/mod.rs`, `effects.rs`, `instruments.rs`, `library.rs`, `media_session.rs`, `music.rs` | Web Audio: nodes, decoding, scheduling, media controls        |
+| every file in `audio/`                                                                       | Web Audio: nodes, decoding, scheduling, media controls        |
 | `device/mod.rs`, `vibration.rs`, `wake_lock.rs`                                              | Vibration, gamepad rumble and the Screen Wake Lock API        |
 
 Nor is `crates/game-render-gpu/src/renderer.rs` (`COVERAGE_GPU`), which opens the GPU and draws on it: CI has no
 GPU, nor a software renderer. The canvas it draws, with the paths, paints and text, is measured; the screenshot
 tests that run it on a GPU are ignored by default (see [GPU rendering](docs/gpu-rendering.md) for running them).
 
-Their logic, as far as it can be, lives in files that are measured: the input (`input/`), the melodies'
-arrangement and the cues (`audio/`), rumble patterns (`device/rumble.rs`). Files that mix glue with tested logic
-(`canvas.rs`, `page.rs`, `debug.rs`, `main_loop.rs`, `audio/output.rs`, …) are measured as they are, glue
+Their logic, as far as it can be, lives in files that are measured: the input (`input/`), everything that decides
+what sounds when (`crates/game-audio`), rumble patterns (`device/rumble.rs`). Files that mix glue with tested logic
+(`canvas.rs`, `page.rs`, `debug.rs`, `main_loop.rs`, …) are measured as they are, glue
 included; moving logic out of the glue is a good way to raise the coverage. Leave out a new file only if it is
 glue in the same sense, add it to `COVERAGE_GLUE` and to this table.
 

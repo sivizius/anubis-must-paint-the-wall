@@ -39,6 +39,9 @@ All notable changes to this project are documented here. The format is based on
   3.3 MB instead of 4.0 MB, recorded in about 2 s. `make gameplay` (or `make gif`) writes `dist/gameplay.webp`;
   the deployment publishes it and the releases attach it. ImageMagick and `tools/record-gameplay.mjs` are gone,
   and `make ci` checks the demo with the Rust tests.
+- Everything that decides what sounds when (the melodies and their arrangement, the cues of events and steps, the
+  purr, the tunes at the end of the day, the switches) moved from `game-web` into the new crate
+  `crates/game-audio`, without any platform; `game-web` only plays it with Web Audio, and sounds as before.
 - The playtest advances the game without drawing it: `make playtest` takes 2 s instead of 25 s.
 - `make ci` only checks that the gameplay animation's demo still plays (`make demo-check`); the deployment and
   the releases still record the animation. A warm `make ci` now takes a few seconds (4 s here, from about 150 s
