@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format is based on
   ([arboard](https://github.com/1Password/arboard)). It pauses when the window loses the focus. The sound attaches
   through a small trait, `GameAudio`; until then the app is silent. `nix run .#desktop` plays it, `nix build
   .#desktop` builds it (with a `.desktop` file and icons), and `nix flake check` builds it too.
+- The desktop app plays the music and sound effects through the native sound engine (`game-audio-native`);
+  without a sound output it stays silent.
 - The coverage threshold is raised to 86 %, as the desktop app's logic is tested (its window and gamepad glue is
   left out of the report, like the browser glue).
 - A `desktop` profile in `Cargo.toml` (optimised for speed): drawing on the CPU takes about 7 ms per frame at

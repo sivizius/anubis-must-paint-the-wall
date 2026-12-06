@@ -669,6 +669,7 @@ name = "game-desktop"
 version = "1.3.0"
 dependencies = [
  "arboard",
+ "game-audio-native",
  "game-core",
  "game-render",
  "game-render-skia",

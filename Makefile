@@ -124,7 +124,7 @@ COVERAGE := target/coverage
 # Never below this line coverage, in per cent: the coverage measured when the
 # threshold was last raised, rounded down. Raise it whenever the coverage
 # improves (see CONTRIBUTING.md), never lower it.
-COVERAGE_MIN := 90
+COVERAGE_MIN := 91
 
 # Not measured: the browser glue in game-web, which only runs in a browser, as
 # it calls web-sys and js-sys at run time (natively these panic), and so has no

@@ -2,7 +2,7 @@
 
 use std::process::ExitCode;
 
-use game_desktop::audio::Silent;
+use game_desktop::audio;
 use game_desktop::window::{Options, TITLE, run};
 
 const USAGE: &str = "\
@@ -40,7 +40,7 @@ fn main() -> ExitCode {
             }
         }
     }
-    match run(options, Box::new(Silent)) {
+    match run(options, audio::open()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{TITLE} could not run: {error}");

@@ -12,6 +12,7 @@ name = "anubis-must-paint-the-wall"
 path = "src/main.rs"
 
 [dependencies]
+game-audio-native = { path = "../game-audio-native" }
 game-core = { path = "../game-core" }
 game-render = { path = "../game-render" }
 game-render-skia = { path = "../game-render-skia" }

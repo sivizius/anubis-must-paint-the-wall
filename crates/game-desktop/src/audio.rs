@@ -2,11 +2,11 @@
 //! each step and how the game stands in each frame, and switches the music and
 //! the sound effects on and off.
 //!
-//! The native sound engine plugs in here: an implementation of [`GameAudio`]
-//! handed to [`App::new`](crate::app::App::new). Until then the game is
-//! [`Silent`]. The switches themselves are remembered by the app (see
-//! `settings.rs`), which passes them on at the start and on every change.
+//! The game plays through [`NativeAudio`] (crate `game-audio-native`); without a
+//! sound card it is [`Silent`]. The switches themselves are remembered by the app
+//! (see `settings.rs`), which passes them on at the start and on every change.
 
+use game_audio_native::NativeAudio;
 use game_core::{Event, Game};
 
 /// The game's sound: music and effects.
@@ -42,4 +42,38 @@ impl GameAudio for Silent {
     fn set_music(&mut self, _on: bool) {}
 
     fn set_effects(&mut self, _on: bool) {}
+}
+
+impl GameAudio for NativeAudio {
+    fn on_events(&mut self, events: &[Event], game: &Game) {
+        NativeAudio::on_events(self, events, game);
+    }
+
+    fn update(&mut self, game: &Game) {
+        NativeAudio::update(self, game);
+    }
+
+    fn set_music(&mut self, on: bool) {
+        NativeAudio::set_music(self, on);
+    }
+
+    fn set_effects(&mut self, on: bool) {
+        NativeAudio::set_effects(self, on);
+    }
+
+    /// No sound while the window is away, like a hidden page in the browser.
+    fn set_window_active(&mut self, active: bool) {
+        self.set_hidden(!active);
+    }
+}
+
+/// The native sound, or silence if the system has no sound output.
+pub fn open() -> Box<dyn GameAudio> {
+    match NativeAudio::new() {
+        Some(audio) => Box::new(audio),
+        None => {
+            eprintln!("No sound output found: the game stays silent.");
+            Box::new(Silent)
+        }
+    }
 }
