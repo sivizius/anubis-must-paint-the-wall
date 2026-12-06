@@ -4,75 +4,80 @@
 // Chromium (CHROMIUM=...) and ImageMagick (MAGICK=...).
 //
 //   node tools/record-gameplay.mjs [output.gif]
+//
+// Either version of the game: `--version js` (the default) or `--version rust`
+// (the site from `nix build .#wasm`, or `--rust-site DIR`); see tools/game-driver.mjs.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { launchBrowser } from "./browser.mjs";
+import { GameDriver, parseVersionArgs, root, serveGame } from "./game-driver.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const output = path.resolve(process.argv[2] ?? path.join(root, "dist", "gameplay.gif"));
+const { version, rustSite, rest: args } = parseVersionArgs(process.argv.slice(2));
+const output = path.resolve(args[0] ?? path.join(root, "dist", "gameplay.gif"));
 mkdirSync(path.dirname(output), { recursive: true });
 const magick = process.env.MAGICK || "magick";
 const FPS = 15;
 const FRAMES_PER_CAPTURE = 60 / FPS;
 
-// The demo runs inside the page as a generator; every yield is one 60 fps frame.
+// The demo runs inside the page as a generator, on the driver (`__game`); every
+// yield is one 60 fps frame.
 const DEMO = `
 window.__demo = (function* () {
-  const CODES = ["Space", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
-  const press = (held) => CODES.forEach((code) => (keys[code] = held.includes(code)));
-  function* hold(held, seconds) { press(held); for (let i = 0; i < seconds * 60; i++) yield; }
+  const state = () => __game.state();
+  function* hold(held, seconds) { __game.press(held); for (let i = 0; i < seconds * 60; i++) yield; }
   function* until(held, done, maxFrames = 900) {
-    press(held);
-    for (let i = 0; !done(); i++) {
+    __game.press(held);
+    for (let i = 0; !done(state()); i++) {
       if (i >= maxFrames) throw new Error("demo step timed out: " + done);
       yield;
     }
   }
+  const ladderCentre = (s) => s.ladder.x + s.ladder.width / 2;
 
-  selectPaint("trans-flag");
-  game.elapsed = 0.66 * CFG.dayLength; // late afternoon: the sun sets in the right window
-  cat.sleepTimer = Infinity;
+  __game.selectPaint("trans-flag");
+  // Late afternoon: the sun sets in the right window.
+  __game.set({ elapsed: 0.66 * state().config.dayLength, cat: { sleepTimer: Infinity } });
   yield* hold([], 0.4);
-  yield* until(["Space", "ArrowRight"], () => player.x >= 380);  // paint the bottom stripes
-  yield* until(["ArrowRight"], () => player.x >= ladder.x + ladder.width / 2);
-  yield* until(["ArrowUp"], () => player.state === "climbing");
-  yield* until(["Space", "ArrowUp"], () => player.climbHeight >= ladder.height - 5);  // a full flag
-  yield* hold(["Space", "ArrowLeft"], 0.3);                      // lean over to the other side...
-  yield* until(["Space", "ArrowDown"], () => player.climbHeight <= 0);  // ...and paint another one
-  yield* until(["ArrowDown"], () => player.state === "walking");
-  cat.sleepTimer = 0.3;                                          // the cat wakes up
-  yield* until(["ArrowLeft"], () => player.x <= 236);            // refill at the bucket
+  yield* until(["action", "right"], (s) => s.player.x >= 380);           // paint the bottom stripes
+  yield* until(["right"], (s) => s.player.x >= ladderCentre(s));
+  yield* until(["up"], (s) => s.player.state === "climbing");
+  yield* until(["action", "up"], (s) => s.player.climbHeight >= s.ladder.height - 5);  // a full flag
+  yield* hold(["action", "left"], 0.3);                                  // lean over to the other side...
+  yield* until(["action", "down"], (s) => s.player.climbHeight <= 0);    // ...and paint another one
+  yield* until(["down"], (s) => s.player.state === "walking");
+  __game.set({ cat: { sleepTimer: 0.3 } });                              // the cat wakes up
+  yield* until(["left"], (s) => s.player.x <= 236);                      // refill at the bucket
   yield* hold([], 0.5);
-  yield* until(["ArrowRight"], () => cat.state === "carried");   // catch the cat...
-  yield* until(["ArrowRight"], () => cat.state === "sleeping");  // ...and put it back to bed
-  cat.sleepTimer = Infinity;
-  yield* until(["ArrowLeft"], () => player.x <= ladder.x + ladder.width / 2 + 4);
+  yield* until(["right"], (s) => s.cat.state === "carried");             // catch the cat...
+  yield* until(["right"], (s) => s.cat.state === "sleeping");            // ...and put it back to bed
+  __game.set({ cat: { sleepTimer: Infinity } });
+  yield* until(["left"], (s) => s.player.x <= ladderCentre(s) + 4);
   yield* hold([], 0.1);
-  yield* hold(["Space"], 0.1);                                   // grab the ladder...
-  yield* until(["Space", "ArrowRight"], () => ladder.x >= 615);  // ...and move it
+  yield* hold(["action"], 0.1);                                          // grab the ladder...
+  yield* until(["action", "right"], (s) => s.ladder.x >= 615);           // ...and move it
   yield* hold([], 0.2);
-  yield* until(["ArrowRight"], () => player.x >= ladder.x + ladder.width / 2);
-  yield* until(["ArrowUp"], () => player.state === "climbing");
-  yield* until(["Space", "ArrowUp"], () => player.climbHeight >= ladder.height - 5);  // one more flag
+  yield* until(["right"], (s) => s.player.x >= ladderCentre(s));
+  yield* until(["up"], (s) => s.player.state === "climbing");
+  yield* until(["action", "up"], (s) => s.player.climbHeight >= s.ladder.height - 5);  // one more flag
   yield* hold([], 1.2);
 })();
-window.__tick = () => { const step = __demo.next(); __step(1); return !step.done; };
+window.__tick = () => { const step = __demo.next(); __game.step(1); return !step.done; };
 `;
 
 const framesDir = mkdtempSync(path.join(tmpdir(), "anubis-frames-"));
+const site = await serveGame(version, { rustSite });
 const browser = await launchBrowser();
 try {
-  await browser.open(pathToFileURL(path.join(root, "index.html")).href);
-  await browser.evaluate(DEMO);
+  const game = await GameDriver.open(browser, version, site.url);
+  await game.evaluate(DEMO);
 
   let frame = 0;
   let captured = 0;
-  while (await browser.evaluate("__tick()")) {
+  while (await game.evaluate("__tick()")) {
     if (frame++ % FRAMES_PER_CAPTURE !== 0) continue;
-    const dataUrl = await browser.evaluate("document.getElementById('game').toDataURL('image/png')");
+    const dataUrl = await game.evaluate("document.getElementById('game').toDataURL('image/png')");
     const file = path.join(framesDir, `frame-${String(captured++).padStart(4, "0")}.png`);
     writeFileSync(file, Buffer.from(dataUrl.split(",")[1], "base64"));
   }
@@ -91,5 +96,6 @@ try {
   ], { stdio: "inherit" });
 } finally {
   await browser.close();
+  await site.close();
   rmSync(framesDir, { recursive: true, force: true });
 }

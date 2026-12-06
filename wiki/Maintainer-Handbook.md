@@ -30,13 +30,19 @@ Everything is in `game.js`, in sections from top to bottom:
 - `tools/record-gameplay.mjs` (`make gif`): records the README's GIF from a scripted demo.
 - `tools/playtest.mjs` (`make playtest`): an automated player. Without `--check` it measures how long a game
   takes; with it, it fails unless every game is won before nightfall.
+- `tools/game-driver.mjs`: one interface for the tools to either version, the JavaScript one (its globals) or the
+  Rust one (`window.anubis`, served over HTTP). The GIF recorder and the playtest take `--version js|rust`.
+- `tools/parity.mjs` (`make parity`): plays the same scenarios on both versions and compares the gameplay after
+  every frame: states, outcomes and the order of events exactly, positions, paint and coverage within documented
+  tolerances. `make playtest-rust` runs the playtest's check on the Rust version. Both build the Rust version
+  with `nix build .#wasm` first.
 
 ## Checks
 
 - **Pre-commit hooks** (git-hooks.nix, installed by `nix develop`): syntax, linting, gitleaks, British English.
 - **`make ci`** runs every check locally before merging: `nix flake check` (every hook, the JavaScript tests, the
-  Rust build with fmt, clippy, tests and the size budget), the classic `nix-build`, `cargo deny`, and the GIF and
-  playtest in headless Chromium.
+  Rust build with fmt, clippy, tests and the size budget), the classic `nix-build`, `cargo deny`, and the GIF,
+  playtest and parity check in headless Chromium.
 - **CI on GitHub** (`.github/workflows/ci.yml`) runs the same checks, but only for releases (the release workflow
   calls it before publishing anything) and when started by hand, so day-to-day work never waits for it.
 - `main` is protected: changes arrive through pull requests, no force pushes. The deployment to GitHub Pages still

@@ -15,7 +15,7 @@ PYTHON     ?= python3
 help: ## Show this help
 	@echo "Usage: make <target>"
 	@echo
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: serve
 serve: ## Serve the game on http://localhost:8000 (PORT=... for another port)
@@ -60,10 +60,27 @@ rust-test: ## Check formatting and lints, and run the Rust tests
 playtest: ## Check that an automated player finishes before nightfall (needs Chromium)
 	$(NODE) tools/playtest.mjs 8 --check
 
+# The Rust version's site, from `nix build .#wasm` (cached by Nix, so cheap when
+# nothing changed), linked here rather than to result/ so other builds keep theirs.
+RUST_SITE_LINK := result-wasm
+RUST_SITE      := $(RUST_SITE_LINK)/share/anubis-must-paint-the-wall-wasm
+
+.PHONY: rust-site
+rust-site: ## Build the Rust version's site with Nix (into result-wasm/)
+	nix build .#wasm --out-link $(RUST_SITE_LINK)
+
+.PHONY: parity
+parity: rust-site ## Check that the Rust version plays like the JavaScript one (needs Chromium)
+	$(NODE) tools/parity.mjs --rust-site $(RUST_SITE)
+
+.PHONY: playtest-rust
+playtest-rust: rust-site ## The playtest's check on the Rust version (needs Chromium)
+	$(NODE) tools/playtest.mjs 8 --check --version rust --rust-site $(RUST_SITE)
+
 # Every check CI runs, locally and all at once: the parts are independent, and
 # Nix and cargo build in parallel by themselves.
 NIX_PARALLEL := --max-jobs auto --cores 0
-CI_CHECKS := ci-flake ci-classic ci-licences ci-gif ci-playtest
+CI_CHECKS := ci-flake ci-classic ci-licences ci-gif ci-playtest ci-rust-tools
 
 .PHONY: ci $(CI_CHECKS)
 ci: ## Run every check CI runs, locally and in parallel (use before merging)
@@ -85,9 +102,13 @@ ci-gif:
 ci-playtest:
 	nix develop --command $(MAKE) --no-print-directory playtest
 
+# One make for both, so that the Rust version's site is built once.
+ci-rust-tools:
+	nix develop --command $(MAKE) --no-print-directory --keep-going --jobs --output-sync=target parity playtest-rust
+
 .PHONY: clean
 clean: ## Remove build output
-	rm -rf $(DIST) result
+	rm -rf $(DIST) result $(RUST_SITE_LINK)
 
 .PHONY: paint
 paint: ## Paint the wall (it's what Anubis must do)

@@ -45,6 +45,8 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `test/`                                   | Tests (Node's built-in test runner, with a fake browser)        |
 | `tools/record-gameplay.mjs`               | Records the README's gameplay GIF in headless Chromium          |
 | `tools/playtest.mjs`                      | Automated player; checks that a day is long enough to finish    |
+| `tools/parity.mjs`                        | Parity check: the same scenarios on the JS and Rust versions    |
+| `tools/game-driver.mjs`                   | Lets the tools drive either version (`--version js\|rust`)      |
 | `flake.nix`, `nix/`, `*.nix`              | Nix packaging and development shell                             |
 | `.github/`                                | CI, GitHub Pages deployment and issue/PR templates              |
 | `wiki/`                                   | The GitHub wiki; published by a workflow, so edit it here       |
