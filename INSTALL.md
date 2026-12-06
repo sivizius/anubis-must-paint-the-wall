@@ -33,13 +33,13 @@ To try it on your phone, serve it on your local network (for example
 The repository is a flake, and also supports classic `nix-build`/`nix-shell`. Both use the nixpkgs revision
 pinned in `flake.lock`.
 
-| Command                                              | What it does                                         |
-| ---------------------------------------------------- | ---------------------------------------------------- |
-| `nix run github:sivizius/anubis-must-paint-the-wall` | Serve the game on <http://localhost:8000> (`PORT=…`) |
-| `nix build` / `nix-build`                            | Build the site into `result/share/…` (runs tests)    |
+| Command                                              | What it does                                                |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| `nix run github:sivizius/anubis-must-paint-the-wall` | Serve the game on <http://localhost:8000> (`PORT=…`)        |
+| `nix build` / `nix-build`                            | Build the site into `result/share/…` (runs tests)           |
 | `nix develop` / `nix-shell`                          | Development shell with Node.js, make, ImageMagick, Chromium |
-| `nix flake check`                                    | Build and test                                       |
-| `nix fmt`                                            | Format the Nix files                                 |
+| `nix flake check`                                    | Build and test                                              |
+| `nix fmt`                                            | Format the Nix files                                        |
 
 ## Host it yourself
 

@@ -33,12 +33,12 @@ bucket. Catch it and carry it back to its bed before it gets there, or it's game
 
 ## Controls
 
-| Action                   | Keyboard          | Mouse                                    | Touch            |
-| ------------------------ | ----------------- | ---------------------------------------- | ---------------- |
-| Move / climb             | `WASD` or arrows  | Hold the button on the spot to walk to   | D-pad            |
-| Paint / grab the ladder  | `Space`           | Holding the button also paints           | **Paint** button |
-| Choose the paint         | `C` / `Shift`+`C` | Click a swatch (top right)               | Tap a swatch     |
-| Restart after game over  | `Space`           | Click **Try Again**                      | **Paint** button |
+| Action                  | Keyboard          | Mouse                                  | Touch            |
+| ----------------------- | ----------------- | -------------------------------------- | ---------------- |
+| Move / climb            | `WASD` or arrows  | Hold the button on the spot to walk to | D-pad            |
+| Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button |
+| Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     |
+| Restart after game over | `Space`           | Click **Try Again**                    | **Paint** button |
 
 On phones, landscape gives the biggest view.
 

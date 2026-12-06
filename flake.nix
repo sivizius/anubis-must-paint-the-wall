@@ -1,10 +1,20 @@
 {
   description = "Anubis MUST Paint the Wall: a tiny browser game";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      git-hooks,
+    }:
     let
       systems = [
         "x86_64-linux"
@@ -13,6 +23,17 @@
         "aarch64-darwin"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      systemOf = pkgs: pkgs.stdenv.hostPlatform.system;
+
+      preCommitFor =
+        pkgs:
+        git-hooks.lib.${systemOf pkgs}.run {
+          src = ./.;
+          hooks = import ./nix/git-hooks.nix {
+            inherit (pkgs) lib;
+            inherit pkgs;
+          };
+        };
     in
     {
       packages = forAllSystems (pkgs: {
@@ -23,18 +44,21 @@
       apps = forAllSystems (pkgs: {
         default = {
           type = "app";
-          program = nixpkgs.lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          program = nixpkgs.lib.getExe self.packages.${systemOf pkgs}.default;
           meta.description = "Serve Anubis MUST Paint the Wall locally";
         };
       });
 
+      # The development shell also installs the pre-commit hooks.
       devShells = forAllSystems (pkgs: {
-        default = pkgs.callPackage ./nix/shell.nix { };
+        default = pkgs.callPackage ./nix/shell.nix { preCommit = preCommitFor pkgs; };
       });
 
-      # Building the package runs the test suite.
       checks = forAllSystems (pkgs: {
-        default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        # Building the package runs the test suite.
+        default = self.packages.${systemOf pkgs}.default;
+        # All pre-commit hooks, run on the whole repository.
+        pre-commit = preCommitFor pkgs;
       });
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt);

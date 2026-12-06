@@ -21,16 +21,29 @@ make check    # syntax check and tests; run this before every pull request
 
 See [INSTALL.md](INSTALL.md) for more ways to run the game.
 
+### Pre-commit hooks
+
+`nix develop` installs pre-commit hooks (via [git-hooks.nix](https://github.com/cachix/git-hooks.nix)) that run
+on every commit:
+
+- **syntax checks:** `node --check`, JSON, YAML, merge conflict markers
+- **linting:** [Biome](https://biomejs.dev/) for JavaScript, CSS and JSON (configured in `biome.json`),
+  actionlint, markdownlint, nixfmt, deadnix, statix and editorconfig-checker
+- **secrets:** [gitleaks](https://github.com/gitleaks/gitleaks) scans the staged changes
+- **hygiene:** final newlines, trailing whitespace, line endings, large files
+
+Run them on everything with `pre-commit run --all-files`. CI runs them as well (`nix flake check`).
+
 ## Project layout
 
-| Path                         | What it is                                                     |
-| ---------------------------- | -------------------------------------------------------------- |
-| `index.html`, `style.css`    | Page layout, including the on-screen touch controls            |
+| Path                         | What it is                                                      |
+| ---------------------------- | --------------------------------------------------------------- |
+| `index.html`, `style.css`    | Page layout, including the on-screen touch controls             |
 | `game.js`                    | The whole game: configuration, state, input, update and drawing |
-| `test/`                      | Tests (Node's built-in test runner, with a fake browser)       |
-| `tools/record-gameplay.mjs`  | Records `docs/gameplay.gif` in headless Chromium               |
-| `flake.nix`, `nix/`, `*.nix` | Nix packaging and development shell                            |
-| `.github/`                   | CI, GitHub Pages deployment and issue/PR templates             |
+| `test/`                      | Tests (Node's built-in test runner, with a fake browser)        |
+| `tools/record-gameplay.mjs`  | Records `docs/gameplay.gif` in headless Chromium                |
+| `flake.nix`, `nix/`, `*.nix` | Nix packaging and development shell                             |
+| `.github/`                   | CI, GitHub Pages deployment and issue/PR templates              |
 
 ## Guidelines
 

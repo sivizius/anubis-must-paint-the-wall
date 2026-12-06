@@ -7,6 +7,8 @@
   gnumake,
   imagemagick,
   chromium,
+  # Pre-commit hooks from git-hooks.nix; only the flake passes these in.
+  preCommit ? null,
 }:
 
 mkShell {
@@ -17,9 +19,11 @@ mkShell {
     imagemagick # `make gif`
   ]
   # Chromium (for `make gif`) is not packaged for every platform.
-  ++ lib.optional (lib.meta.availableOn stdenv.hostPlatform chromium) chromium;
+  ++ lib.optional (lib.meta.availableOn stdenv.hostPlatform chromium) chromium
+  ++ lib.optionals (preCommit != null) preCommit.enabledPackages;
 
   shellHook = ''
+    ${lib.optionalString (preCommit != null) preCommit.shellHook}
     echo "Anubis MUST Paint the Wall: run 'make' to see what you can do."
   '';
 }

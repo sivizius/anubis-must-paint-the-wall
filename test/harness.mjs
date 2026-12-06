@@ -31,14 +31,17 @@ const createFakeContext = () => {
       state.pixel = pixelValueOf(state.fillStyle);
       state.fills.push(state.fillStyle);
     },
-    getImageData: (x, y, width, height) => ({
+    getImageData: (_x, _y, width, height) => ({
       data: new Uint8ClampedArray(width * height * 4).fill(state.pixel)
     }),
     createLinearGradient: () => ({ addColorStop() {} })
   };
   return new Proxy(state, {
     get: (target, prop) => (prop in methods ? methods[prop] : prop in target ? target[prop] : () => {}),
-    set: (target, prop, value) => ((target[prop] = value), true)
+    set: (target, prop, value) => {
+      target[prop] = value;
+      return true;
+    }
   });
 };
 
@@ -60,18 +63,20 @@ class FakeElement {
     this.rect = { left: 0, top: 0, width: 800, height: 450 };
   }
   addEventListener(type, fn) {
-    (this.listeners[type] ??= []).push(fn);
+    this.listeners[type] ??= [];
+    this.listeners[type].push(fn);
   }
   dispatch(type, event = {}) {
     const e = { preventDefault() {}, pointerId: 1, ...event };
     this[`on${type}`]?.(e);
-    (this.listeners[type] ?? []).forEach((fn) => fn(e));
+    for (const fn of this.listeners[type] ?? []) fn(e);
   }
   getBoundingClientRect() {
     return { ...this.rect, right: this.rect.left + this.rect.width, bottom: this.rect.top + this.rect.height };
   }
   getContext() {
-    return (this.context ??= createFakeContext());
+    this.context ??= createFakeContext();
+    return this.context;
   }
   setPointerCapture() {}
   querySelectorAll() {
@@ -98,12 +103,17 @@ export function createGame({ seed = 1, storage } = {}) {
   elements.dpad.rect = { left: 0, top: 0, width: 132, height: 132 };
   elements["custom-color"] = Object.assign(new FakeElement(), { value: "#000000" });
 
+  const listen = (registry) => (type, fn) => {
+    registry[type] ??= [];
+    registry[type].push(fn);
+  };
+
   const sandbox = {
     document: {
       hidden: false,
       getElementById: (id) => elements[id] ?? null,
       createElement: () => new FakeElement(),
-      addEventListener: (type, fn) => (documentListeners[type] ??= []).push(fn)
+      addEventListener: listen(documentListeners)
     },
     innerWidth: 800,
     innerHeight: 450,
@@ -111,17 +121,22 @@ export function createGame({ seed = 1, storage } = {}) {
     localStorage: storage,
     performance: { now: () => now },
     requestAnimationFrame: (cb) => frameQueue.push(cb),
-    addEventListener: (type, fn) => (windowListeners[type] ??= []).push(fn)
+    addEventListener: listen(windowListeners)
   };
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
 
   let randomState = seed;
-  context.__random = () => (randomState = (randomState * 16807) % 2147483647) / 2147483647;
+  context.__random = () => {
+    randomState = (randomState * 16807) % 2147483647;
+    return randomState / 2147483647;
+  };
   vm.runInContext("Math.random = __random;", context);
   vm.runInContext(GAME_SOURCE, context, { filename: "game.js" });
 
-  const fireWindow = (type, event) => (windowListeners[type] ?? []).forEach((fn) => fn(event));
+  const fireWindow = (type, event) => {
+    for (const fn of windowListeners[type] ?? []) fn(event);
+  };
 
   return {
     elements,
@@ -135,7 +150,7 @@ export function createGame({ seed = 1, storage } = {}) {
         now += FRAME_MS;
         const callbacks = frameQueue;
         frameQueue = [];
-        callbacks.forEach((cb) => cb(now));
+        for (const cb of callbacks) cb(now);
       }
     },
     seconds: (s) => Math.round(s * 60),
