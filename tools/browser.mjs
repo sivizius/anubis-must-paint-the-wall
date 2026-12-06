@@ -4,7 +4,7 @@
 // Pages run with deterministic time: requestAnimationFrame only fires when
 // `window.__step(frames)` is called, and Math.random is seeded (default 42).
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -29,7 +29,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function launchBrowser({
   chromium = process.env.CHROMIUM || "chromium",
-  port = 9222 + Math.floor(Math.random() * 1000),
   seed = 42
 } = {}) {
   const profile = mkdtempSync(path.join(tmpdir(), "anubis-chromium-"));
@@ -37,7 +36,7 @@ export async function launchBrowser({
     chromium,
     [
       "--headless=new",
-      `--remote-debugging-port=${port}`,
+      "--remote-debugging-port=0", // Chromium picks a free port: safe when many run at once
       `--user-data-dir=${profile}`,
       "--no-first-run",
       "--disable-gpu",
@@ -52,9 +51,11 @@ export async function launchBrowser({
     process.exit(1);
   });
 
+  // Chromium writes the port it picked into the profile directory.
   let targets;
   for (let attempt = 0; !targets; attempt++) {
     try {
+      const port = readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0];
       targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
     } catch (err) {
       if (attempt > 100) throw new Error(`Chromium did not start: ${err.message}`);

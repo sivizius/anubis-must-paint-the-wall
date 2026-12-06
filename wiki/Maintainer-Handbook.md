@@ -34,10 +34,13 @@ Everything is in `game.js`, in sections from top to bottom:
 ## Checks
 
 - **Pre-commit hooks** (git-hooks.nix, installed by `nix develop`): syntax, linting, gitleaks, British English.
-- **CI** (`.github/workflows/ci.yml`): tests on Node.js 22 and 24, `nix flake check` (which also runs every hook),
-  and *Gameplay GIF*, which records the GIF and runs the playtest. All four jobs are required for merging.
-- `main` is protected: changes arrive through pull requests with passing checks, no force pushes. Pull requests can
-  use auto-merge.
+- **`make ci`** runs every check locally before merging: `nix flake check` (every hook, the JavaScript tests, the
+  Rust build with fmt, clippy, tests and the size budget), the classic `nix-build`, `cargo deny`, and the GIF and
+  playtest in headless Chromium.
+- **CI on GitHub** (`.github/workflows/ci.yml`) runs the same checks, but only for releases (the release workflow
+  calls it before publishing anything) and when started by hand, so day-to-day work never waits for it.
+- `main` is protected: changes arrive through pull requests, no force pushes. The deployment to GitHub Pages still
+  runs after every merge.
 
 ## Deployment
 

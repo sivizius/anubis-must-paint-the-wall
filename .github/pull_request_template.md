@@ -10,7 +10,7 @@ Closes #
 
 ## Checklist
 
-- [ ] `make check` passes
+- [ ] `make ci` passes (all checks, run locally)
 - [ ] Tested with keyboard, mouse and touch (if controls or layout changed)
 - [ ] Tests added or updated for gameplay changes
 - [ ] `CHANGELOG.md` updated under *Unreleased*

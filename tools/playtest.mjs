@@ -144,8 +144,8 @@ window.unpaintedAreas = () => {
 };
 `;
 
-const results = [];
-for (let run = 1; run <= runs; run++) {
+// Every run gets its own Chromium, and all runs play at the same time.
+const playOnce = async (run) => {
   const browser = await launchBrowser({ seed: 1000 + run * 7919 });
   try {
     await browser.open(pathToFileURL(path.join(root, "index.html")).href);
@@ -153,13 +153,17 @@ for (let run = 1; run <= runs; run++) {
     await browser.evaluate(PLAYER);
     const result = await browser.evaluate("__play(60 * 60 * 20)");
     if (browser.errors.length) throw new Error(browser.errors.join("\n"));
-    results.push(result);
-    console.log(`run ${run}: ${result.outcome ?? "unfinished"} after ${result.elapsed.toFixed(1)} s, ${result.painted}% painted`);
-    if (result.outcome !== "won") console.log(`  unpainted areas (x,y:samples): ${result.gaps.join(" ")}`);
+    return result;
   } finally {
     await browser.close();
   }
-}
+};
+
+const results = await Promise.all(Array.from({ length: runs }, (_, i) => playOnce(i + 1)));
+results.forEach((result, i) => {
+  console.log(`run ${i + 1}: ${result.outcome ?? "unfinished"} after ${result.elapsed.toFixed(1)} s, ${result.painted}% painted`);
+  if (result.outcome !== "won") console.log(`  unpainted areas (x,y:samples): ${result.gaps.join(" ")}`);
+});
 
 const times = results.filter((r) => r.outcome === "won").map((r) => r.elapsed).sort((a, b) => a - b);
 if (times.length) {

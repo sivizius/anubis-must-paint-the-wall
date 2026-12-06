@@ -58,7 +58,32 @@ rust-test: ## Check formatting and lints, and run the Rust tests
 
 .PHONY: playtest
 playtest: ## Check that an automated player finishes before nightfall (needs Chromium)
-	$(NODE) tools/playtest.mjs 3 --check
+	$(NODE) tools/playtest.mjs 8 --check
+
+# Every check CI runs, locally and all at once: the parts are independent, and
+# Nix and cargo build in parallel by themselves.
+NIX_PARALLEL := --max-jobs auto --cores 0
+CI_CHECKS := ci-flake ci-classic ci-licences ci-gif ci-playtest
+
+.PHONY: ci $(CI_CHECKS)
+ci: ## Run every check CI runs, locally and in parallel (use before merging)
+	@$(MAKE) --no-print-directory --jobs --output-sync=target $(CI_CHECKS)
+	@echo "All checks passed."
+
+ci-flake:
+	nix flake check $(NIX_PARALLEL)
+
+ci-classic:
+	nix-build --no-out-link $(NIX_PARALLEL)
+
+ci-licences:
+	nix develop --command cargo deny check
+
+ci-gif:
+	nix develop --command $(MAKE) --no-print-directory gif
+
+ci-playtest:
+	nix develop --command $(MAKE) --no-print-directory playtest
 
 .PHONY: clean
 clean: ## Remove build output
