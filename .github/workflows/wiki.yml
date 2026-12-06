@@ -1,0 +1,45 @@
+name: Wiki
+
+# Publishes wiki/ to the GitHub wiki, so the wiki is reviewed like any other change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "wiki/**"
+      - ".github/workflows/wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync the wiki
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish wiki/ to the GitHub wiki
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
+          if ! git clone --quiet --depth 1 "$url" wiki-repo; then
+            echo "::error::The wiki has no pages yet. Create the first page once on GitHub, then re-run this workflow."
+            exit 1
+          fi
+          rsync --archive --delete --exclude .git wiki/ wiki-repo/
+          cd wiki-repo
+          git add --all
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet --message "Sync from ${GITHUB_SHA:0:7}"
+          git push --quiet

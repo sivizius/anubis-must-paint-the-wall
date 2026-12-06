@@ -54,7 +54,9 @@ make serve        # or: python3 -m http.server
 nix run github:sivizius/anubis-must-paint-the-wall
 ```
 
-See [INSTALL.md](INSTALL.md) for all the ways to run, build and host it.
+See [INSTALL.md](INSTALL.md) for all the ways to run, build and host it. The
+[wiki](https://github.com/sivizius/anubis-must-paint-the-wall/wiki) has a player guide with a strategy, background on
+the ancient Egyptian setting, an FAQ and a maintainer handbook.
 
 ## Development
 
