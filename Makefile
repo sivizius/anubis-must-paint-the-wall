@@ -124,7 +124,7 @@ COVERAGE := target/coverage
 # Never below this line coverage, in per cent: the coverage measured when the
 # threshold was last raised, rounded down. Raise it whenever the coverage
 # improves (see CONTRIBUTING.md), never lower it.
-COVERAGE_MIN := 84
+COVERAGE_MIN := 85
 
 # Not measured: the browser glue in game-web, which only runs in a browser, as
 # it calls web-sys and js-sys at run time (natively these panic), and so has no
@@ -135,7 +135,12 @@ COVERAGE_GLUE := app events force_touch full_screen js lib share storage \
 	audio/effects audio/instruments audio/library audio/media_session audio/mod audio/music \
 	device/mod device/vibration device/wake_lock
 space := $(subst ,, )
-COVERAGE_IGNORE := crates/game-web/src/($(subst $(space),|,$(strip $(COVERAGE_GLUE))))\.rs$$
+# Not measured either: the GPU glue in game-render-gpu (renderer.rs), which needs a
+# GPU or a software renderer that CI doesn't have (#65). The canvas it draws, the
+# paths, paints and text are measured; the screenshot tests that run it on a GPU
+# are ignored by default (see docs/gpu-rendering.md).
+COVERAGE_GPU := crates/game-render-gpu/src/renderer\.rs$$
+COVERAGE_IGNORE := crates/game-web/src/($(subst $(space),|,$(strip $(COVERAGE_GLUE))))\.rs$$|$(COVERAGE_GPU)
 COVERAGE_REPORT := cargo llvm-cov report --ignore-filename-regex '$(COVERAGE_IGNORE)'
 
 .PHONY: coverage

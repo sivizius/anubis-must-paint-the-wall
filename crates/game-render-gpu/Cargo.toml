@@ -1,0 +1,22 @@
+[package]
+name = "game-render-gpu"
+description = "GPU drawing backend of Anubis MUST Paint the Wall: the canvas trait on vello and wgpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+game-core = { path = "../game-core" }
+game-render = { path = "../game-render" }
+vello = "0.12"
+skrifa = { version = "0.50", default-features = false, features = ["std"] }
+pollster = "0.4"
+
+[dev-dependencies]
+png = "0.18"
+game-render-skia = { path = "../game-render-skia" }
+
+[lints]
+workspace = true

@@ -49,6 +49,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `crates/game-core/`          | All game logic, without any browser dependency; tested with `cargo test` |
 | `crates/game-render/`        | All drawing, against a small `Canvas` trait                              |
 | `crates/game-render-skia/`   | The `Canvas` on tiny-skia, for the native version; screenshot tests      |
+| `crates/game-render-gpu/`    | The `Canvas` on vello and wgpu, on the GPU (see `docs/gpu-rendering.md`) |
 | `crates/game-web/`           | The browser layer: main loop, input, storage, the debug API              |
 | `crates/game-web/www/`       | The page, styles, web app manifest, service worker and icons             |
 | `crates/game-web/src/audio/` | Music and sound effects (Web Audio), and the melodies' arrangement       |
@@ -135,6 +136,10 @@ that runs as WebAssembly. These files are left out of the report (`COVERAGE_GLUE
 | `js.rs`, `storage.rs`, `share.rs`                                                            | Optional browser APIs, `localStorage` and the Web Share API   |
 | `audio/mod.rs`, `effects.rs`, `instruments.rs`, `library.rs`, `media_session.rs`, `music.rs` | Web Audio: nodes, decoding, scheduling, media controls        |
 | `device/mod.rs`, `vibration.rs`, `wake_lock.rs`                                              | Vibration, gamepad rumble and the Screen Wake Lock API        |
+
+Nor is `crates/game-render-gpu/src/renderer.rs` (`COVERAGE_GPU`), which opens the GPU and draws on it: CI has no
+GPU, nor a software renderer. The canvas it draws, with the paths, paints and text, is measured; the screenshot
+tests that run it on a GPU are ignored by default (see [GPU rendering](docs/gpu-rendering.md) for running them).
 
 Their logic, as far as it can be, lives in files that are measured: the input (`input/`), the melodies'
 arrangement and the cues (`audio/`), rumble patterns (`device/rumble.rs`). Files that mix glue with tested logic
