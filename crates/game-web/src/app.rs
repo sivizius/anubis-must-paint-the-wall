@@ -11,6 +11,7 @@ use web_sys::{CanvasRenderingContext2d, Window};
 
 use crate::canvas::WebCanvas;
 use crate::debug::DebugState;
+use crate::device::Devices;
 use crate::input::InputState;
 use crate::input::gamepad::{GamepadCommand, GamepadSnapshot};
 use crate::input::keyboard::KeyCommand;
@@ -28,6 +29,8 @@ pub struct App {
     time_step: FixedTimeStep,
     storage: PaintStorage,
     pub debug: DebugState,
+    /// Vibration, gamepad rumble and the screen wake lock.
+    pub devices: Devices,
 }
 
 thread_local! {
@@ -71,6 +74,7 @@ impl App {
             time_step: FixedTimeStep::new(crate::main_loop::now(window)),
             storage,
             debug: DebugState::default(),
+            devices: Devices::new(window),
         };
         APP.with(|cell| *cell.borrow_mut() = Some(app));
     }
@@ -82,6 +86,7 @@ impl App {
         let steps = self.time_step.advance(now);
         self.poll_gamepads();
         self.step(steps);
+        self.devices.frame(now, &self.game);
         self.page.resize();
         self.draw();
     }
@@ -114,6 +119,7 @@ impl App {
         if let Event::GameOver(_) = event {
             self.input.pointer.release();
         }
+        self.devices.handle_event(event);
         self.debug.record(event, self.game.elapsed());
     }
 
