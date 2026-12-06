@@ -64,6 +64,8 @@ jobs:
         run: nix develop --command make gif
       - name: Check that the default day is long enough to finish
         run: nix develop --command make playtest
+      - name: Check that the Rust version plays like the JavaScript one, and can be finished
+        run: nix develop --command make playtest-rust
       - uses: actions/upload-artifact@v4
         with:
           name: gameplay-gif
