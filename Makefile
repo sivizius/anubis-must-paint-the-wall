@@ -47,7 +47,7 @@ wasm: ## Build the Rust/WebAssembly version into dist/rust/
 	cargo build --release --target wasm32-unknown-unknown --package game-web
 	wasm-bindgen --target web --no-typescript --out-dir $(DIST)/rust \
 		target/wasm32-unknown-unknown/release/game_web.wasm
-	cp crates/game-web/www/index.html style.css $(DIST)/rust/
+	cp crates/game-web/www/index.html crates/game-web/www/sw.js style.css manifest.webmanifest $(DIST)/rust/
 	cp -r icons $(DIST)/rust/
 
 .PHONY: rust-test

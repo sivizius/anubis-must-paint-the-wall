@@ -29,6 +29,7 @@ stdenv.mkDerivation {
       ../Cargo.lock
       ../crates
       ../style.css
+      ../manifest.webmanifest
       ../icons
     ];
   };
@@ -77,7 +78,7 @@ stdenv.mkDerivation {
     runHook preInstall
     site=$out/share/anubis-must-paint-the-wall-wasm
     mkdir -p $site
-    cp crates/game-web/www/index.html style.css $site/
+    cp crates/game-web/www/index.html crates/game-web/www/sw.js style.css manifest.webmanifest $site/
     cp -r icons $site/
     cp pkg/game_web.js pkg/game_web_bg.wasm $site/
     runHook postInstall
