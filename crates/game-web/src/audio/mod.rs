@@ -5,7 +5,8 @@
 //! touch; only then are the recordings and melodies loaded. Music and effects
 //! play on separate buses that the switches (`M`, `N`, the buttons in the left
 //! margin, or the gamepad) fade in and out. The sounds follow the core's
-//! events and Anubis' state; painting makes no sound.
+//! events and Anubis' state; painting makes no sound. The media controls of
+//! the system show the melody playing, and switch the music (see [`media_session`]).
 //!
 //! The pure parts (melodies, arrangement, cues) are tested without a browser.
 
@@ -15,6 +16,7 @@ mod effects;
 mod instruments;
 mod jingles;
 mod library;
+mod media_session;
 mod music;
 mod output;
 mod samples;
@@ -32,6 +34,7 @@ use self::arrangement::Section;
 use self::cues::{CueTracker, purr_level};
 use self::effects::EffectsPlayer;
 use self::library::Library;
+use self::media_session::MediaSession;
 use self::music::MusicPlayer;
 use self::output::{AudioOutput, EFFECTS_VOLUME, MUSIC_VOLUME, respect_the_mute_switch};
 use self::score::Piece;
@@ -51,6 +54,9 @@ pub struct Audio {
     music: Option<MusicPlayer>,
     effects: EffectsPlayer,
     cue_tracker: CueTracker,
+    /// The system's media controls, and the piece they show.
+    media_session: MediaSession,
+    last_piece: Option<Piece>,
     /// Whether the page is hidden, or the game paused: the context is then suspended,
     /// so everything, the music included, stops and later continues where it was.
     hidden: bool,
@@ -71,6 +77,8 @@ impl Audio {
             music: None,
             effects: EffectsPlayer::default(),
             cue_tracker: CueTracker::default(),
+            media_session: MediaSession::new(window),
+            last_piece: None,
             hidden: false,
             paused: false,
             log: Vec::new(),
@@ -101,8 +109,15 @@ impl Audio {
     }
 
     pub fn toggle_music(&mut self) {
-        self.switches.music = !self.switches.music;
-        self.switches_changed();
+        self.set_music(!self.switches.music);
+    }
+
+    /// Switches the music on or off (e.g. from the media controls).
+    pub fn set_music(&mut self, on: bool) {
+        if self.switches.music != on {
+            self.switches.music = on;
+            self.switches_changed();
+        }
     }
 
     pub fn toggle_effects(&mut self) {
@@ -179,12 +194,25 @@ impl Audio {
         }
     }
 
-    /// Keeps the music and the purr going; once per animation frame.
+    /// Keeps the music and the purr going, and the media controls up to date; once per animation frame.
     pub fn update(&mut self, game: &Game) {
         if game.is_paused() != self.paused {
             self.paused = game.is_paused();
             self.apply_quiet();
         }
+        self.update_sounds(game);
+        self.update_media_controls();
+    }
+
+    /// Shows the melody playing (or the last one) in the media controls.
+    fn update_media_controls(&mut self) {
+        let piece = self.music.as_ref().and_then(MusicPlayer::piece);
+        self.last_piece = piece.or(self.last_piece);
+        let playing = piece.is_some() && self.switches.music && running(&self.output).is_some();
+        self.media_session.show(self.last_piece, playing);
+    }
+
+    fn update_sounds(&mut self, game: &Game) {
         let Some(output) = running(&self.output) else {
             return;
         };
@@ -207,11 +235,9 @@ impl Audio {
                     .library
                     .with_scores(|scores| music.update(output, scores, section));
                 if !started.is_empty() {
-                    entries.extend(
-                        started
-                            .iter()
-                            .map(|piece| format!("piece: {piece}, {}", music.section().name())),
-                    );
+                    entries.extend(started.iter().map(|piece| {
+                        format!("piece: {}, {}", piece.name(), music.section().name())
+                    }));
                 }
                 self.music = Some(music);
             }

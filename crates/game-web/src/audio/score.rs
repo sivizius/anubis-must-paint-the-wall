@@ -31,6 +31,25 @@ impl Piece {
         }
     }
 
+    /// The melody's title, for the media controls (as in CREDITS.md).
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::DoosYaLellee => "Doos yá lellee",
+            Self::YaBuLGelfee => "Ya-bu-l-gelfee",
+            Self::MaMarrWaSakanee => "Má marr wa-sakánee habeebee",
+            Self::AshikRaAMubtelee => "’A′shik ra-a mubtelee",
+            Self::AidaTriumphalMarch => "Triumphal March from Aida",
+        }
+    }
+
+    /// Who the melody is by, for the media controls.
+    pub fn composer(self) -> &'static str {
+        match self {
+            Self::AidaTriumphalMarch => "Giuseppe Verdi",
+            _ => "Egyptian song, after E. W. Lane",
+        }
+    }
+
     /// Where the site serves the file.
     pub fn url(self) -> String {
         format!("music/{}.json", self.name())

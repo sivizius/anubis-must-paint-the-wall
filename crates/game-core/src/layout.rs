@@ -64,6 +64,8 @@ pub const GROUND_Y: f64 = FLOOR_Y + 12.0;
 
 /// The "Try Again" / "Play Again" button on the end screen.
 pub const RETRY_BUTTON: Rect = Rect::new(310.0, 274.0, 180.0, 46.0);
+/// The "Share" button on the end screen, below the retry button.
+pub const SHARE_BUTTON: Rect = Rect::new(340.0, 332.0, 120.0, 36.0);
 
 /// The bar showing the paint left on the brush.
 pub const PAINT_BAR: Rect = Rect::new(418.0, 12.0, 140.0, 16.0);
@@ -158,6 +160,14 @@ mod tests {
         assert_eq!(paint_swatch_rect(2).x, 630.0);
         let hit = paint_swatch_hit_rect(0);
         assert!(hit.contains(582.0, 0.0) && hit.contains(593.0, 39.0));
+    }
+
+    #[test]
+    fn the_end_screen_buttons_do_not_overlap() {
+        assert!(SHARE_BUTTON.y > RETRY_BUTTON.bottom());
+        assert!(SHARE_BUTTON.bottom() < WALL.bottom(), "above the floor");
+        let centre = |rect: Rect| rect.x + rect.width / 2.0;
+        assert_eq!(centre(SHARE_BUTTON), centre(RETRY_BUTTON));
     }
 
     #[test]

@@ -1,13 +1,13 @@
 //! The browser events the game listens to: keyboard, pointer on the canvas,
-//! the colour picker, the on-screen touch controls, focus, and the gestures it
-//! keeps from the browser. Each handler hands over to the [`App`].
+//! the colour picker, the on-screen touch controls, focus, full screen, and the
+//! gestures it keeps from the browser. Each handler hands over to the [`App`].
 
 use game_core::PaintId;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use web_sys::{
-    AddEventListenerOptions, Document, Element, Event, EventTarget, KeyboardEvent, PointerEvent,
-    Window,
+    AddEventListenerOptions, Document, Element, Event, EventTarget, KeyboardEvent, MouseEvent,
+    PointerEvent, Window,
 };
 
 use crate::app::{App, with_app};
@@ -71,6 +71,10 @@ pub fn listen_to_everything(window: &Window, page: &Page) -> Result<(), JsValue>
     listen_to_custom_colour_input(page);
     listen_to_touch_button(page);
     listen_to_dpad(page);
+    listen_to_small_buttons(page);
+    listen_with_app(&document, "fullscreenchange", |app, _: Event| {
+        app.full_screen_changed();
+    });
     keep_gestures_from_the_browser(&document);
     release_input_when_leaving(window, &document);
     Ok(())
@@ -112,6 +116,11 @@ fn listen_to_canvas(page: &Page) {
             app.input.pointer.lift(event.pointer_id());
         });
     }
+    listen_with_app(canvas, "click", |app, event: MouseEvent| {
+        let (x, y) = (f64::from(event.client_x()), f64::from(event.client_y()));
+        let position = app.page.client_to_view(x, y);
+        app.click_canvas(position);
+    });
 }
 
 fn listen_to_custom_colour_input(page: &Page) {
@@ -173,6 +182,21 @@ fn listen_to_dpad(page: &Page) {
             if app.input.touch.is_dpad_pointer(event.pointer_id()) {
                 app.release_dpad();
             }
+        });
+    }
+}
+
+/// The pause and full-screen buttons of the touch controls. They react to clicks,
+/// as browsers only enter full screen on those (not when a finger touches down).
+fn listen_to_small_buttons(page: &Page) {
+    if let Some(button) = &page.pause_button {
+        listen_with_app(&button.element, "click", |app, _: Event| {
+            app.press_pause_button();
+        });
+    }
+    if let Some(button) = &page.full_screen_button {
+        listen_with_app(&button.element, "click", |app, _: Event| {
+            crate::full_screen::toggle(&app.window);
         });
     }
 }

@@ -1,12 +1,13 @@
 //! Tests of whole frames of the game, drawn on a recording canvas.
 
-use game_core::layout::{FLOOR_Y, PAINT_BAR, RETRY_BUTTON, WALL};
+use game_core::layout::{FLOOR_Y, PAINT_BAR, RETRY_BUTTON, SHARE_BUTTON, WALL};
 use game_core::paint::TRANS_FLAG_STRIPES;
 use game_core::world::{BUCKET_X, LADDER_FOOT_BELOW_WALL};
 use game_core::{CatState, Facing, Game, Input, PaintId, PlayerState, Rgb};
 
 use crate::canvas::{Paint, Rgba};
 use crate::cat::HEART_COLOUR;
+use crate::end_screen::{COPIED_LABEL, SHARE_LABEL, ShareButton};
 use crate::mock::{Draw, DrawKind, MockCanvas};
 use crate::palette::{BRIGHT_GOLD, DANGER, EMPTY_BRUSH, HIGHLIGHT};
 use crate::pause_screen::{HOW_TO_CONTINUE, PAUSED_TITLE};
@@ -337,6 +338,62 @@ fn the_end_screen_only_when_the_game_is_over() {
         .iter()
         .find(|draw| draw.kind == DrawKind::FillRect && draw.bounds == RETRY_BUTTON);
     assert!(button.is_some(), "the button");
+}
+
+#[test]
+fn the_share_button_where_the_platform_can_share() {
+    let game = game_over();
+    let with_share = |share: ShareButton| {
+        draw_frame(
+            &game,
+            &Overlay {
+                share,
+                ..Overlay::default()
+            },
+        )
+    };
+    let has_button = |canvas: &MockCanvas| {
+        canvas
+            .draws
+            .iter()
+            .any(|draw| draw.kind == DrawKind::FillRect && draw.bounds == SHARE_BUTTON)
+    };
+    let hidden = with_share(ShareButton::Hidden);
+    assert!(!has_button(&hidden) && !hidden.texts().contains(&SHARE_LABEL));
+    let share = with_share(ShareButton::Share);
+    assert!(has_button(&share));
+    assert_eq!(
+        share.texts().last(),
+        Some(&SHARE_LABEL),
+        "below the retry button"
+    );
+    let copied = with_share(ShareButton::Copied);
+    assert_eq!(copied.texts().last(), Some(&COPIED_LABEL));
+
+    let playing = draw_frame(
+        &Game::new(1),
+        &Overlay {
+            share: ShareButton::Share,
+            ..Overlay::default()
+        },
+    );
+    assert!(!has_button(&playing), "only on the end screen");
+}
+
+#[test]
+fn the_shared_picture_shows_the_room_without_the_end_screen() {
+    let game = game_over();
+    let mut canvas = MockCanvas::new();
+    GameRenderer::new().draw_picture(&mut canvas, &game);
+    assert_eq!(canvas.saved_states(), 0);
+    let end_screen = game.end_screen().unwrap();
+    let texts = canvas.texts();
+    assert!(!texts.contains(&end_screen.title) && !texts.contains(&"Try Again"));
+    let wall = canvas
+        .draws
+        .iter()
+        .any(|draw| draw.kind == DrawKind::FillRect && draw.bounds == WALL);
+    assert!(wall, "the wall");
 }
 
 #[test]

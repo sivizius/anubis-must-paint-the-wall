@@ -9,10 +9,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use js_sys::{Function, Promise, Reflect};
+use js_sys::{Promise, Reflect};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::Navigator;
+
+use crate::js::call_method;
 
 #[derive(Debug, Default)]
 struct LockState {
@@ -78,7 +80,7 @@ impl ScreenWakeLock {
         else {
             return false; // not supported
         };
-        let promise = call(&wake_lock, "request", &JsValue::from_str("screen"));
+        let promise = call_method(&wake_lock, "request", &[JsValue::from_str("screen")]);
         match promise.and_then(|promise| promise.dyn_into::<Promise>().ok()) {
             Some(promise) => {
                 let _ = promise.then2(&self.on_granted, &self.ignore);
@@ -91,20 +93,10 @@ impl ScreenWakeLock {
 
 /// Releases a `WakeLockSentinel`, ignoring failures if `ignore` is given.
 fn release(sentinel: &JsValue, ignore: Option<&Closure<dyn FnMut(JsValue)>>) {
-    let released = call(sentinel, "release", &JsValue::UNDEFINED);
+    let released = call_method(sentinel, "release", &[]);
     if let (Some(promise), Some(ignore)) = (released, ignore)
         && let Ok(promise) = promise.dyn_into::<Promise>()
     {
         let _ = promise.catch(ignore);
     }
-}
-
-/// Calls `method` of `target` with one argument, if it has such a method and it does not throw.
-fn call(target: &JsValue, method: &str, argument: &JsValue) -> Option<JsValue> {
-    Reflect::get(target, &JsValue::from_str(method))
-        .ok()?
-        .dyn_into::<Function>()
-        .ok()?
-        .call1(target, argument)
-        .ok()
 }

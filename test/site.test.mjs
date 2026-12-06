@@ -21,7 +21,7 @@ describe("index.html", () => {
   });
 
   it("contains the elements the game looks up", () => {
-    for (const id of ["game", "btn-paint", "dpad"]) assert.match(html, new RegExp(`id="${id}"`));
+    for (const id of ["game", "btn-paint", "dpad", "btn-pause", "btn-full-screen"]) assert.match(html, new RegExp(`id="${id}"`));
   });
 
   it("has a mobile viewport", () => {

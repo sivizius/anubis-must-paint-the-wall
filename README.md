@@ -38,22 +38,30 @@ behind the sphinx; when the moon is up and the night is complete, the day is ove
 
 ## Controls
 
-| Action                  | Keyboard          | Mouse                                  | Touch            | Gamepad             |
-| ----------------------- | ----------------- | -------------------------------------- | ---------------- | ------------------- |
-| Move / climb            | `WASD` or arrows  | Hold the button on the spot to walk to | D-pad            | Left stick or d-pad |
-| Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button | A or right trigger  |
-| Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     | Shoulder buttons    |
-| Restart after the end   | `Space`           | Click the button                       | **Paint** button | A or Start          |
-| Pause / continue        | `P` or `Esc`      | Click anywhere to continue             | Tap to continue  | Start               |
-| Music on / off          | `M`               | Click ♫ (left margin)                  | Tap ♫            | Back (Select, View) |
-| Sound effects on / off  | `N`               | Click the speaker (left margin)        | Tap the speaker  | Y                   |
-| Vibration on / off      | `V`               | Click the phone (left margin)          | Tap the phone    |                     |
-| Credits                 | `I`               | Click **i** (left margin)              | Tap **i**        |                     |
+| Action                  | Keyboard               | Mouse                                  | Touch                                   | Gamepad             |
+| ----------------------- | ---------------------- | -------------------------------------- | --------------------------------------- | ------------------- |
+| Move / climb            | `WASD` or arrows       | Hold the button on the spot to walk to | D-pad                                   | Left stick or d-pad |
+| Paint / grab the ladder | `Space`                | Holding the button also paints         | **Paint** button                        | A or right trigger  |
+| Choose the paint        | `C` / `Shift`+`C`      | Click a swatch (top right)             | Tap a swatch                            | Shoulder buttons    |
+| Restart after the end   | `Space`                | Click the button                       | **Paint** button                        | A or Start          |
+| Share the result        | `S` (after the end)    | Click **Share**                        | Tap **Share**                           |                     |
+| Pause / continue        | `P` or `Esc`           | Click anywhere to continue             | **Pause** button, or tap to continue    | Start               |
+| Full screen             | `F`                    |                                        | **Full screen** button                  |                     |
+| Music on / off          | `M`, or the media keys | Click ♫ (left margin)                  | Tap ♫                                   | Back (Select, View) |
+| Sound effects on / off  | `N`                    | Click the speaker (left margin)        | Tap the speaker                         | Y                   |
+| Vibration on / off      | `V`                    | Click the phone (left margin)          | Tap the phone                           |                     |
+| Credits                 | `I`                    | Click **i** (left margin)              | Tap **i**                               |                     |
 
-On phones, landscape gives the biggest view.
+On phones, landscape gives the biggest view: the **Full screen** button hides the browser's address bar and turns the
+game sideways where the browser allows it. iPhones only allow full screen for videos, so there the button is missing;
+[install the game](INSTALL.md#install-it-as-a-web-app) to play it in full screen.
+
+**Share** on the end screen opens your device's share sheet with a line about your day and a picture of the wall;
+where there is no share sheet, it copies the line and the link to the clipboard.
 
 The game has music and sound effects; browsers only allow them after your first key press, click or tap. The game
-remembers whether you switched them off.
+remembers whether you switched them off. Your system's media controls (media keys, the lock screen) show the melody
+playing, and play and pause switch the music on and off; the game goes on either way.
 
 ## Running it locally
 

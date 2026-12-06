@@ -8,7 +8,21 @@ plug-ins or accounts.
 ## How do I play on my phone?
 
 Open the game and turn the phone sideways: landscape gives the biggest view. Use the d-pad on the left and the
-**Paint** button on the right. You can also install it as an app (see below).
+**Paint** button on the right; the small buttons next to it pause the game and switch to full screen. You can also
+install it as an app (see below).
+
+## Why is there no full-screen button?
+
+The button only appears where the browser supports full screen for web pages. iPhones only allow it for videos;
+there, [install the game](https://github.com/sivizius/anubis-must-paint-the-wall/blob/main/INSTALL.md#install-it-as-a-web-app)
+to play it in full screen. An installed game already runs in full screen, so it doesn't need the button either. On
+a computer, press `F`. A gamepad can't switch to full screen: browsers only allow it after a key press, click or tap.
+
+## How do I share my result?
+
+Press **Share** on the end screen (or `S`). Phones and some computers open their share sheet, with a picture of the
+wall where the app you share with takes one. Elsewhere, the text and the link are copied to the clipboard, ready to
+paste.
 
 ## My gamepad does nothing
 

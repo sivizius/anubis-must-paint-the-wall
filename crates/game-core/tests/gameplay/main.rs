@@ -7,6 +7,7 @@ mod paint;
 mod pause;
 mod pet;
 mod secrets;
+mod share;
 
 use game_core::{Event, Game, Input};
 

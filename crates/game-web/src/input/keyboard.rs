@@ -1,7 +1,8 @@
 //! The keyboard: arrow keys or WASD move and climb, Space paints (and restarts
 //! after the end), C and Shift+C switch to the next or previous paint, M and N
-//! switch the music and the sound effects on or off, I shows the credits, and P or
-//! Esc pause and resume (Esc closes the credits first, if they are open).
+//! switch the music and the sound effects on or off, I shows the credits, P or
+//! Esc pause and resume (Esc closes the credits first, if they are open), F enters
+//! and leaves full screen, and S shares the result on the end screen.
 
 use super::Directions;
 
@@ -35,11 +36,14 @@ const SCROLL_KEYS: [&str; 5] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight
 const RESTART_KEY: &str = "Space";
 /// The key that switches paints (backwards with Shift).
 const CYCLE_PAINT_KEY: &str = "KeyC";
+/// The key that shares the result on the end screen (it moves down during a game).
+const SHARE_KEY: &str = "KeyS";
 /// Keys that do something once per press, whatever else is going on.
-const COMMAND_KEYS: [(&str, KeyCommand); 3] = [
+const COMMAND_KEYS: [(&str, KeyCommand); 4] = [
     ("KeyM", KeyCommand::ToggleMusic),
     ("KeyN", KeyCommand::ToggleEffects),
     ("KeyI", KeyCommand::ToggleCredits),
+    ("KeyF", KeyCommand::ToggleFullScreen),
 ];
 
 /// The keys that pause and resume the game (Esc also closes the credits).
@@ -62,6 +66,9 @@ pub enum KeyCommand {
     ToggleCredits,
     /// Close the credits if they are open, else pause or resume the game.
     TogglePause,
+    ToggleFullScreen,
+    /// Share the result of the game that ended.
+    Share,
 }
 
 /// What pressing the key `code` does once; `repeat` is set for presses repeated by holding the key.
@@ -70,6 +77,8 @@ pub fn key_command(code: &str, repeat: bool, shift: bool, game_over: bool) -> Op
         Some(KeyCommand::Restart)
     } else if repeat {
         None
+    } else if code == SHARE_KEY && game_over {
+        Some(KeyCommand::Share)
     } else if PAUSE_KEYS.contains(&code) {
         Some(KeyCommand::TogglePause)
     } else if code == CYCLE_PAINT_KEY {
@@ -218,6 +227,27 @@ mod tests {
             );
             assert_eq!(key_command(key, true, false, false), None, "held down");
         }
+    }
+
+    #[test]
+    fn f_toggles_full_screen() {
+        for game_over in [false, true] {
+            assert_eq!(
+                key_command("KeyF", false, false, game_over),
+                Some(KeyCommand::ToggleFullScreen)
+            );
+        }
+        assert_eq!(key_command("KeyF", true, false, false), None, "held down");
+    }
+
+    #[test]
+    fn s_shares_only_on_the_end_screen() {
+        assert_eq!(
+            key_command("KeyS", false, false, true),
+            Some(KeyCommand::Share)
+        );
+        assert_eq!(key_command("KeyS", true, false, true), None, "held down");
+        assert_eq!(key_command("KeyS", false, false, false), None, "moves down");
     }
 
     #[test]

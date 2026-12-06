@@ -8,7 +8,9 @@
 //! See `docs/adr/0001-rust-wasm.md`.
 //!
 //! Vibration, gamepad rumble and the screen wake lock are in `device`; deep
-//! presses for the game's secrets are detected in `force_touch`.
+//! presses for the game's secrets are detected in `force_touch`. Full screen
+//! is in `full_screen`, sharing the result in `share`, and the media controls
+//! for the music in `audio`.
 
 mod app;
 mod audio;
@@ -17,9 +19,12 @@ mod debug;
 mod device;
 mod events;
 mod force_touch;
+mod full_screen;
 mod input;
+mod js;
 mod main_loop;
 mod page;
+mod share;
 mod storage;
 
 use wasm_bindgen::JsCast;

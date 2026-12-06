@@ -13,11 +13,13 @@ use crate::audio::Audio;
 use crate::canvas::WebCanvas;
 use crate::debug::DebugState;
 use crate::device::Devices;
+use crate::full_screen;
 use crate::input::InputState;
 use crate::input::gamepad::{GamepadCommand, GamepadSnapshot};
 use crate::input::keyboard::KeyCommand;
 use crate::main_loop::{FixedTimeStep, TIME_STEP};
 use crate::page::Page;
+use crate::share::Sharing;
 use crate::storage::PaintStorage;
 
 pub struct App {
@@ -35,6 +37,8 @@ pub struct App {
     pub audio: Audio,
     /// Whether the credits are shown (the game waits meanwhile).
     credits_open: bool,
+    /// Sharing the result from the end screen.
+    pub sharing: Sharing,
 }
 
 thread_local! {
@@ -81,8 +85,10 @@ impl App {
             devices: Devices::new(window),
             audio: Audio::new(window),
             credits_open: false,
+            sharing: Sharing::new(window),
         };
         APP.with(|cell| *cell.borrow_mut() = Some(app));
+        with_app(App::full_screen_changed);
     }
 
     // ---- Frames -------------------------------------------------------------
@@ -94,6 +100,9 @@ impl App {
         self.step(if self.credits_open { 0 } else { steps });
         self.devices.frame(now, &self.game);
         self.audio.update(&self.game);
+        self.sharing.frame(now);
+        self.page
+            .show_paused(self.game.is_paused(), self.game.is_over());
         self.page.resize();
         self.draw();
     }
@@ -143,6 +152,7 @@ impl App {
                 ..self.audio.switches()
             },
             credits_open: self.credits_open,
+            share: self.sharing.button(),
         };
         self.renderer.draw(&mut self.canvas, &self.game, &overlay);
     }
@@ -229,6 +239,41 @@ impl App {
             KeyCommand::ToggleMusic => self.audio.toggle_music(),
             KeyCommand::ToggleEffects => self.audio.toggle_effects(),
             KeyCommand::ToggleCredits => self.credits_open = !self.credits_open,
+            KeyCommand::ToggleFullScreen => full_screen::toggle(&self.window),
+            KeyCommand::Share => self.share_result(),
+        }
+    }
+
+    /// The pause button of the touch controls: like the pause key.
+    pub fn press_pause_button(&mut self) {
+        self.close_credits_or_toggle_pause();
+    }
+
+    // ---- Full screen and sharing -----------------------------------------------------
+
+    /// The page entered or left full screen (or the game started): updates the
+    /// button, and turns a phone to landscape.
+    pub fn full_screen_changed(&mut self) {
+        let active = self
+            .window
+            .document()
+            .is_some_and(|document| full_screen::is_active(&document));
+        self.page
+            .show_full_screen(full_screen::is_offered(&self.window), active);
+        full_screen::full_screen_changed(&self.window);
+    }
+
+    /// Shares the result of the game that ended (a key press, click or tap).
+    pub fn share_result(&mut self) {
+        self.sharing.share(&self.window, &self.game, &self.renderer);
+    }
+
+    /// A click or tap on the canvas, at view position `position`: the end screen's share button
+    /// reacts to clicks rather than presses, as browsers only share on those.
+    pub fn click_canvas(&mut self, position: (f64, f64)) {
+        let (x, y) = position;
+        if self.game.is_share_button_at(x, y) {
+            self.share_result();
         }
     }
 
