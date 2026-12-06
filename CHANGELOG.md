@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- Faster builds: the Nix build caches the Rust dependencies as their own derivations (with crane), and formatting,
+  clippy and the tests are separate checks that run in parallel. After a change to the code, `nix flake check`
+  takes about 10 s instead of about 90 s.
+
 ### Added
 
 - Pause the game with `P` or `Esc`, or Start on a gamepad; the same keys, or a click or tap anywhere, continue

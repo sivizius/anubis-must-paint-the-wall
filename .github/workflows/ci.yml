@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
-      - name: Build the game (also runs fmt, clippy, tests and the size check)
+      - name: Build the game (with the size check; fmt, clippy and tests run in the flake check)
         run: nix build --print-build-logs
       - name: Check dependency licences, sources and advisories
         run: nix develop --command cargo deny check
