@@ -55,6 +55,7 @@ version = "1.0.0"
 dependencies = [
  "game-core",
  "game-render",
+ "js-sys",
  "wasm-bindgen",
  "web-sys",
 ]
