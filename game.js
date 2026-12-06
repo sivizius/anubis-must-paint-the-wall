@@ -1,7 +1,12 @@
+// ---------------------------------------------------------------------------
+// Configuration
+// ---------------------------------------------------------------------------
+
 const CFG = {
   paintColor: "#0284c7",
   playerSpeed: 220,
   climbSpeed: 170,
+  climbSideSpeed: 95,
   ladderMoveMult: 0.75,
   carrySpeedMult: 0.9,
   catSpeed: 80,
@@ -15,739 +20,1206 @@ const CFG = {
   coverageTolerance: 0.04
 };
 
-const c = document.getElementById("game"),
-  x = c.getContext("2d"),
-  W = { x: 60, y: 40, w: 680, h: 350 },
-  WIN = [
-    { x: 150, y: 78, w: 92, h: 92 },
-    { x: 438, y: 78, w: 92, h: 92 }
-  ],
-  pc = document.createElement("canvas");
-pc.width = W.w;
-pc.height = W.h;
-const px = pc.getContext("2d"),
-  inWin = (wx, wy) => WIN.some((wn) => wx >= wn.x && wx < wn.x + wn.w && wy >= wn.y && wy < wn.y + wn.h),
-  tot = (() => {
-    let t = 0;
-    for (let wy = 0; wy < W.h; wy += 4)
-      for (let wx = 0; wx < W.w; wx += 4)
-        if (!inWin(wx, wy)) t++;
-    return t;
-  })(),
-  btn = { x: 310, y: 274, w: 180, h: 46 },
-  bkt = { x: W.x + W.w * 0.25, sp: 0, ang: 0, p: 0 },
-  bed = { x: W.x + W.w * 0.75, w: 68 },
-  randSleep = () => CFG.catSleepMin + Math.random() * (CFG.catSleepMax - CFG.catSleepMin),
-  cat = { x: bed.x, f: -1, st: "s", t: randSleep(), wc: 0 },
-  lad = { x: 400, w: 36, h: 310 },
-  pl = { x: 150, cy: 0, f: 1, bk: 0, wc: 0, st: "f", pt: 100 },
-  k = {},
-  ptr = { on: 0, x: 0, y: 0 };
-let go = 0, ta = 0, pa = 0, pct = 0, tm = 0, lt = performance.now(),
-  vp = { s: 1, ox: 0, oy: 0 };
-
-const fmtTime = (s) => {
-  const m = Math.floor(s / 60),
-    rem = (s % 60).toFixed(1).padStart(4, "0");
-  return `${String(m).padStart(2, "0")}:${rem}`;
+const COLOR = {
+  background: "#09090b",
+  fur: "#18181b", // Anubis and the cat
+  gold: "#eab308",
+  brightGold: "#facc15",
+  darkGold: "#ca8a04",
+  linen: "#f4f4f5",
+  wall: "#e4e4e7",
+  emptyBrush: "#3f3f46",
+  shadow: "rgba(0,0,0,0.3)",
+  danger: "#ef4444",
+  highlight: "#38bdf8"
 };
 
-const fit = () => {
-  const dpr = window.devicePixelRatio || 1,
-    cw = window.innerWidth,
-    ch = window.innerHeight;
-  c.style.position = "fixed";
-  c.style.inset = "0";
-  c.style.width = `${cw}px`;
-  c.style.height = `${ch}px`;
-  c.style.display = "block";
-  document.documentElement.style.overflow = "hidden";
-  document.body.style.cssText = "margin:0;padding:0;overflow:hidden;background:#09090b;";
-  c.width = Math.round(cw * dpr);
-  c.height = Math.round(ch * dpr);
-  const s = Math.min(c.width / 800, c.height / 450);
-  vp = { s, ox: (c.width - 800 * s) * 0.5, oy: (c.height - 450 * s) * 0.5 };
-};
-fit();
-addEventListener("resize", fit);
+const FONT = "system-ui,sans-serif";
+const FULL_CIRCLE = Math.PI * 2;
 
-const calcPct = () => {
-  const d = px.getImageData(0, 0, W.w, W.h).data,
-    req = Math.max(0.01, 1 - CFG.coverageTolerance);
-  let cov = 0;
-  for (let wy = 0; wy < W.h; wy += 4) {
-    for (let wx = 0; wx < W.w; wx += 4) {
-      if (!inWin(wx, wy)) cov += d[(wy * W.w + wx) * 4 + 3] / 255;
+// The game is drawn in a fixed 800x450 coordinate space, scaled to fit the window.
+const VIEW_WIDTH = 800;
+const VIEW_HEIGHT = 450;
+
+// The wall that has to be painted, in view coordinates.
+const WALL = { x: 60, y: 40, width: 680, height: 350 };
+// Windows, in wall-local coordinates. They cannot be painted.
+const WINDOWS = [
+  { x: 150, y: 78, width: 92, height: 92 },
+  { x: 438, y: 78, width: 92, height: 92 }
+];
+// Top edge of the floor strip and the line that characters stand on.
+const FLOOR_Y = WALL.y + WALL.height;
+const GROUND_Y = FLOOR_Y + 12;
+
+// Coverage is estimated by sampling every n-th pixel in both directions.
+const COVERAGE_SAMPLE_STEP = 4;
+const MAX_PAINT = 100;
+
+const PlayerState = Object.freeze({
+  WALKING: "walking",
+  MOVING_LADDER: "moving-ladder",
+  CLIMBING: "climbing",
+  CARRYING_CAT: "carrying-cat"
+});
+
+const CatState = Object.freeze({
+  SLEEPING: "sleeping",
+  WALKING: "walking",
+  CARRIED: "carried"
+});
+
+// ---------------------------------------------------------------------------
+// Canvas setup
+// ---------------------------------------------------------------------------
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// Off-screen layer holding the paint applied to the wall (wall-local coordinates).
+const paintLayer = document.createElement("canvas");
+paintLayer.width = WALL.width;
+paintLayer.height = WALL.height;
+const paintCtx = paintLayer.getContext("2d");
+
+// Scale and offset mapping view coordinates to canvas pixels.
+let viewport = { scale: 1, offsetX: 0, offsetY: 0 };
+
+// The canvas' CSS size comes from the page layout (which leaves room for the
+// touch controls); its pixel size follows it at the device pixel ratio.
+const resizeCanvas = () => {
+  const dpr = window.devicePixelRatio || 1;
+  const cssWidth = canvas.clientWidth || window.innerWidth;
+  const cssHeight = canvas.clientHeight || window.innerHeight;
+  const width = Math.round(cssWidth * dpr);
+  const height = Math.round(cssHeight * dpr);
+  // Assigning the size clears the canvas, even to the same value.
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const scale = Math.min(canvas.width / VIEW_WIDTH, canvas.height / VIEW_HEIGHT);
+  viewport = {
+    scale,
+    offsetX: (canvas.width - VIEW_WIDTH * scale) * 0.5,
+    offsetY: (canvas.height - VIEW_HEIGHT * scale) * 0.5
+  };
+};
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", resizeCanvas);
+if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas);
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+const isInsideRect = (px, py, rect) =>
+  px >= rect.x && px <= rect.x + rect.width && py >= rect.y && py <= rect.y + rect.height;
+
+const randomSleepDuration = () => CFG.catSleepMin + Math.random() * (CFG.catSleepMax - CFG.catSleepMin);
+
+const formatTime = (seconds) => {
+  const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const rest = (seconds % 60).toFixed(1).padStart(4, "0");
+  return `${minutes}:${rest}`;
+};
+
+const isInWindow = (wx, wy) =>
+  WINDOWS.some((win) => wx >= win.x && wx < win.x + win.width && wy >= win.y && wy < win.y + win.height);
+
+// Calls fn(wx, wy) for every sampled wall pixel that is not part of a window.
+const forEachPaintableSample = (fn) => {
+  for (let wy = 0; wy < WALL.height; wy += COVERAGE_SAMPLE_STEP) {
+    for (let wx = 0; wx < WALL.width; wx += COVERAGE_SAMPLE_STEP) {
+      if (!isInWindow(wx, wy)) fn(wx, wy);
     }
   }
-  pct = Math.round((cov / (tot * req)) * 100);
 };
 
-const rst = () => {
-  go = ta = pa = bkt.sp = bkt.ang = bkt.p = cat.wc = pl.cy = pl.bk = pl.wc = ptr.on = pct = tm = 0;
-  px.clearRect(0, 0, W.w, W.h);
-  cat.x = bed.x;
-  cat.f = -1;
-  cat.st = "s";
-  cat.t = randSleep();
-  lad.x = 400;
-  pl.x = 150;
-  pl.f = 1;
-  pl.st = "f";
-  pl.pt = 100;
+const PAINTABLE_SAMPLE_COUNT = (() => {
+  let count = 0;
+  forEachPaintableSample(() => count++);
+  return count;
+})();
+
+// ---------------------------------------------------------------------------
+// Game state
+// ---------------------------------------------------------------------------
+
+const RETRY_BUTTON = { x: 310, y: 274, width: 180, height: 46 };
+
+const bed = { x: WALL.x + WALL.width * 0.75, width: 68 };
+
+const bucket = { x: WALL.x + WALL.width * 0.25 };
+const initialBucket = () => ({
+  knockedOver: false,
+  angle: 0, // tilt while falling over, in radians
+  spill: 0 // size of the paint puddle, 0..1
+});
+
+const ladder = { width: 36, height: 310 };
+const initialLadder = () => ({ x: 400 });
+
+const cat = {};
+const initialCat = () => ({
+  x: bed.x,
+  facing: -1,
+  state: CatState.SLEEPING,
+  sleepTimer: randomSleepDuration(),
+  walkCycle: 0
+});
+
+const player = {};
+const initialPlayer = () => ({
+  x: 150,
+  climbHeight: 0, // how far up the ladder Anubis is
+  facing: 1, // 1 = right, -1 = left
+  facingWall: false, // seen from behind while climbing
+  walkCycle: 0,
+  state: PlayerState.WALKING,
+  paint: MAX_PAINT // paint left on the brush
+});
+
+const game = {};
+const initialGame = () => ({
+  over: false,
+  elapsed: 0,
+  paintedPercent: 0
+});
+
+const keys = {};
+// Mouse or finger held on the canvas (only the most recent one is tracked).
+const pointer = { down: false, id: null, x: 0, y: 0 };
+// Directions held on the on-screen d-pad.
+const dpadDirections = { left: false, right: false, up: false, down: false };
+const input = {
+  touchButtonDown: false,
+  wasActing: false // action input state of the previous frame
 };
 
-onkeydown = (e) => {
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
-  k[e.code] = 1;
-  if (go && e.code === "Space") rst();
+const resetGame = () => {
+  Object.assign(game, initialGame());
+  Object.assign(bucket, initialBucket());
+  Object.assign(ladder, initialLadder());
+  Object.assign(cat, initialCat());
+  Object.assign(player, initialPlayer());
+  pointer.down = false;
+  input.touchButtonDown = false;
+  input.wasActing = false;
+  paintCtx.clearRect(0, 0, WALL.width, WALL.height);
 };
-onkeyup = (e) => (k[e.code] = 0);
+resetGame();
 
-const pt = (e) => {
-  const r = c.getBoundingClientRect(),
-    cx = ((e.clientX - r.left) * c.width) / r.width,
-    cy = ((e.clientY - r.top) * c.height) / r.height;
-  return { x: (cx - vp.ox) / vp.s, y: (cy - vp.oy) / vp.s };
+// ---------------------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------------------
+
+const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"];
+
+window.addEventListener("keydown", (e) => {
+  if (SCROLL_KEYS.includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (game.over && e.code === "Space") resetGame();
+});
+window.addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+});
+
+// Converts a pointer event position to view coordinates.
+const toViewCoords = (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const canvasX = ((e.clientX - rect.left) * canvas.width) / rect.width;
+  const canvasY = ((e.clientY - rect.top) * canvas.height) / rect.height;
+  return {
+    x: (canvasX - viewport.offsetX) / viewport.scale,
+    y: (canvasY - viewport.offsetY) / viewport.scale
+  };
 };
 
-c.onpointerdown = (e) => {
-  const p = pt(e);
-  if (go) {
-    if (p.x >= btn.x && p.x <= btn.x + btn.w && p.y >= btn.y && p.y <= btn.y + btn.h) rst();
+canvas.onpointerdown = (e) => {
+  const pos = toViewCoords(e);
+  if (game.over) {
+    if (isInsideRect(pos.x, pos.y, RETRY_BUTTON)) resetGame();
     return;
   }
-  c.setPointerCapture(e.pointerId);
-  ptr.on = 1;
-  ptr.x = p.x;
-  ptr.y = p.y;
+  canvas.setPointerCapture(e.pointerId);
+  pointer.down = true;
+  pointer.id = e.pointerId;
+  pointer.x = pos.x;
+  pointer.y = pos.y;
 };
-c.onpointermove = (e) => {
-  if (ptr.on && !go) Object.assign(ptr, pt(e));
+canvas.onpointermove = (e) => {
+  if (pointer.down && e.pointerId === pointer.id && !game.over) {
+    const pos = toViewCoords(e);
+    pointer.x = pos.x;
+    pointer.y = pos.y;
+  }
 };
-c.onpointerup = c.onpointercancel = () => (ptr.on = 0);
+canvas.onpointerup = canvas.onpointercancel = (e) => {
+  if (e.pointerId === pointer.id) pointer.down = false;
+};
 
-const bp = document.getElementById("btn-paint");
-if (bp) {
-  bp.onpointerdown = (e) => {
+// On-screen action button (touch devices).
+const touchButton = document.getElementById("btn-paint");
+const releaseTouchButton = () => {
+  input.touchButtonDown = false;
+  touchButton?.classList.remove("active");
+};
+if (touchButton) {
+  touchButton.onpointerdown = (e) => {
     e.preventDefault();
-    if (go) return rst();
-    ta = 1;
-    bp.classList.add("active");
+    if (game.over) {
+      resetGame();
+      return;
+    }
+    touchButton.setPointerCapture(e.pointerId);
+    input.touchButtonDown = true;
+    touchButton.classList.add("active");
   };
-  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
-    bp.addEventListener(ev, () => {
-      ta = 0;
-      bp.classList.remove("active");
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) =>
+    touchButton.addEventListener(type, releaseTouchButton)
+  );
+}
+
+// On-screen d-pad (touch devices). The direction follows the finger while it
+// slides around; holding it between two arrows gives a diagonal.
+const dpad = document.getElementById("dpad");
+let dpadPointerId = null;
+
+const setDpadDirections = (directions) => {
+  Object.assign(dpadDirections, directions);
+  dpad?.querySelectorAll(".dpad-arrow").forEach((arrow) => {
+    arrow.classList.toggle("active", Boolean(dpadDirections[arrow.dataset.dir]));
+  });
+};
+
+const releaseDpad = () => {
+  dpadPointerId = null;
+  setDpadDirections({ left: false, right: false, up: false, down: false });
+};
+
+const updateDpadFromPointer = (e) => {
+  const rect = dpad.getBoundingClientRect();
+  const dx = e.clientX - (rect.left + rect.width / 2);
+  const dy = e.clientY - (rect.top + rect.height / 2);
+  const deadZone = rect.width * 0.15;
+  // A direction counts if it dominates or roughly equals the other axis.
+  const horizontal = Math.abs(dx) > deadZone && Math.abs(dx) >= Math.abs(dy) * 0.5;
+  const vertical = Math.abs(dy) > deadZone && Math.abs(dy) >= Math.abs(dx) * 0.5;
+  setDpadDirections({
+    left: horizontal && dx < 0,
+    right: horizontal && dx > 0,
+    up: vertical && dy < 0,
+    down: vertical && dy > 0
+  });
+};
+
+if (dpad) {
+  dpad.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    dpad.setPointerCapture(e.pointerId);
+    dpadPointerId = e.pointerId;
+    updateDpadFromPointer(e);
+  });
+  dpad.addEventListener("pointermove", (e) => {
+    if (e.pointerId === dpadPointerId) updateDpadFromPointer(e);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) =>
+    dpad.addEventListener(type, (e) => {
+      if (e.pointerId === dpadPointerId) releaseDpad();
     })
   );
 }
 
-const upd = (dt) => {
-  if (bkt.sp) {
-    bkt.ang = Math.max(-Math.PI / 2, bkt.ang - 5.5 * dt);
-    if (bkt.ang <= -Math.PI * 0.35) bkt.p = Math.min(1, bkt.p + 1.4 * dt);
+// Keep the browser from zooming, scrolling or opening menus during play.
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+
+// Release all inputs when the page loses focus, so nothing stays "held".
+const releaseAllInputs = () => {
+  for (const code of Object.keys(keys)) keys[code] = false;
+  pointer.down = false;
+  releaseTouchButton();
+  releaseDpad();
+};
+window.addEventListener("blur", releaseAllInputs);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) releaseAllInputs();
+});
+
+// "Action" = paint, or grab the ladder when standing next to it.
+const isActionHeld = () => Boolean(keys.Space || input.touchButtonDown || pointer.down);
+
+// Combines keyboard and pointer into one set of controls for this frame.
+const readControls = () => {
+  const action = isActionHeld();
+  const actionPressed = action && !input.wasActing;
+  input.wasActing = action;
+
+  const controls = {
+    action,
+    actionPressed,
+    left: keys.KeyA || keys.ArrowLeft || dpadDirections.left,
+    right: keys.KeyD || keys.ArrowRight || dpadDirections.right,
+    up: keys.KeyW || keys.ArrowUp || dpadDirections.up,
+    down: keys.KeyS || keys.ArrowDown || dpadDirections.down
+  };
+
+  // While the pointer is held, Anubis moves towards it.
+  if (pointer.down) {
+    const dx = pointer.x - player.x;
+    const dy = pointer.y - (FLOOR_Y - player.climbHeight - 30);
+    if (dx < -14) controls.left = true;
+    if (dx > 14) controls.right = true;
+    if (dy < -30) controls.up = true;
+    if (dy > 30) controls.down = true;
   }
-  if (go) return;
-  tm += dt;
-  const fy = W.y + W.h,
-    act = Boolean(k.Space || ta || ptr.on),
-    jp = act && !pa;
-  pa = act;
-  let l = k.KeyA || k.ArrowLeft,
-    r = k.KeyD || k.ArrowRight,
-    u = k.KeyW || k.ArrowUp,
-    d = k.KeyS || k.ArrowDown;
-  if (ptr.on) {
-    const dx = ptr.x - pl.x,
-      dy = ptr.y - (fy - pl.cy - 30);
-    if (dx < -14) l = 1;
-    if (dx > 14) r = 1;
-    if (dy < -30) u = 1;
-    if (dy > 30) d = 1;
+  return controls;
+};
+
+// ---------------------------------------------------------------------------
+// Update
+// ---------------------------------------------------------------------------
+
+const updateBucket = (dt) => {
+  if (!bucket.knockedOver) return;
+  bucket.angle = Math.max(-Math.PI / 2, bucket.angle - 5.5 * dt);
+  if (bucket.angle <= -Math.PI * 0.35) bucket.spill = Math.min(1, bucket.spill + 1.4 * dt);
+};
+
+const updateGrabLadder = (controls) => {
+  const nearLadder = Math.abs(player.x - (ladder.x + ladder.width / 2)) < 24;
+  const pointerOnLadder =
+    pointer.down &&
+    pointer.x >= ladder.x - 10 &&
+    pointer.x <= ladder.x + ladder.width + 10 &&
+    Math.abs(pointer.x - player.x) <= 26;
+
+  if (
+    player.state === PlayerState.WALKING &&
+    controls.actionPressed &&
+    nearLadder &&
+    (!pointer.down || pointerOnLadder)
+  ) {
+    player.state = PlayerState.MOVING_LADDER;
+    player.facingWall = false;
+  } else if (player.state === PlayerState.MOVING_LADDER && !controls.action) {
+    player.state = PlayerState.WALKING;
   }
-  const atLad = Math.abs(pl.x - (lad.x + lad.w / 2)) < 24,
-    clkLad = ptr.on && ptr.x >= lad.x - 10 && ptr.x <= lad.x + lad.w + 10 && Math.abs(ptr.x - pl.x) <= 26;
-  if (pl.st === "f" && jp && atLad && (!ptr.on || clkLad)) {
-    pl.st = "g";
-    pl.bk = 0;
-  } else if (pl.st === "g" && !act) pl.st = "f";
-  if (pl.st === "f" || pl.st === "cc") {
-    pl.bk = 0;
-    const s = pl.st === "cc" ? CFG.playerSpeed * CFG.carrySpeedMult : CFG.playerSpeed,
-      ox = pl.x;
-    if (l) { pl.x -= s * dt; pl.f = -1; }
-    if (r) { pl.x += s * dt; pl.f = 1; }
-    pl.x = Math.max(W.x + 15, Math.min(W.x + W.w - 15, pl.x));
-    pl.wc = pl.x !== ox ? pl.wc + dt * 13 : 0;
-    if (pl.st === "f" && u && pl.x > lad.x && pl.x < lad.x + lad.w) {
-      pl.st = "c";
-      pl.bk = 1;
-      pl.wc = 0;
-      pl.x = lad.x + lad.w / 2;
-    }
-  } else if (pl.st === "g") {
-    let dx = 0;
-    if (l) { dx -= CFG.playerSpeed * CFG.ladderMoveMult * dt; pl.f = -1; }
-    if (r) { dx += CFG.playerSpeed * CFG.ladderMoveMult * dt; pl.f = 1; }
-    const nx = Math.max(W.x, Math.min(W.x + W.w - lad.w, lad.x + dx));
-    pl.wc = nx !== lad.x ? pl.wc + dt * 10 : 0;
-    pl.x += nx - lad.x;
-    lad.x = nx;
-  } else if (pl.st === "c") {
-    if (u) { pl.cy += CFG.climbSpeed * dt; pl.bk = 1; }
-    if (d) { pl.cy -= CFG.climbSpeed * dt; pl.bk = 1; }
-    if (l) { pl.x -= 95 * dt; pl.f = -1; pl.bk = 0; }
-    if (r) { pl.x += 95 * dt; pl.f = 1; pl.bk = 0; }
-    pl.x = Math.max(lad.x - 4, Math.min(lad.x + lad.w + 4, pl.x));
-    pl.cy = Math.max(0, Math.min(lad.h - 5, pl.cy));
-    if (!pl.cy && d) { pl.st = "f"; pl.bk = 0; }
+};
+
+const updateWalking = (dt, controls) => {
+  player.facingWall = false;
+  const speed =
+    player.state === PlayerState.CARRYING_CAT ? CFG.playerSpeed * CFG.carrySpeedMult : CFG.playerSpeed;
+  const oldX = player.x;
+  if (controls.left) {
+    player.x -= speed * dt;
+    player.facing = -1;
   }
-  if (cat.st === "s") {
-    cat.x = bed.x;
-    if ((cat.t -= dt) <= 0 && !bkt.sp) { cat.st = "w"; cat.f = -1; }
-  } else if (cat.st === "w") {
-    cat.x -= CFG.catSpeed * dt;
-    cat.wc += dt * 12;
-    if (pl.st === "f" && Math.abs(pl.x - cat.x) < 34) {
-      cat.st = "cd";
-      pl.st = "cc";
-    } else if (cat.x <= bkt.x + 20) {
-      cat.x = bkt.x + 20;
-      bkt.sp = go = 1;
-      ptr.on = ta = 0;
-    }
-  } else if (cat.st === "cd") {
-    cat.x = pl.x;
-    cat.f = pl.f;
-    if (pl.st === "cc" && Math.abs(pl.x - bed.x) < 38) {
+  if (controls.right) {
+    player.x += speed * dt;
+    player.facing = 1;
+  }
+  player.x = clamp(player.x, WALL.x + 15, WALL.x + WALL.width - 15);
+  player.walkCycle = player.x !== oldX ? player.walkCycle + dt * 13 : 0;
+
+  const onLadder = player.x > ladder.x && player.x < ladder.x + ladder.width;
+  if (player.state === PlayerState.WALKING && controls.up && onLadder) {
+    player.state = PlayerState.CLIMBING;
+    player.facingWall = true;
+    player.walkCycle = 0;
+    player.x = ladder.x + ladder.width / 2;
+  }
+};
+
+const updateMovingLadder = (dt, controls) => {
+  const step = CFG.playerSpeed * CFG.ladderMoveMult * dt;
+  let dx = 0;
+  if (controls.left) {
+    dx -= step;
+    player.facing = -1;
+  }
+  if (controls.right) {
+    dx += step;
+    player.facing = 1;
+  }
+  const newX = clamp(ladder.x + dx, WALL.x, WALL.x + WALL.width - ladder.width);
+  player.walkCycle = newX !== ladder.x ? player.walkCycle + dt * 10 : 0;
+  player.x += newX - ladder.x;
+  ladder.x = newX;
+};
+
+const updateClimbing = (dt, controls) => {
+  if (controls.up) {
+    player.climbHeight += CFG.climbSpeed * dt;
+    player.facingWall = true;
+  }
+  if (controls.down) {
+    player.climbHeight -= CFG.climbSpeed * dt;
+    player.facingWall = true;
+  }
+  if (controls.left) {
+    player.x -= CFG.climbSideSpeed * dt;
+    player.facing = -1;
+    player.facingWall = false;
+  }
+  if (controls.right) {
+    player.x += CFG.climbSideSpeed * dt;
+    player.facing = 1;
+    player.facingWall = false;
+  }
+  player.x = clamp(player.x, ladder.x - 4, ladder.x + ladder.width + 4);
+  player.climbHeight = clamp(player.climbHeight, 0, ladder.height - 5);
+
+  if (player.climbHeight === 0 && controls.down) {
+    player.state = PlayerState.WALKING;
+    player.facingWall = false;
+  }
+};
+
+const updatePlayer = (dt, controls) => {
+  updateGrabLadder(controls);
+  switch (player.state) {
+    case PlayerState.WALKING:
+    case PlayerState.CARRYING_CAT:
+      updateWalking(dt, controls);
+      break;
+    case PlayerState.MOVING_LADDER:
+      updateMovingLadder(dt, controls);
+      break;
+    case PlayerState.CLIMBING:
+      updateClimbing(dt, controls);
+      break;
+  }
+};
+
+const knockOverBucket = () => {
+  bucket.knockedOver = true;
+  game.over = true;
+  pointer.down = false;
+  input.touchButtonDown = false;
+};
+
+const putCatToBed = () => {
+  cat.x = bed.x;
+  cat.state = CatState.SLEEPING;
+  cat.facing = -1;
+  cat.sleepTimer = randomSleepDuration();
+};
+
+const updateCat = (dt) => {
+  switch (cat.state) {
+    case CatState.SLEEPING:
       cat.x = bed.x;
-      cat.st = "s";
-      cat.f = -1;
-      cat.t = randSleep();
-      pl.st = "f";
-    }
-  }
-  if (!bkt.sp && pl.st === "f" && Math.abs(pl.x - bkt.x) < 38 && pl.pt < 100) {
-    pl.pt = Math.min(100, pl.pt + CFG.refillRate * dt);
-  }
-  if (act && (pl.st === "f" || pl.st === "c") && pl.pt > 0) {
-    const r = CFG.brushRadius,
-      og = pl.st === "f",
-      bx = Math.max(0, Math.min(W.w, pl.x + pl.f * 20 - W.x)),
-      by = Math.max(0, Math.min(W.h, W.h - (og ? 56 : 48) - pl.cy)),
-      bl = lad.x - W.x + CFG.ladderGap,
-      br = lad.x + lad.w - W.x - CFG.ladderGap,
-      ltp = Math.max(0, W.h + 6 - lad.h),
-      x0 = Math.max(0, Math.floor(bx - r)),
-      x1 = Math.min(W.w - 1, Math.ceil(bx + r)),
-      y0 = Math.max(0, Math.floor(by - r)),
-      y1 = Math.min(W.h - 1, og ? W.h - 1 : Math.ceil(by + r)),
-      w = x1 - x0 + 1,
-      h = y1 - y0 + 1;
-    if (w > 0 && h > 0) {
-      const a = Math.min(0.6, dt * CFG.paintCoatRate),
-        before = px.getImageData(x0, y0, w, h).data;
-      px.save();
-      px.beginPath();
-      px.rect(0, 0, Math.max(0, bl), W.h);
-      px.rect(Math.min(W.w, br), 0, Math.max(0, W.w - br), W.h);
-      if (ltp > 0) px.rect(bl, 0, br - bl, ltp);
-      px.clip();
-      px.globalAlpha = a;
-      px.fillStyle = CFG.paintColor;
-      px.fillRect(bx - r, by - r, r * 2, og ? W.h - (by - r) : r * 2);
-      px.globalCompositeOperation = "destination-out";
-      px.globalAlpha = 1;
-      WIN.forEach((wn) => px.fillRect(wn.x, wn.y, wn.w, wn.h));
-      px.restore();
-      const after = px.getImageData(x0, y0, w, h).data;
-      let changed = 0;
-      for (let i = 3; i < after.length; i += 4) {
-        if (after[i] > before[i]) { changed = 1; break; }
+      cat.sleepTimer -= dt;
+      if (cat.sleepTimer <= 0 && !bucket.knockedOver) {
+        cat.state = CatState.WALKING;
+        cat.facing = -1;
       }
-      if (changed) {
-        pl.pt = Math.max(0, pl.pt - CFG.paintDrainRate * dt);
-        calcPct();
+      break;
+
+    case CatState.WALKING:
+      // The cat walks towards the bucket. Anubis can pick it up on the way.
+      cat.x -= CFG.catSpeed * dt;
+      cat.walkCycle += dt * 12;
+      if (player.state === PlayerState.WALKING && Math.abs(player.x - cat.x) < 34) {
+        cat.state = CatState.CARRIED;
+        player.state = PlayerState.CARRYING_CAT;
+      } else if (cat.x <= bucket.x + 20) {
+        cat.x = bucket.x + 20;
+        knockOverBucket();
       }
-    }
+      break;
+
+    case CatState.CARRIED:
+      cat.x = player.x;
+      cat.facing = player.facing;
+      if (player.state === PlayerState.CARRYING_CAT && Math.abs(player.x - bed.x) < 38) {
+        putCatToBed();
+        player.state = PlayerState.WALKING;
+      }
+      break;
   }
 };
 
-const drwEnv = (fy, by) => {
-  x.fillStyle = "#e4e4e7";
-  x.fillRect(W.x, W.y, W.w, W.h);
-  x.drawImage(pc, W.x, W.y);
-  WIN.forEach((wn, idx) => {
-    const wx = W.x + wn.x, wy = W.y + wn.y, hz = wy + wn.h * 0.72;
-    x.save();
-    x.beginPath();
-    x.rect(wx, wy, wn.w, wn.h);
-    x.clip();
-    const sky = x.createLinearGradient(0, wy, 0, hz);
-    sky.addColorStop(0, "#38bdf8");
-    sky.addColorStop(1, "#bae6fd");
-    x.fillStyle = sky;
-    x.fillRect(wx, wy, wn.w, wn.h);
-    x.fillStyle = "#fef08a";
-    x.beginPath();
-    x.arc(wx + (idx ? 18 : 74), wy + 18, 6.5, 0, Math.PI * 2);
-    x.fill();
-    x.fillStyle = "#eab308";
-    x.fillRect(wx, hz, wn.w, wn.h - (hz - wy));
-    const pyr = (cx, baseY, halfW, h, cap) => {
-      x.fillStyle = "#d97706";
-      x.beginPath();
-      x.moveTo(cx, baseY - h);
-      x.lineTo(cx - halfW, baseY);
-      x.lineTo(cx + 2, baseY);
-      x.closePath();
-      x.fill();
-      x.fillStyle = "#f59e0b";
-      x.beginPath();
-      x.moveTo(cx, baseY - h);
-      x.lineTo(cx + 2, baseY);
-      x.lineTo(cx + halfW, baseY);
-      x.closePath();
-      x.fill();
-      if (cap) {
-        x.fillStyle = "#fef3c7";
-        x.beginPath();
-        x.moveTo(cx, baseY - h);
-        x.lineTo(cx - halfW * 0.28, baseY - h * 0.72);
-        x.lineTo(cx + halfW * 0.28, baseY - h * 0.72);
-        x.closePath();
-        x.fill();
-      }
-    };
-    if (idx === 0) {
-      pyr(wx + 28, hz + 1, 25, 36, 1);
-      pyr(wx + 66, hz + 2, 29, 44, 0);
-    } else {
-      pyr(wx + 25, hz + 1, 19, 25, 0);
-      pyr(wx + 9, hz + 2, 6, 7, 0);
-      pyr(wx + 18, hz + 2, 6, 7, 0);
-      const sx = wx + 62, sy = hz + 13;
-      x.fillStyle = "#b45309";
-      x.fillRect(sx - 16, sy - 8, 22, 8);
-      x.fillRect(sx + 4, sy - 3, 12, 3);
-      x.beginPath();
-      x.arc(sx - 15, sy - 4, 4, 0, Math.PI * 2);
-      x.fill();
-      x.fillStyle = "#92400e";
-      x.beginPath();
-      x.moveTo(sx + 3, sy - 16);
-      x.lineTo(sx - 1, sy - 7);
-      x.lineTo(sx + 9, sy - 7);
-      x.closePath();
-      x.fill();
-      x.fillStyle = "#d97706";
-      x.beginPath();
-      x.arc(sx + 6, sy - 12, 3.5, 0, Math.PI * 2);
-      x.fill();
-    }
-    x.restore();
-    x.strokeStyle = "#78350f";
-    x.lineWidth = 3.5;
-    x.strokeRect(wx, wy, wn.w, wn.h);
-    x.lineWidth = 1.5;
-    x.beginPath();
-    x.moveTo(wx + wn.w / 2, wy);
-    x.lineTo(wx + wn.w / 2, wy + wn.h);
-    x.moveTo(wx, wy + wn.h / 2);
-    x.lineTo(wx + wn.w, wy + wn.h / 2);
-    x.stroke();
-    x.fillStyle = "#92400e";
-    x.fillRect(wx - 4, wy + wn.h, wn.w + 8, 5);
+const refillBrush = (dt) => {
+  const atBucket = Math.abs(player.x - bucket.x) < 38;
+  if (!bucket.knockedOver && player.state === PlayerState.WALKING && atBucket && player.paint < MAX_PAINT) {
+    player.paint = Math.min(MAX_PAINT, player.paint + CFG.refillRate * dt);
+  }
+};
+
+const updateCoverage = () => {
+  const pixels = paintCtx.getImageData(0, 0, WALL.width, WALL.height).data;
+  const required = Math.max(0.01, 1 - CFG.coverageTolerance);
+  let coverage = 0;
+  forEachPaintableSample((wx, wy) => {
+    const alpha = pixels[(wy * WALL.width + wx) * 4 + 3];
+    coverage += alpha / 255;
   });
-  const hw = bed.w / 2;
-  x.fillStyle = "#52525b";
-  x.fillRect(W.x, fy, W.w, 45);
-  x.strokeStyle = "#3f3f46";
-  x.beginPath();
-  x.moveTo(W.x, fy);
-  x.lineTo(W.x + W.w, fy);
-  x.stroke();
-  x.fillStyle = "rgba(0,0,0,0.3)";
-  x.beginPath();
-  x.ellipse(bed.x, by, hw + 2, 5, 0, 0, Math.PI * 2);
-  x.fill();
-  x.fillStyle = "#b91c1c";
-  x.beginPath();
-  x.ellipse(bed.x, by - 7, hw, 10, 0, 0, Math.PI * 2);
-  x.fill();
-  x.strokeStyle = "#eab308";
-  x.lineWidth = 1.5;
-  x.beginPath();
-  x.ellipse(bed.x, by - 7, hw, 10, 0, 0, Math.PI * 2);
-  x.stroke();
-  x.fillStyle = "#7f1d1d";
-  x.beginPath();
-  x.ellipse(bed.x, by - 8, hw - 8, 6, 0, 0, Math.PI * 2);
-  x.fill();
-  x.fillStyle = "#eab308";
-  x.beginPath();
-  x.arc(bed.x - hw - 2, by - 4, 2.5, 0, Math.PI * 2);
-  x.arc(bed.x + hw + 2, by - 4, 2.5, 0, Math.PI * 2);
-  x.fill();
-  if (cat.st === "s") {
-    const cx = bed.x - 3, cy = by - 10, t = performance.now() / 700,
-      z1 = cy - 11 - (t % 1) * 8, z2 = cy - 18 - ((t + 0.5) % 1) * 8;
-    x.strokeStyle = "#18181b";
-    x.lineWidth = 3.5;
-    x.beginPath();
-    x.arc(cx - 4, cy, 8, Math.PI * 0.2, Math.PI * 1.15);
-    x.stroke();
-    x.fillStyle = "#18181b";
-    x.beginPath();
-    x.ellipse(cx, cy, 11, 6.5, 0, 0, Math.PI * 2);
-    x.arc(cx + 9, cy - 2, 5.5, 0, Math.PI * 2);
-    x.fill();
-    x.beginPath();
-    x.moveTo(cx + 5, cy - 6); x.lineTo(cx + 6, cy - 12); x.lineTo(cx + 10, cy - 7);
-    x.moveTo(cx + 10, cy - 7); x.lineTo(cx + 13, cy - 12); x.lineTo(cx + 14, cy - 6);
-    x.fill();
-    x.fillStyle = "#eab308";
-    x.fillRect(cx + 4, cy - 1, 3, 4.5);
-    x.strokeStyle = "#facc15";
-    x.lineWidth = 1.2;
-    x.beginPath();
-    x.arc(cx + 10, cy - 2, 2, 0.1 * Math.PI, 0.9 * Math.PI);
-    x.stroke();
-    x.font = "bold 12px system-ui,sans-serif";
-    x.lineJoin = "round";
-    x.strokeStyle = "#000";
-    x.lineWidth = 2.5;
-    x.strokeText("z", cx + 15, z1);
-    x.strokeText("Z", cx + 22, z2);
-    x.fillStyle = "#fff";
-    x.fillText("z", cx + 15, z1);
-    x.fillText("Z", cx + 22, z2);
+  game.paintedPercent = Math.round((coverage / (PAINTABLE_SAMPLE_COUNT * required)) * 100);
+};
+
+// Applies one coat of paint to the given wall-local rectangle, except behind
+// the ladder and on the windows.
+const applyPaint = (dt, x, y, width, height) => {
+  const ladderLeft = ladder.x - WALL.x + CFG.ladderGap;
+  const ladderRight = ladder.x + ladder.width - WALL.x - CFG.ladderGap;
+  const ladderTop = Math.max(0, WALL.height + 6 - ladder.height);
+
+  paintCtx.save();
+
+  // Clip to everything left of, right of and above the ladder.
+  paintCtx.beginPath();
+  paintCtx.rect(0, 0, Math.max(0, ladderLeft), WALL.height);
+  paintCtx.rect(Math.min(WALL.width, ladderRight), 0, Math.max(0, WALL.width - ladderRight), WALL.height);
+  if (ladderTop > 0) paintCtx.rect(ladderLeft, 0, ladderRight - ladderLeft, ladderTop);
+  paintCtx.clip();
+
+  paintCtx.globalAlpha = Math.min(0.6, dt * CFG.paintCoatRate);
+  paintCtx.fillStyle = CFG.paintColor;
+  paintCtx.fillRect(x, y, width, height);
+
+  // Erase anything that landed on a window.
+  paintCtx.globalCompositeOperation = "destination-out";
+  paintCtx.globalAlpha = 1;
+  WINDOWS.forEach((win) => paintCtx.fillRect(win.x, win.y, win.width, win.height));
+
+  paintCtx.restore();
+};
+
+const alphaIncreased = (before, after) => {
+  for (let i = 3; i < after.length; i += 4) {
+    if (after[i] > before[i]) return true;
   }
-  const lift = pl.st === "g" ? 10 : 0,
-    lb = fy + 6 - lift,
-    ltp = lb - lad.h;
-  x.strokeStyle = "#d97706";
-  x.lineWidth = 3.5;
-  x.beginPath();
-  x.moveTo(lad.x, lb); x.lineTo(lad.x, ltp);
-  x.moveTo(lad.x + lad.w, lb); x.lineTo(lad.x + lad.w, ltp);
-  x.stroke();
-  x.lineWidth = 2;
-  for (let y = lb - 22; y > ltp; y -= 24) {
-    x.beginPath();
-    x.moveTo(lad.x, y); x.lineTo(lad.x + lad.w, y);
-    x.stroke();
-  }
-  if (bkt.p > 0) {
-    const pw = 68 * bkt.p;
-    x.fillStyle = CFG.paintColor;
-    x.beginPath();
-    x.ellipse(bkt.x - 24 - pw * 0.5, by + 1, pw * 0.55, 5.5 * bkt.p, 0, 0, Math.PI * 2);
-    x.fill();
-  }
-  x.save();
-  x.translate(bkt.x - 14, by);
-  x.rotate(bkt.ang);
-  const bg = x.createLinearGradient(0, 0, 28, 0);
-  bg.addColorStop(0, "#52525b");
-  bg.addColorStop(0.45, "#a1a1aa");
-  bg.addColorStop(1, "#52525b");
-  x.fillStyle = bg;
-  x.beginPath();
-  x.moveTo(0, -22);
-  x.lineTo(2, -2);
-  x.ellipse(14, -2, 12, 4, 0, Math.PI, 0, true);
-  x.lineTo(28, -22);
-  x.closePath();
-  x.fill();
-  x.strokeStyle = "#3f3f46";
-  x.lineWidth = 1.4;
-  x.stroke();
-  x.fillStyle = "#3f3f46";
-  x.beginPath();
-  x.ellipse(14, -22, 14, 4.5, 0, 0, Math.PI * 2);
-  x.fill();
-  if (!bkt.sp || bkt.p < 0.6) {
-    x.fillStyle = CFG.paintColor;
-    x.beginPath();
-    x.ellipse(14, -21.5, 11.5, 3.3, 0, 0, Math.PI * 2);
-    x.fill();
-  }
-  x.strokeStyle = "#d4d4d8";
-  x.lineWidth = 1.5;
-  x.beginPath();
-  x.ellipse(14, -22, 14, 4.5, 0, 0, Math.PI * 2);
-  x.stroke();
-  x.strokeStyle = "#a1a1aa";
-  x.beginPath();
-  x.arc(14, -20, 14, Math.PI * 0.08, Math.PI * 0.92);
-  x.stroke();
-  x.restore();
-  if (cat.st === "w") {
-    const s = Math.sin(cat.wc) * 3;
-    x.save();
-    x.translate(cat.x, by);
-    x.scale(cat.f, 1);
-    x.fillStyle = "rgba(0,0,0,0.3)";
-    x.beginPath();
-    x.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2);
-    x.fill();
-    x.fillStyle = "#18181b";
-    x.fillRect(-9 + s, -8, 3, 8); x.fillRect(-4 - s, -8, 3, 8);
-    x.fillRect(4 + s, -8, 3, 8); x.fillRect(8 - s, -8, 3, 8);
-    x.strokeStyle = "#18181b";
-    x.lineWidth = 3;
-    x.beginPath();
-    x.moveTo(-10, -12); x.quadraticCurveTo(-17, -22, -13, -27);
-    x.stroke();
-    x.beginPath();
-    x.ellipse(0, -11, 11, 5.5, 0, 0, Math.PI * 2);
-    x.arc(11, -15, 5.5, 0, Math.PI * 2);
-    x.fill();
-    x.beginPath();
-    x.moveTo(8, -19); x.lineTo(9, -25); x.lineTo(12, -20);
-    x.moveTo(12, -20); x.lineTo(14, -25); x.lineTo(16, -19);
-    x.fill();
-    x.fillStyle = "#eab308";
-    x.fillRect(6, -15, 3, 7);
-    x.fillStyle = "#facc15";
-    x.beginPath();
-    x.arc(13, -16, 1.5, 0, Math.PI * 2);
-    x.fill();
-    x.restore();
+  return false;
+};
+
+const paintWall = (dt) => {
+  const canPaint = player.state === PlayerState.WALKING || player.state === PlayerState.CLIMBING;
+  if (!canPaint || player.paint <= 0) return;
+
+  const radius = CFG.brushRadius;
+  const onGround = player.state === PlayerState.WALKING;
+  // Brush position in wall-local coordinates.
+  const brushX = clamp(player.x + player.facing * 20 - WALL.x, 0, WALL.width);
+  const brushY = clamp(WALL.height - (onGround ? 56 : 48) - player.climbHeight, 0, WALL.height);
+
+  // Affected pixel area. On the ground, the brush reaches down to the floor.
+  const x0 = Math.max(0, Math.floor(brushX - radius));
+  const x1 = Math.min(WALL.width - 1, Math.ceil(brushX + radius));
+  const y0 = Math.max(0, Math.floor(brushY - radius));
+  const y1 = Math.min(WALL.height - 1, onGround ? WALL.height - 1 : Math.ceil(brushY + radius));
+  const width = x1 - x0 + 1;
+  const height = y1 - y0 + 1;
+  if (width <= 0 || height <= 0) return;
+
+  const before = paintCtx.getImageData(x0, y0, width, height).data;
+  const strokeHeight = onGround ? WALL.height - (brushY - radius) : radius * 2;
+  applyPaint(dt, brushX - radius, brushY - radius, radius * 2, strokeHeight);
+  const after = paintCtx.getImageData(x0, y0, width, height).data;
+
+  // Only use up paint if the stroke actually changed something.
+  if (alphaIncreased(before, after)) {
+    player.paint = Math.max(0, player.paint - CFG.paintDrainRate * dt);
+    updateCoverage();
   }
 };
 
-const drwPl = (py) => {
-  if (!pl.cy) {
-    x.fillStyle = "rgba(0,0,0,0.35)";
-    x.beginPath();
-    x.ellipse(pl.x, py, 16, 6, 0, 0, Math.PI * 2);
-    x.fill();
+const update = (dt) => {
+  updateBucket(dt);
+  if (game.over) return;
+
+  game.elapsed += dt;
+  const controls = readControls();
+  updatePlayer(dt, controls);
+  updateCat(dt);
+  refillBrush(dt);
+  if (controls.action) paintWall(dt);
+};
+
+// ---------------------------------------------------------------------------
+// Drawing primitives
+// ---------------------------------------------------------------------------
+
+const fillCircle = (cx, cy, radius) => {
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, FULL_CIRCLE);
+  ctx.fill();
+};
+
+const ellipsePath = (cx, cy, rx, ry) => {
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, FULL_CIRCLE);
+};
+
+const fillEllipse = (cx, cy, rx, ry) => {
+  ellipsePath(cx, cy, rx, ry);
+  ctx.fill();
+};
+
+const strokeEllipse = (cx, cy, rx, ry) => {
+  ellipsePath(cx, cy, rx, ry);
+  ctx.stroke();
+};
+
+// Fills all given triangles ([[x, y], [x, y], [x, y]]) as one path.
+const fillTriangles = (...triangles) => {
+  ctx.beginPath();
+  for (const [a, b, c] of triangles) {
+    ctx.moveTo(...a);
+    ctx.lineTo(...b);
+    ctx.lineTo(...c);
   }
-  if (pl.st === "c" && pl.bk) {
-    const cs = Math.sin(pl.cy * 0.14) * 3,
-      lx = lad.x - pl.x,
-      rx = lad.x + lad.w - pl.x,
-      ptg = Boolean(k.Space || ta || ptr.on) && pl.pt > 0;
-    x.save();
-    x.translate(pl.x, py);
-    x.fillStyle = "#18181b";
-    x.fillRect(-9, -22 - cs, 6, 20);
-    x.fillRect(3, -22 + cs, 6, 20);
-    x.fillStyle = "#f4f4f5";
-    x.fillRect(-12, -34, 24, 15);
-    x.fillStyle = "#eab308";
-    x.fillRect(-12, -35, 24, 4);
-    x.fillStyle = "#18181b";
-    x.fillRect(-12, -56, 24, 21);
-    x.fillStyle = "#eab308";
-    x.beginPath();
-    x.arc(0, -56, 12, 0, Math.PI);
-    x.fill();
-    x.strokeStyle = "#18181b";
-    x.lineWidth = 4.5;
-    x.beginPath();
-    x.moveTo(-11, -52);
-    x.lineTo(lx, -56 + cs);
-    x.moveTo(11, -52);
-    x.lineTo(ptg ? pl.f * 18 : rx, ptg ? -49 : -56 - cs);
-    x.stroke();
-    x.fillStyle = "#18181b";
-    x.beginPath();
-    x.arc(lx, -56 + cs, 3.2, 0, Math.PI * 2);
-    if (!ptg) x.arc(rx, -56 - cs, 3.2, 0, Math.PI * 2);
-    x.fill();
-    const hx = ptg ? pl.f * 18 : rx,
-      hy = ptg ? -49 : -56 - cs;
-    x.save();
-    x.translate(hx, hy);
-    if (ptg && pl.f < 0) x.scale(-1, 1);
-    x.strokeStyle = "#09090b";
-    x.lineWidth = 1.5;
-    x.fillStyle = "#451a03";
-    x.fillRect(-2, -3, 11, 5);
-    x.strokeRect(-2, -3, 11, 5);
-    x.fillStyle = "#71717a";
-    x.fillRect(9, -3.5, 4, 6);
-    x.fillStyle = pl.pt > 0 ? CFG.paintColor : "#3f3f46";
-    x.fillRect(13, -5, 8, 9);
-    x.strokeRect(13, -5, 8, 9);
-    x.restore();
-    x.fillStyle = "#18181b";
-    x.beginPath();
-    x.moveTo(-8, -68); x.lineTo(-10, -92); x.lineTo(-2, -70);
-    x.moveTo(8, -68); x.lineTo(10, -92); x.lineTo(2, -70);
-    x.fill();
-    x.fillStyle = "#ca8a04";
-    x.beginPath();
-    x.moveTo(-6, -70); x.lineTo(-8, -86); x.lineTo(-4, -71);
-    x.moveTo(6, -70); x.lineTo(8, -86); x.lineTo(4, -71);
-    x.fill();
-    x.fillStyle = "#18181b";
-    x.beginPath();
-    x.arc(0, -64, 9.5, 0, Math.PI * 2);
-    x.fill();
-    x.fillStyle = "#eab308";
-    x.fillRect(-9, -63, 4, 13);
-    x.fillRect(5, -63, 4, 13);
-    x.restore();
-    return;
+  ctx.fill();
+};
+
+const strokeLine = (x0, y0, x1, y1) => {
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+};
+
+const brushColor = () => (player.paint > 0 ? CFG.paintColor : COLOR.emptyBrush);
+
+// ---------------------------------------------------------------------------
+// Drawing: environment
+// ---------------------------------------------------------------------------
+
+const drawPyramid = (cx, baseY, halfWidth, height, withCapstone) => {
+  const apex = [cx, baseY - height];
+  ctx.fillStyle = "#d97706"; // shaded side
+  fillTriangles([apex, [cx - halfWidth, baseY], [cx + 2, baseY]]);
+  ctx.fillStyle = "#f59e0b"; // lit side
+  fillTriangles([apex, [cx + 2, baseY], [cx + halfWidth, baseY]]);
+  if (withCapstone) {
+    ctx.fillStyle = "#fef3c7";
+    const capY = baseY - height * 0.72;
+    fillTriangles([apex, [cx - halfWidth * 0.28, capY], [cx + halfWidth * 0.28, capY]]);
   }
-  const wlk = pl.st !== "c" && pl.wc > 0,
-    sw = wlk ? Math.sin(pl.wc) * 0.45 : 0,
-    bob = wlk ? Math.abs(Math.sin(pl.wc)) * -2.2 : 0;
-  x.save();
-  x.translate(pl.x, py);
-  x.scale(pl.f, 1);
-  x.fillStyle = "#18181b";
-  if (pl.st === "c") {
-    const anch = Math.max(-14, Math.min(2, ((pl.f > 0 ? lad.x + 8 : lad.x + lad.w - 8) - pl.x) * pl.f));
-    x.strokeStyle = "#18181b";
-    x.lineWidth = 6;
-    x.beginPath();
-    x.moveTo(-4, -22);
-    x.lineTo(anch, 0);
-    x.stroke();
-    x.fillRect(2, -22, 6, 22);
+};
+
+const drawSphinx = (sx, sy) => {
+  ctx.fillStyle = "#b45309";
+  ctx.fillRect(sx - 16, sy - 8, 22, 8); // body
+  ctx.fillRect(sx + 4, sy - 3, 12, 3); // front paws
+  fillCircle(sx - 15, sy - 4, 4); // haunch
+  ctx.fillStyle = "#92400e";
+  fillTriangles([[sx + 3, sy - 16], [sx - 1, sy - 7], [sx + 9, sy - 7]]); // headdress
+  ctx.fillStyle = "#d97706";
+  fillCircle(sx + 6, sy - 12, 3.5); // face
+};
+
+// A window with a view of the desert.
+const drawWindow = (win, index) => {
+  const left = WALL.x + win.x;
+  const top = WALL.y + win.y;
+  const horizon = top + win.height * 0.72;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, win.width, win.height);
+  ctx.clip();
+
+  const sky = ctx.createLinearGradient(0, top, 0, horizon);
+  sky.addColorStop(0, "#38bdf8");
+  sky.addColorStop(1, "#bae6fd");
+  ctx.fillStyle = sky;
+  ctx.fillRect(left, top, win.width, win.height);
+
+  ctx.fillStyle = "#fef08a"; // sun
+  fillCircle(left + (index ? 18 : 74), top + 18, 6.5);
+
+  ctx.fillStyle = COLOR.gold; // sand
+  ctx.fillRect(left, horizon, win.width, win.height - (horizon - top));
+
+  if (index === 0) {
+    drawPyramid(left + 28, horizon + 1, 25, 36, true);
+    drawPyramid(left + 66, horizon + 2, 29, 44, false);
   } else {
-    x.save();
-    x.translate(-5, -22 + bob);
-    x.rotate(-sw);
-    x.fillRect(-3, 0, 6, 22);
-    x.restore();
-    x.save();
-    x.translate(5, -22 + bob);
-    x.rotate(sw);
-    x.fillRect(-3, 0, 6, 22);
-    x.restore();
+    drawPyramid(left + 25, horizon + 1, 19, 25, false);
+    drawPyramid(left + 9, horizon + 2, 6, 7, false);
+    drawPyramid(left + 18, horizon + 2, 6, 7, false);
+    drawSphinx(left + 62, horizon + 13);
   }
-  x.translate(0, bob);
-  x.fillStyle = "#f4f4f5";
-  x.fillRect(-11, -34, 22, 16);
-  x.fillStyle = "#eab308";
-  x.fillRect(-11, -35, 22, 4);
-  x.fillStyle = "#18181b";
-  x.fillRect(-11, -56, 22, 21);
-  x.fillStyle = "#eab308";
-  x.beginPath();
-  x.arc(0, -55, 11, 0, Math.PI);
-  x.fill();
-  x.fillStyle = "#18181b";
-  x.beginPath();
-  x.moveTo(-7, -68); x.lineTo(-9, -92); x.lineTo(-1, -70);
-  x.moveTo(0, -70); x.lineTo(3, -92); x.lineTo(7, -68);
-  x.fill();
-  x.fillStyle = "#ca8a04";
-  x.beginPath();
-  x.moveTo(1, -71); x.lineTo(3, -86); x.lineTo(5, -70);
-  x.fill();
-  x.fillStyle = "#18181b";
-  x.beginPath();
-  x.arc(0, -64, 9, 0, Math.PI * 2);
-  x.fill();
-  x.fillRect(3, -67, 13, 7);
-  x.fillStyle = "#eab308";
-  x.fillRect(-9, -66, 5, 14);
-  x.fillStyle = "#facc15";
-  x.beginPath();
-  x.arc(3, -66, 2, 0, Math.PI * 2);
-  x.fill();
-  if (pl.st === "cc") {
-    x.fillStyle = "#18181b";
-    x.beginPath();
-    x.ellipse(10, -40, 10, 5.5, 0, 0, Math.PI * 2);
-    x.arc(19, -43, 5, 0, Math.PI * 2);
-    x.fill();
-    x.fillRect(5, -36, 3, 6);
-    x.fillRect(12, -36, 3, 6);
-    x.strokeStyle = "#18181b";
-    x.lineWidth = 2.5;
-    x.beginPath();
-    x.moveTo(1, -40); x.quadraticCurveTo(-5, -34, -3, -29);
-    x.stroke();
-    x.beginPath();
-    x.moveTo(16, -47); x.lineTo(17, -52); x.lineTo(20, -48);
-    x.moveTo(20, -48); x.lineTo(22, -52); x.lineTo(23, -47);
-    x.fill();
-    x.fillStyle = "#eab308";
-    x.fillRect(14, -43, 2.5, 6);
-    x.fillStyle = "#facc15";
-    x.beginPath();
-    x.arc(21, -44, 1.4, 0, Math.PI * 2);
-    x.fill();
+  ctx.restore();
+
+  // Frame with cross bars, and the sill.
+  ctx.strokeStyle = "#78350f";
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(left, top, win.width, win.height);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(left + win.width / 2, top);
+  ctx.lineTo(left + win.width / 2, top + win.height);
+  ctx.moveTo(left, top + win.height / 2);
+  ctx.lineTo(left + win.width, top + win.height / 2);
+  ctx.stroke();
+  ctx.fillStyle = "#92400e";
+  ctx.fillRect(left - 4, top + win.height, win.width + 8, 5);
+};
+
+const drawWall = () => {
+  ctx.fillStyle = COLOR.wall;
+  ctx.fillRect(WALL.x, WALL.y, WALL.width, WALL.height);
+  ctx.drawImage(paintLayer, WALL.x, WALL.y);
+  WINDOWS.forEach(drawWindow);
+};
+
+const drawFloor = () => {
+  ctx.fillStyle = "#52525b";
+  ctx.fillRect(WALL.x, FLOOR_Y, WALL.width, 45);
+  ctx.strokeStyle = "#3f3f46";
+  ctx.lineWidth = 1.5;
+  strokeLine(WALL.x, FLOOR_Y, WALL.x + WALL.width, FLOOR_Y);
+};
+
+const drawBed = () => {
+  const halfWidth = bed.width / 2;
+  ctx.fillStyle = COLOR.shadow;
+  fillEllipse(bed.x, GROUND_Y, halfWidth + 2, 5);
+  ctx.fillStyle = "#b91c1c"; // cushion
+  fillEllipse(bed.x, GROUND_Y - 7, halfWidth, 10);
+  ctx.strokeStyle = COLOR.gold;
+  ctx.lineWidth = 1.5;
+  strokeEllipse(bed.x, GROUND_Y - 7, halfWidth, 10);
+  ctx.fillStyle = "#7f1d1d"; // hollow
+  fillEllipse(bed.x, GROUND_Y - 8, halfWidth - 8, 6);
+  ctx.fillStyle = COLOR.gold; // tassels
+  fillCircle(bed.x - halfWidth - 2, GROUND_Y - 4, 2.5);
+  fillCircle(bed.x + halfWidth + 2, GROUND_Y - 4, 2.5);
+};
+
+const drawSleepingCat = () => {
+  const cx = bed.x - 3;
+  const cy = GROUND_Y - 10;
+
+  ctx.strokeStyle = COLOR.fur; // tail curled around the body
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(cx - 4, cy, 8, Math.PI * 0.2, Math.PI * 1.15);
+  ctx.stroke();
+
+  ctx.fillStyle = COLOR.fur;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 11, 6.5, 0, 0, FULL_CIRCLE); // body
+  ctx.arc(cx + 9, cy - 2, 5.5, 0, FULL_CIRCLE); // head
+  ctx.fill();
+  fillTriangles(
+    [[cx + 5, cy - 6], [cx + 6, cy - 12], [cx + 10, cy - 7]],
+    [[cx + 10, cy - 7], [cx + 13, cy - 12], [cx + 14, cy - 6]]
+  );
+
+  ctx.fillStyle = COLOR.gold; // collar
+  ctx.fillRect(cx + 4, cy - 1, 3, 4.5);
+  ctx.strokeStyle = COLOR.brightGold; // closed eye
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(cx + 10, cy - 2, 2, 0.1 * Math.PI, 0.9 * Math.PI);
+  ctx.stroke();
+
+  // Rising "z Z".
+  const t = performance.now() / 700;
+  const smallZY = cy - 11 - (t % 1) * 8;
+  const bigZY = cy - 18 - ((t + 0.5) % 1) * 8;
+  ctx.font = `bold 12px ${FONT}`;
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 2.5;
+  ctx.strokeText("z", cx + 15, smallZY);
+  ctx.strokeText("Z", cx + 22, bigZY);
+  ctx.fillStyle = "#fff";
+  ctx.fillText("z", cx + 15, smallZY);
+  ctx.fillText("Z", cx + 22, bigZY);
+};
+
+const drawLadder = () => {
+  // The ladder is lifted a bit while Anubis carries it.
+  const lift = player.state === PlayerState.MOVING_LADDER ? 10 : 0;
+  const bottom = FLOOR_Y + 6 - lift;
+  const top = bottom - ladder.height;
+  const right = ladder.x + ladder.width;
+
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(ladder.x, bottom);
+  ctx.lineTo(ladder.x, top);
+  ctx.moveTo(right, bottom);
+  ctx.lineTo(right, top);
+  ctx.stroke();
+
+  ctx.lineWidth = 2;
+  for (let y = bottom - 22; y > top; y -= 24) strokeLine(ladder.x, y, right, y);
+};
+
+const drawSpilledPaint = () => {
+  if (bucket.spill <= 0) return;
+  const width = 68 * bucket.spill;
+  ctx.fillStyle = CFG.paintColor;
+  fillEllipse(bucket.x - 24 - width * 0.5, GROUND_Y + 1, width * 0.55, 5.5 * bucket.spill);
+};
+
+const drawBucket = () => {
+  ctx.save();
+  // Pivot at the bottom-left corner so it tips over to the left.
+  ctx.translate(bucket.x - 14, GROUND_Y);
+  ctx.rotate(bucket.angle);
+
+  const metal = ctx.createLinearGradient(0, 0, 28, 0);
+  metal.addColorStop(0, "#52525b");
+  metal.addColorStop(0.45, "#a1a1aa");
+  metal.addColorStop(1, "#52525b");
+  ctx.fillStyle = metal;
+  ctx.beginPath();
+  ctx.moveTo(0, -22);
+  ctx.lineTo(2, -2);
+  ctx.ellipse(14, -2, 12, 4, 0, Math.PI, 0, true);
+  ctx.lineTo(28, -22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#3f3f46";
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.fillStyle = "#3f3f46"; // opening
+  fillEllipse(14, -22, 14, 4.5);
+  if (!bucket.knockedOver || bucket.spill < 0.6) {
+    ctx.fillStyle = CFG.paintColor;
+    fillEllipse(14, -21.5, 11.5, 3.3);
+  }
+  ctx.strokeStyle = "#d4d4d8"; // rim
+  ctx.lineWidth = 1.5;
+  strokeEllipse(14, -22, 14, 4.5);
+  ctx.strokeStyle = "#a1a1aa"; // handle
+  ctx.beginPath();
+  ctx.arc(14, -20, 14, Math.PI * 0.08, Math.PI * 0.92);
+  ctx.stroke();
+
+  ctx.restore();
+};
+
+const drawWalkingCat = () => {
+  const stride = Math.sin(cat.walkCycle) * 3;
+  ctx.save();
+  ctx.translate(cat.x, GROUND_Y);
+  ctx.scale(cat.facing, 1);
+
+  ctx.fillStyle = COLOR.shadow;
+  fillEllipse(0, 0, 14, 4);
+
+  ctx.fillStyle = COLOR.fur; // legs
+  ctx.fillRect(-9 + stride, -8, 3, 8);
+  ctx.fillRect(-4 - stride, -8, 3, 8);
+  ctx.fillRect(4 + stride, -8, 3, 8);
+  ctx.fillRect(8 - stride, -8, 3, 8);
+
+  ctx.strokeStyle = COLOR.fur; // tail
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-10, -12);
+  ctx.quadraticCurveTo(-17, -22, -13, -27);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(0, -11, 11, 5.5, 0, 0, FULL_CIRCLE); // body
+  ctx.arc(11, -15, 5.5, 0, FULL_CIRCLE); // head
+  ctx.fill();
+  fillTriangles(
+    [[8, -19], [9, -25], [12, -20]],
+    [[12, -20], [14, -25], [16, -19]]
+  );
+
+  ctx.fillStyle = COLOR.gold; // collar
+  ctx.fillRect(6, -15, 3, 7);
+  ctx.fillStyle = COLOR.brightGold; // eye
+  fillCircle(13, -16, 1.5);
+
+  ctx.restore();
+};
+
+const drawEnvironment = () => {
+  drawWall();
+  drawFloor();
+  drawBed();
+  if (cat.state === CatState.SLEEPING) drawSleepingCat();
+  drawLadder();
+  drawSpilledPaint();
+  drawBucket();
+  if (cat.state === CatState.WALKING) drawWalkingCat();
+};
+
+// ---------------------------------------------------------------------------
+// Drawing: Anubis
+// ---------------------------------------------------------------------------
+
+// Anubis climbing, seen from behind, holding on to the ladder rails.
+const drawPlayerFromBehind = (baseY) => {
+  const sway = Math.sin(player.climbHeight * 0.14) * 3;
+  const leftRail = ladder.x - player.x;
+  const rightRail = ladder.x + ladder.width - player.x;
+  const painting = isActionHeld() && player.paint > 0;
+  // The right hand holds the brush: on the rail, or reaching out to paint.
+  const brushHandX = painting ? player.facing * 18 : rightRail;
+  const brushHandY = painting ? -49 : -56 - sway;
+
+  ctx.save();
+  ctx.translate(player.x, baseY);
+
+  ctx.fillStyle = COLOR.fur; // legs
+  ctx.fillRect(-9, -22 - sway, 6, 20);
+  ctx.fillRect(3, -22 + sway, 6, 20);
+  ctx.fillStyle = COLOR.linen; // kilt
+  ctx.fillRect(-12, -34, 24, 15);
+  ctx.fillStyle = COLOR.gold; // belt
+  ctx.fillRect(-12, -35, 24, 4);
+  ctx.fillStyle = COLOR.fur; // torso
+  ctx.fillRect(-12, -56, 24, 21);
+  ctx.fillStyle = COLOR.gold; // collar
+  ctx.beginPath();
+  ctx.arc(0, -56, 12, 0, Math.PI);
+  ctx.fill();
+
+  ctx.strokeStyle = COLOR.fur; // arms
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(-11, -52);
+  ctx.lineTo(leftRail, -56 + sway);
+  ctx.moveTo(11, -52);
+  ctx.lineTo(brushHandX, brushHandY);
+  ctx.stroke();
+  ctx.fillStyle = COLOR.fur; // hands
+  fillCircle(leftRail, -56 + sway, 3.2);
+  if (!painting) fillCircle(rightRail, -56 - sway, 3.2);
+
+  // Brush
+  ctx.save();
+  ctx.translate(brushHandX, brushHandY);
+  if (painting && player.facing < 0) ctx.scale(-1, 1);
+  ctx.strokeStyle = COLOR.background;
+  ctx.lineWidth = 1.5;
+  ctx.fillStyle = "#451a03"; // handle
+  ctx.fillRect(-2, -3, 11, 5);
+  ctx.strokeRect(-2, -3, 11, 5);
+  ctx.fillStyle = "#71717a"; // ferrule
+  ctx.fillRect(9, -3.5, 4, 6);
+  ctx.fillStyle = brushColor(); // bristles
+  ctx.fillRect(13, -5, 8, 9);
+  ctx.strokeRect(13, -5, 8, 9);
+  ctx.restore();
+
+  ctx.fillStyle = COLOR.fur; // ears
+  fillTriangles(
+    [[-8, -68], [-10, -92], [-2, -70]],
+    [[8, -68], [10, -92], [2, -70]]
+  );
+  ctx.fillStyle = COLOR.darkGold; // inner ears
+  fillTriangles(
+    [[-6, -70], [-8, -86], [-4, -71]],
+    [[6, -70], [8, -86], [4, -71]]
+  );
+  ctx.fillStyle = COLOR.fur; // head
+  fillCircle(0, -64, 9.5);
+  ctx.fillStyle = COLOR.gold; // headdress stripes
+  ctx.fillRect(-9, -63, 4, 13);
+  ctx.fillRect(5, -63, 4, 13);
+
+  ctx.restore();
+};
+
+const drawCarriedCat = () => {
+  ctx.fillStyle = COLOR.fur;
+  ctx.beginPath();
+  ctx.ellipse(10, -40, 10, 5.5, 0, 0, FULL_CIRCLE); // body
+  ctx.arc(19, -43, 5, 0, FULL_CIRCLE); // head
+  ctx.fill();
+  ctx.fillRect(5, -36, 3, 6); // dangling legs
+  ctx.fillRect(12, -36, 3, 6);
+
+  ctx.strokeStyle = COLOR.fur; // tail
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(1, -40);
+  ctx.quadraticCurveTo(-5, -34, -3, -29);
+  ctx.stroke();
+
+  fillTriangles(
+    [[16, -47], [17, -52], [20, -48]],
+    [[20, -48], [22, -52], [23, -47]]
+  );
+  ctx.fillStyle = COLOR.gold; // collar
+  ctx.fillRect(14, -43, 2.5, 6);
+  ctx.fillStyle = COLOR.brightGold; // eye
+  fillCircle(21, -44, 1.4);
+};
+
+const drawHeldBrush = () => {
+  ctx.strokeStyle = COLOR.background;
+  ctx.lineWidth = 1.5;
+  ctx.fillStyle = "#451a03"; // handle
+  ctx.fillRect(8, -51, 12, 6);
+  ctx.strokeRect(8, -51, 12, 6);
+  ctx.fillStyle = "#71717a"; // ferrule
+  ctx.fillRect(20, -52, 4, 8);
+  ctx.fillStyle = brushColor(); // bristles
+  ctx.fillRect(24, -54, 9, 12);
+  ctx.strokeRect(24, -54, 9, 12);
+};
+
+// Anubis in side view (local x axis points the way he faces).
+const drawPlayerFromSide = (baseY) => {
+  const walking = player.state !== PlayerState.CLIMBING && player.walkCycle > 0;
+  const legSwing = walking ? Math.sin(player.walkCycle) * 0.45 : 0;
+  const bob = walking ? Math.abs(Math.sin(player.walkCycle)) * -2.2 : 0;
+
+  ctx.save();
+  ctx.translate(player.x, baseY);
+  ctx.scale(player.facing, 1);
+
+  ctx.fillStyle = COLOR.fur;
+  if (player.state === PlayerState.CLIMBING) {
+    // One leg stretched out to the rung nearest to the ladder side he faces.
+    const footX = player.facing > 0 ? ladder.x + 8 : ladder.x + ladder.width - 8;
+    const reach = clamp((footX - player.x) * player.facing, -14, 2);
+    ctx.strokeStyle = COLOR.fur;
+    ctx.lineWidth = 6;
+    strokeLine(-4, -22, reach, 0);
+    ctx.fillRect(2, -22, 6, 22);
   } else {
-    x.strokeStyle = "#09090b";
-    x.lineWidth = 1.5;
-    x.fillStyle = "#451a03";
-    x.fillRect(8, -51, 12, 6);
-    x.strokeRect(8, -51, 12, 6);
-    x.fillStyle = "#71717a";
-    x.fillRect(20, -52, 4, 8);
-    x.fillStyle = pl.pt > 0 ? CFG.paintColor : "#3f3f46";
-    x.fillRect(24, -54, 9, 12);
-    x.strokeRect(24, -54, 9, 12);
+    for (const [hipX, angle] of [[-5, -legSwing], [5, legSwing]]) {
+      ctx.save();
+      ctx.translate(hipX, -22 + bob);
+      ctx.rotate(angle);
+      ctx.fillRect(-3, 0, 6, 22);
+      ctx.restore();
+    }
   }
-  x.restore();
+
+  ctx.translate(0, bob);
+  ctx.fillStyle = COLOR.linen; // kilt
+  ctx.fillRect(-11, -34, 22, 16);
+  ctx.fillStyle = COLOR.gold; // belt
+  ctx.fillRect(-11, -35, 22, 4);
+  ctx.fillStyle = COLOR.fur; // torso
+  ctx.fillRect(-11, -56, 22, 21);
+  ctx.fillStyle = COLOR.gold; // collar
+  ctx.beginPath();
+  ctx.arc(0, -55, 11, 0, Math.PI);
+  ctx.fill();
+
+  ctx.fillStyle = COLOR.fur; // ears
+  fillTriangles(
+    [[-7, -68], [-9, -92], [-1, -70]],
+    [[0, -70], [3, -92], [7, -68]]
+  );
+  ctx.fillStyle = COLOR.darkGold; // inner ear
+  fillTriangles([[1, -71], [3, -86], [5, -70]]);
+  ctx.fillStyle = COLOR.fur;
+  fillCircle(0, -64, 9); // head
+  ctx.fillRect(3, -67, 13, 7); // snout
+  ctx.fillStyle = COLOR.gold; // headdress stripe
+  ctx.fillRect(-9, -66, 5, 14);
+  ctx.fillStyle = COLOR.brightGold; // eye
+  fillCircle(3, -66, 2);
+
+  if (player.state === PlayerState.CARRYING_CAT) drawCarriedCat();
+  else drawHeldBrush();
+
+  ctx.restore();
 };
 
-const drwUi = () => {
-  if (ptr.on && !go) {
-    x.strokeStyle = "rgba(56,189,248,0.5)";
-    x.lineWidth = 2;
-    x.beginPath();
-    x.arc(ptr.x, ptr.y, 12, 0, Math.PI * 2);
-    x.stroke();
+const drawPlayer = () => {
+  const baseY = GROUND_Y - player.climbHeight;
+  if (player.climbHeight === 0) {
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    fillEllipse(player.x, baseY, 16, 6);
   }
-  x.fillStyle = "#fff";
-  x.font = "bold 16px system-ui,sans-serif";
-  x.fillText(`Wall Painted: ${pct}%`, 20, 26);
-  x.fillText(`Time: ${fmtTime(tm)}`, 175, 26);
-  x.fillText("Brush Paint:", 305, 26);
-  x.strokeStyle = "#fff";
-  x.lineWidth = 2;
-  x.strokeRect(405, 12, 140, 16);
-  x.fillStyle = pl.pt > 20 ? CFG.paintColor : "#ef4444";
-  x.fillRect(407, 14, pl.pt * 1.36, 12);
-  if (go) {
-    x.fillStyle = "rgba(9,9,11,0.78)";
-    x.fillRect(0, 0, 800, 450);
-    x.textAlign = "center";
-    x.fillStyle = "#ef4444";
-    x.font = "bold 52px system-ui,sans-serif";
-    x.fillText("GAME OVER", 400, 214);
-    x.fillStyle = "#e4e4e7";
-    x.font = "18px system-ui,sans-serif";
-    x.fillText(`The cat knocked over your paint bucket! (${fmtTime(tm)})`, 400, 248);
-    x.fillStyle = CFG.paintColor;
-    x.fillRect(btn.x, btn.y, btn.w, btn.h);
-    x.strokeStyle = "#38bdf8";
-    x.lineWidth = 2.5;
-    x.strokeRect(btn.x, btn.y, btn.w, btn.h);
-    x.fillStyle = "#fff";
-    x.font = "bold 18px system-ui,sans-serif";
-    x.fillText("Try Again", 400, btn.y + 29);
-    x.textAlign = "left";
+  if (player.state === PlayerState.CLIMBING && player.facingWall) drawPlayerFromBehind(baseY);
+  else drawPlayerFromSide(baseY);
+};
+
+// ---------------------------------------------------------------------------
+// Drawing: HUD and game over screen
+// ---------------------------------------------------------------------------
+
+const PAINT_BAR = { x: 405, y: 12, width: 140, height: 16 };
+
+const drawHud = () => {
+  if (pointer.down && !game.over) {
+    ctx.strokeStyle = "rgba(56,189,248,0.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(pointer.x, pointer.y, 12, 0, FULL_CIRCLE);
+    ctx.stroke();
   }
+
+  ctx.fillStyle = "#fff";
+  ctx.font = `bold 16px ${FONT}`;
+  ctx.fillText(`Wall Painted: ${game.paintedPercent}%`, 20, 26);
+  ctx.fillText(`Time: ${formatTime(game.elapsed)}`, 175, 26);
+  ctx.fillText("Brush Paint:", 305, 26);
+
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(PAINT_BAR.x, PAINT_BAR.y, PAINT_BAR.width, PAINT_BAR.height);
+  const innerWidth = PAINT_BAR.width - 4;
+  ctx.fillStyle = player.paint > 20 ? CFG.paintColor : COLOR.danger;
+  ctx.fillRect(PAINT_BAR.x + 2, PAINT_BAR.y + 2, (player.paint * innerWidth) / MAX_PAINT, PAINT_BAR.height - 4);
 };
 
-const drw = () => {
-  x.setTransform(1, 0, 0, 1, 0, 0);
-  x.fillStyle = "#09090b";
-  x.fillRect(0, 0, c.width, c.height);
-  x.setTransform(vp.s, 0, 0, vp.s, vp.ox, vp.oy);
-  const fy = W.y + W.h, by = fy + 12;
-  drwEnv(fy, by);
-  drwPl(by - pl.cy);
-  drwUi();
+const drawGameOver = () => {
+  const centerX = VIEW_WIDTH / 2;
+  ctx.fillStyle = "rgba(9,9,11,0.78)";
+  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = COLOR.danger;
+  ctx.font = `bold 52px ${FONT}`;
+  ctx.fillText("GAME OVER", centerX, 214);
+  ctx.fillStyle = COLOR.wall;
+  ctx.font = `18px ${FONT}`;
+  ctx.fillText(`The cat knocked over your paint bucket! (${formatTime(game.elapsed)})`, centerX, 248);
+
+  const button = RETRY_BUTTON;
+  ctx.fillStyle = CFG.paintColor;
+  ctx.fillRect(button.x, button.y, button.width, button.height);
+  ctx.strokeStyle = COLOR.highlight;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(button.x, button.y, button.width, button.height);
+  ctx.fillStyle = "#fff";
+  ctx.font = `bold 18px ${FONT}`;
+  ctx.fillText("Try Again", centerX, button.y + 29);
+  ctx.textAlign = "left";
 };
 
-const loop = (now) => {
-  upd(Math.min(0.05, (now - lt) / 1000));
-  lt = now;
-  drw();
-  requestAnimationFrame(loop);
+// ---------------------------------------------------------------------------
+// Main loop
+// ---------------------------------------------------------------------------
+
+const draw = () => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = COLOR.background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(viewport.scale, 0, 0, viewport.scale, viewport.offsetX, viewport.offsetY);
+  ctx.lineJoin = "round";
+
+  drawEnvironment();
+  drawPlayer();
+  drawHud();
+  if (game.over) drawGameOver();
 };
 
-requestAnimationFrame(loop);
+let lastFrameTime = performance.now();
+
+const frame = (now) => {
+  // Cap the time step so a background tab does not cause a huge jump.
+  update(Math.min(0.05, (now - lastFrameTime) / 1000));
+  lastFrameTime = now;
+  draw();
+  requestAnimationFrame(frame);
+};
+
+requestAnimationFrame(frame);

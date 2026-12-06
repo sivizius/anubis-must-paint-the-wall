@@ -1,0 +1,52 @@
+# Anubis MUST Paint the Wall
+#
+# The game needs no build step, but here is a Makefile anyway.
+# Run `make` or `make help` to see what it can do.
+
+SITE_FILES := index.html game.js style.css
+DIST       := dist
+PORT       ?= 8000
+NODE       ?= node
+PYTHON     ?= python3
+
+.DEFAULT_GOAL := help
+
+.PHONY: help
+help: ## Show this help
+	@echo "Usage: make <target>"
+	@echo
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+
+.PHONY: serve
+serve: ## Serve the game on http://localhost:8000 (PORT=... for another port)
+	@echo "Anubis is waiting at http://localhost:$(PORT)/"
+	$(PYTHON) -m http.server $(PORT) --bind 127.0.0.1
+
+.PHONY: test
+test: ## Run the test suite
+	$(NODE) --test test/*.test.mjs
+
+.PHONY: check
+check: ## Syntax-check the game and run the tests
+	$(NODE) --check game.js
+	$(MAKE) --no-print-directory test
+
+.PHONY: dist
+dist: ## Copy the playable site into dist/
+	rm -rf $(DIST)
+	mkdir -p $(DIST)
+	cp $(SITE_FILES) $(DIST)/
+	touch $(DIST)/.nojekyll
+
+.PHONY: gif
+gif: ## Re-record docs/gameplay.gif (needs Chromium and ImageMagick)
+	$(NODE) tools/record-gameplay.mjs
+
+.PHONY: clean
+clean: ## Remove build output
+	rm -rf $(DIST) result
+
+.PHONY: paint
+paint: ## Paint the wall (it's what Anubis must do)
+	@for i in 1 2 3 4 5; do printf '\033[44m%40s\033[0m\n' ''; done
+	@echo "The wall has been painted. The cat is unimpressed."

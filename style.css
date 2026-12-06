@@ -4,46 +4,167 @@
   padding: 0;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   background: #09090b;
+  font-family: system-ui, sans-serif;
 }
 
-canvas {
+/* Full-screen layout; on touch devices it makes room for the controls. */
+.layout {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-areas: "stage";
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+/* The canvas is absolutely positioned so its pixel size never affects the layout. */
+.stage {
+  grid-area: stage;
+  position: relative;
+  overflow: hidden;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: block;
   touch-action: none;
 }
 
-.touch-controls {
+.rotate-hint,
+.controls {
   display: none;
-  position: fixed;
-  bottom: 18px;
-  right: 18px;
-  z-index: 10;
 }
 
+/* ---- Touch controls ---------------------------------------------------- */
+
 @media (pointer: coarse) {
-  .touch-controls {
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 16px;
+    touch-action: none;
+  }
+
+  .controls-move { grid-area: move; }
+  .controls-action { grid-area: action; }
+
+  /* Portrait: game on top, controls below. */
+  .layout {
+    grid-template-areas:
+      "stage stage"
+      "move action";
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .rotate-hint {
     display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    color: #71717a;
+    font-size: 13px;
+    text-align: center;
+    pointer-events: none;
   }
 }
 
-.touch-controls button {
-  padding: 14px 20px;
-  font-size: 16px;
+/* Landscape: controls left and right of the game. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .layout {
+    grid-template-areas: "move stage action";
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .controls {
+    padding: 12px 10px;
+  }
+
+  .rotate-hint {
+    display: none;
+  }
+}
+
+.dpad {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: #18181b;
+  border: 2px solid #3f3f46;
+  touch-action: none;
+}
+
+.dpad-arrow {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a1a1aa;
+  font-size: 20px;
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.dpad-arrow[data-dir="up"] { top: 2px; left: 42px; }
+.dpad-arrow[data-dir="down"] { bottom: 2px; left: 42px; }
+.dpad-arrow[data-dir="left"] { left: 2px; top: 42px; }
+.dpad-arrow[data-dir="right"] { right: 2px; top: 42px; }
+
+.dpad-arrow.active {
+  color: #fff;
+  background: #0284c7;
+}
+
+#btn-paint {
+  width: 112px;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 18px;
   font-weight: 700;
   color: #fff;
   background: #0284c7;
   border: 2px solid #38bdf8;
-  border-radius: 12px;
-  touch-action: manipulation;
+  border-radius: 50%;
+  touch-action: none;
 }
 
-.touch-controls button.active {
+#btn-paint small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+#btn-paint.active {
   background: #0369a1;
   transform: scale(0.96);
 }

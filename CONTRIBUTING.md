@@ -1,0 +1,59 @@
+# Contributing
+
+Thanks for wanting to help Anubis paint the wall! Bug reports, ideas and pull requests are all welcome.
+
+## Reporting bugs and suggesting features
+
+Please use the [issue templates](https://github.com/sivizius/anubis-must-paint-the-wall/issues/new/choose).
+For bugs, mention your browser and device and whether you played with keyboard, mouse or touch.
+
+Security problems should **not** go into public issues; see [SECURITY.md](SECURITY.md).
+
+## Setting up
+
+You need Node.js 22 or newer for the tests, and nothing else. With Nix, `nix develop` (or `nix-shell`)
+gives you everything, including the tools for recording the gameplay GIF.
+
+```sh
+make serve    # play your local version on http://localhost:8000
+make check    # syntax check and tests; run this before every pull request
+```
+
+See [INSTALL.md](INSTALL.md) for more ways to run the game.
+
+## Project layout
+
+| Path                         | What it is                                                     |
+| ---------------------------- | -------------------------------------------------------------- |
+| `index.html`, `style.css`    | Page layout, including the on-screen touch controls            |
+| `game.js`                    | The whole game: configuration, state, input, update and drawing |
+| `test/`                      | Tests (Node's built-in test runner, with a fake browser)       |
+| `tools/record-gameplay.mjs`  | Records `docs/gameplay.gif` in headless Chromium               |
+| `flake.nix`, `nix/`, `*.nix` | Nix packaging and development shell                            |
+| `.github/`                   | CI, GitHub Pages deployment and issue/PR templates             |
+
+## Guidelines
+
+- **No dependencies and no build step.** The game must keep working by opening `index.html`.
+- **Readable code.** Use descriptive names, small functions, and named constants for numbers that mean
+  something. Tuning values go into `CFG` at the top of `game.js`.
+- **Style:** 2 spaces, double quotes, semicolons, `const` by default. `.editorconfig` covers the basics.
+- **Desktop and mobile.** Check that changes to controls or layout work with keyboard, mouse and touch,
+  in landscape and portrait.
+- **Tests:** add or update tests in `test/` for gameplay changes. The harness in `test/harness.mjs` runs
+  the real `game.js` with simulated time and input.
+- **Gameplay GIF:** if a change is visible in the game, re-record it with `make gif`.
+- **Changelog:** add a line to [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
+
+## Pull requests
+
+1. Fork the repository and create a branch for your change.
+2. Keep pull requests focused: one fix or feature per pull request.
+3. Write commit messages in the imperative mood ("Add …", "Fix …"), with a short summary line.
+4. Make sure `make check` passes; CI runs it together with `nix flake check`.
+5. Fill in the pull request template.
+
+## License
+
+The project is licensed under the [EUPL-1.2](LICENSE). By contributing, you agree that your contributions
+are licensed under the same licence.
