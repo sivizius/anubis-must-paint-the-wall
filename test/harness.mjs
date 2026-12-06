@@ -6,21 +6,33 @@ import vm from "node:vm";
 const GAME_SOURCE = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const FRAME_MS = 1000 / 60;
 
-// A 2D context that ignores drawing, except that it remembers whether paint
-// was applied, so getImageData can report "painted" pixels.
+// Turns a fill style into a pixel value from 1 to 255, so that different
+// colours give different "pixels".
+const pixelValueOf = (style) => {
+  const text = String(style);
+  let hash = 0;
+  for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) % 255;
+  return hash + 1;
+};
+
+// A 2D context that ignores drawing, except that it models the whole canvas
+// as one pixel: getImageData reports the last colour filled in (0 = clear).
+// `fills` lists the fill styles used for normal (not erasing) fills.
 const createFakeContext = () => {
-  const state = { painted: false, globalCompositeOperation: "source-over", fillStyle: "#000" };
+  const state = { pixel: 0, fills: [], globalCompositeOperation: "source-over", fillStyle: "#000" };
   const stack = [];
   // save()/restore() cover the drawing settings, not the pixels.
   const methods = {
     save: () => stack.push({ globalCompositeOperation: state.globalCompositeOperation, fillStyle: state.fillStyle }),
     restore: () => Object.assign(state, stack.pop()),
-    clearRect: () => (state.painted = false),
+    clearRect: () => (state.pixel = 0),
     fillRect: () => {
-      if (state.globalCompositeOperation !== "destination-out" && state.fillStyle === "#0284c7") state.painted = true;
+      if (state.globalCompositeOperation === "destination-out") return;
+      state.pixel = pixelValueOf(state.fillStyle);
+      state.fills.push(state.fillStyle);
     },
     getImageData: (x, y, width, height) => ({
-      data: new Uint8ClampedArray(width * height * 4).fill(state.painted ? 255 : 0)
+      data: new Uint8ClampedArray(width * height * 4).fill(state.pixel)
     }),
     createLinearGradient: () => ({ addColorStop() {} })
   };
@@ -67,13 +79,24 @@ class FakeElement {
   }
 }
 
-export function createGame({ seed = 1 } = {}) {
+/** A localStorage replacement that lives in memory; share it between games to test persistence. */
+export function createMemoryStorage() {
+  const items = new Map();
+  return {
+    getItem: (key) => (items.has(key) ? items.get(key) : null),
+    setItem: (key, value) => items.set(key, String(value)),
+    removeItem: (key) => items.delete(key)
+  };
+}
+
+export function createGame({ seed = 1, storage } = {}) {
   let now = 0;
   let frameQueue = [];
   const windowListeners = {};
   const documentListeners = {};
   const elements = { game: new FakeElement(), "btn-paint": new FakeElement(), dpad: new FakeElement() };
   elements.dpad.rect = { left: 0, top: 0, width: 132, height: 132 };
+  elements["custom-color"] = Object.assign(new FakeElement(), { value: "#000000" });
 
   const sandbox = {
     document: {
@@ -85,6 +108,7 @@ export function createGame({ seed = 1 } = {}) {
     innerWidth: 800,
     innerHeight: 450,
     devicePixelRatio: 1,
+    localStorage: storage,
     performance: { now: () => now },
     requestAnimationFrame: (cb) => frameQueue.push(cb),
     addEventListener: (type, fn) => (windowListeners[type] ??= []).push(fn)
