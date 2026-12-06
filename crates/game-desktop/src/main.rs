@@ -1,5 +1,11 @@
 //! `anubis-must-paint-the-wall`: the game in a window of its own.
 
+// On Windows, release builds are GUI programs: started from the Explorer, they open
+// no console window. Their help and errors go to standard output and standard
+// error where those lead somewhere (redirected to a file, piped), and otherwise
+// to a message box (see `show`). Debug builds keep the console.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 use std::process::ExitCode;
 
 use game_desktop::audio;
@@ -27,15 +33,21 @@ fn main() -> ExitCode {
         match argument.as_str() {
             "--full-screen" => options.full_screen = true,
             "--help" | "-h" => {
-                println!("{USAGE}");
+                show(USAGE, Output::Normal);
                 return ExitCode::SUCCESS;
             }
             "--version" | "-V" => {
-                println!("{TITLE} {}", env!("CARGO_PKG_VERSION"));
+                show(
+                    &format!("{TITLE} {}", env!("CARGO_PKG_VERSION")),
+                    Output::Normal,
+                );
                 return ExitCode::SUCCESS;
             }
             unknown => {
-                eprintln!("Unknown option: {unknown}\n\n{USAGE}");
+                show(
+                    &format!("Unknown option: {unknown}\n\n{USAGE}"),
+                    Output::Error,
+                );
                 return ExitCode::FAILURE;
             }
         }
@@ -43,8 +55,41 @@ fn main() -> ExitCode {
     match run(options, audio::open()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("{TITLE} could not run: {error}");
+            show(&format!("{TITLE} could not run: {error}"), Output::Error);
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Where a message goes: standard output or standard error.
+#[derive(Clone, Copy)]
+enum Output {
+    Normal,
+    Error,
+}
+
+/// Shows a message on standard output or standard error; on Windows, in a message
+/// box if there is neither (a GUI program started without redirection).
+fn show(message: &str, output: Output) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        let missing = match output {
+            Output::Normal => std::io::stdout().as_raw_handle().is_null(),
+            Output::Error => std::io::stderr().as_raw_handle().is_null(),
+        };
+        if missing {
+            let message_box = match output {
+                Output::Normal => win_msgbox::information::<win_msgbox::Okay>(message),
+                Output::Error => win_msgbox::error::<win_msgbox::Okay>(message),
+            };
+            // Nowhere left to report a failure to.
+            let _ = message_box.title(TITLE).show();
+            return;
+        }
+    }
+    match output {
+        Output::Normal => println!("{message}"),
+        Output::Error => eprintln!("{message}"),
     }
 }

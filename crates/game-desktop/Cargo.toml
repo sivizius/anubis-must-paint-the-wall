@@ -38,5 +38,15 @@ arboard = { version = "3.7.0", default-features = false }
 # The game's seed, from the system's randomness.
 getrandom = "0.4"
 
+# Windows: help and errors in a message box when the game was not started from a
+# console (the release build has none of its own).
+[target.'cfg(windows)'.dependencies]
+win-msgbox = "0.2.2"
+
+# Windows: the icon and version information, built into the .exe (needs the
+# resource compiler, rc.exe, of the Windows SDK).
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1.34", default-features = false }
+
 [lints]
 workspace = true
