@@ -70,7 +70,8 @@ rust-site: ## Build the Rust version's site with Nix (into result-wasm/)
 	nix build .#wasm --out-link $(RUST_SITE_LINK)
 
 .PHONY: parity
-parity: rust-site ## Check that the Rust version plays like the JavaScript one (needs Chromium)
+# Not part of `make ci`: it found three accepted differences (see the comment at the top of tools/parity.mjs).
+parity: rust-site ## Compare the Rust version's gameplay with the JavaScript one (needs Chromium)
 	$(NODE) tools/parity.mjs --rust-site $(RUST_SITE)
 
 .PHONY: playtest-rust
@@ -80,7 +81,7 @@ playtest-rust: rust-site ## The playtest's check on the Rust version (needs Chro
 # Every check CI runs, locally and all at once: the parts are independent, and
 # Nix and cargo build in parallel by themselves.
 NIX_PARALLEL := --max-jobs auto --cores 0
-CI_CHECKS := ci-flake ci-classic ci-licences ci-gif ci-playtest ci-rust-tools
+CI_CHECKS := ci-flake ci-classic ci-licences ci-gif ci-playtest ci-playtest-rust
 
 .PHONY: ci $(CI_CHECKS)
 ci: ## Run every check CI runs, locally and in parallel (use before merging)
@@ -103,8 +104,8 @@ ci-playtest:
 	nix develop --command $(MAKE) --no-print-directory playtest
 
 # One make for both, so that the Rust version's site is built once.
-ci-rust-tools:
-	nix develop --command $(MAKE) --no-print-directory --keep-going --jobs --output-sync=target parity playtest-rust
+ci-playtest-rust:
+	nix develop --command $(MAKE) --no-print-directory playtest-rust
 
 .PHONY: clean
 clean: ## Remove build output

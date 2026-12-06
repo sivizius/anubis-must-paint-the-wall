@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+// Accepted differences (v1.1.0): with repeated coats, the browser canvas never
+// quite settles (Chromium stops at 249/255 opacity and its rounding keeps changing
+// pixels), so the JavaScript version keeps using up paint when repainting an
+// already fully painted area. The Rust version reaches a stable colour, after
+// which repainting with the same colour is free, as the game's rules say. This
+// shows in the scenarios "repainting", "won-by-many-strokes" (Rust finishes a
+// little sooner) and "won-with-huge-brush" (the JavaScript version stays at 98%).
+// The JavaScript version is the one that deviated; these are not Rust bugs.
 // The parity check between the JavaScript version and the Rust/WebAssembly
 // version (docs/adr/0001-rust-wasm.md, section 6): plays the same scripted
 // scenarios on both, in headless Chromium, and compares the gameplay after

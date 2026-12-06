@@ -42,7 +42,7 @@ Everything is in `game.js`, in sections from top to bottom:
 - **Pre-commit hooks** (git-hooks.nix, installed by `nix develop`): syntax, linting, gitleaks, British English.
 - **`make ci`** runs every check locally before merging: `nix flake check` (every hook, the JavaScript tests, the
   Rust build with fmt, clippy, tests and the size budget), the classic `nix-build`, `cargo deny`, and the GIF,
-  playtest and parity check in headless Chromium.
+  and the playtest on both versions in headless Chromium. `make parity` (on demand) compares both versions.
 - **CI on GitHub** (`.github/workflows/ci.yml`) runs the same checks, but only for releases (the release workflow
   calls it before publishing anything) and when started by hand, so day-to-day work never waits for it.
 - `main` is protected: changes arrive through pull requests, no force pushes. The deployment to GitHub Pages still
