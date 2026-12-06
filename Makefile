@@ -39,7 +39,7 @@ dist: ## Copy the playable site into dist/
 	touch $(DIST)/.nojekyll
 
 .PHONY: gif
-gif: ## Re-record docs/gameplay.gif (needs Chromium and ImageMagick)
+gif: ## Record dist/gameplay.gif (needs Chromium and ImageMagick)
 	$(NODE) tools/record-gameplay.mjs
 
 .PHONY: clean

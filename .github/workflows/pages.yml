@@ -20,13 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
+      - uses: cachix/install-nix-action@v32
       - name: Test
-        run: make check
+        run: nix develop --command make check
       - name: Build site
-        run: make dist
+        run: nix develop --command make dist
+      - name: Record the gameplay GIF for the README
+        run: nix develop --command make gif
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
