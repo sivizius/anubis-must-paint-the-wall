@@ -120,7 +120,13 @@ impl Devices {
         }
     }
 
-    fn toggle_haptics(&mut self) {
+    /// Whether vibration and rumble are switched on.
+    pub fn haptics_enabled(&self) -> bool {
+        self.haptics_enabled
+    }
+
+    /// Switches vibration and rumble off, or on again.
+    pub fn toggle_haptics(&mut self) {
         self.set_haptics_enabled(!self.haptics_enabled);
     }
 }

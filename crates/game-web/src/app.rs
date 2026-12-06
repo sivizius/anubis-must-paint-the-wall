@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 
 use game_core::{Event, Game, Input, PaintId, Rgb};
-use game_render::{GameRenderer, MarginButton, Overlay, begin_frame};
+use game_render::{GameRenderer, MarginButton, Overlay, SoundSwitches, begin_frame};
 use js_sys::{Date, Math};
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, Window};
@@ -138,7 +138,10 @@ impl App {
             pointer: self.game_input().pointer.filter(|_| !self.game.is_over()),
             paint_layer_changed: self.game.take_paint_layer_dirty(),
             action_held: self.is_action_held(),
-            sound: self.audio.switches(),
+            sound: SoundSwitches {
+                vibration: self.devices.haptics_enabled(),
+                ..self.audio.switches()
+            },
             credits_open: self.credits_open,
         };
         self.renderer.draw(&mut self.canvas, &self.game, &overlay);
@@ -191,6 +194,7 @@ impl App {
         match button {
             MarginButton::Music => self.audio.toggle_music(),
             MarginButton::Effects => self.audio.toggle_effects(),
+            MarginButton::Vibration => self.devices.toggle_haptics(),
             MarginButton::Credits => self.credits_open = !self.credits_open,
         }
     }

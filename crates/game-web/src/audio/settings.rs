@@ -22,11 +22,13 @@ impl SwitchStorage {
         }
     }
 
-    /// The saved switches; anything missing or unknown is on.
+    /// The saved sound switches; anything missing or unknown is on. (Vibration is
+    /// saved by the device module; the app fills it in for drawing.)
     pub fn load(&self) -> SoundSwitches {
         SoundSwitches {
             music: self.is_on(MUSIC_STORAGE_KEY),
             effects: self.is_on(EFFECTS_STORAGE_KEY),
+            ..SoundSwitches::default()
         }
     }
 

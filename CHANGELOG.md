@@ -24,7 +24,8 @@ All notable changes to this project are documented here. The format is based on
 - Gamepads rumble along, and purr softly at the rhythm of a cat's breathing while Anubis carries or pets the cat
   (#32).
 - The screen stays awake during a game, so it doesn't dim while you play with a gamepad (#34).
-- The key V switches vibration and rumble off and on; the choice is remembered in the browser.
+- Vibration and rumble can be switched off with `V` or the phone button in the left margin (#33); the choice is
+  remembered in the browser.
 
 ## [1.1.1] - 2026-12-06
 

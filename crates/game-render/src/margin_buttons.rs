@@ -1,6 +1,5 @@
-//! The buttons in the left margin, beside the wall: music on or off, sound
-//! effects on or off, and the credits. The column has room for one more switch
-//! (such as vibration) between the sound switches and the credits.
+//! The buttons in the left margin, beside the wall: music, sound effects and
+//! vibration on or off, and the credits.
 
 use core::f64::consts::{FRAC_PI_4, TAU};
 
@@ -15,12 +14,13 @@ use crate::shapes::fill_ellipse;
 pub enum MarginButton {
     Music,
     Effects,
+    Vibration,
     Credits,
 }
 
 impl MarginButton {
     /// The buttons, from top to bottom: the switches first, then the credits.
-    pub const ALL: [Self; 3] = [Self::Music, Self::Effects, Self::Credits];
+    pub const ALL: [Self; 4] = [Self::Music, Self::Effects, Self::Vibration, Self::Credits];
 
     /// Where the button is drawn.
     pub fn rect(self) -> Rect {
@@ -43,19 +43,22 @@ impl MarginButton {
     }
 }
 
-/// Which sounds are switched on.
+/// Which sounds, and whether vibration, are switched on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoundSwitches {
     pub music: bool,
     pub effects: bool,
+    /// Phone vibration and gamepad rumble.
+    pub vibration: bool,
 }
 
 impl Default for SoundSwitches {
-    /// Both on.
+    /// All on.
     fn default() -> Self {
         Self {
             music: true,
             effects: true,
+            vibration: true,
         }
     }
 }
@@ -101,6 +104,14 @@ pub fn draw_margin_buttons(canvas: &mut dyn Canvas, switches: SoundSwitches) {
             MarginButton::Effects => {
                 draw_switch(canvas, symbol_rect, switches.effects, draw_speaker_symbol);
             }
+            MarginButton::Vibration => {
+                draw_switch(
+                    canvas,
+                    symbol_rect,
+                    switches.vibration,
+                    draw_vibration_symbol,
+                );
+            }
             MarginButton::Credits => draw_info_symbol(canvas, symbol_rect),
         }
         canvas.restore();
@@ -125,6 +136,30 @@ fn draw_switch(canvas: &mut dyn Canvas, rect: Rect, on: bool, symbol: fn(&mut dy
     canvas.restore();
     if !on {
         draw_strike_through(canvas, rect);
+    }
+}
+
+/// A phone between two pairs of short arcs, the usual sign for vibration.
+fn draw_vibration_symbol(canvas: &mut dyn Canvas, rect: Rect) {
+    let (x, y) = (rect.x, rect.y);
+    canvas.set_stroke(&WHITE.into());
+    canvas.set_line_width(1.8);
+    canvas.stroke_rect(x + 10.0, y + 6.0, 8.0, 16.0); // the phone
+    canvas.begin_path();
+    canvas.move_to(x + 12.5, y + 19.0); // its button
+    canvas.line_to(x + 15.5, y + 19.0);
+    canvas.stroke();
+    for (centre, direction) in [(x + 10.0, -1.0), (x + 18.0, 1.0)] {
+        let (start, end) = if direction < 0.0 {
+            (TAU / 2.0 - FRAC_PI_4, TAU / 2.0 + FRAC_PI_4)
+        } else {
+            (-FRAC_PI_4, FRAC_PI_4)
+        };
+        for radius in [4.0, 7.0] {
+            canvas.begin_path();
+            canvas.arc(centre, y + 14.0, radius, start, end, false);
+            canvas.stroke();
+        }
     }
 }
 
@@ -216,7 +251,7 @@ mod tests {
 
     #[test]
     fn the_buttons_sit_in_the_margin_above_the_torch() {
-        assert!(MarginButton::ALL.len() < BUTTON_SLOTS, "room for one more");
+        assert!(MarginButton::ALL.len() <= BUTTON_SLOTS);
         for index in 0..BUTTON_SLOTS {
             let rect = slot_rect(index);
             assert!(rect.x > 0.0 && rect.right() < WALL.x, "{index}");
@@ -251,9 +286,10 @@ mod tests {
         let off = SoundSwitches {
             music: false,
             effects: false,
+            vibration: false,
         };
         draw_margin_buttons(&mut canvas, off);
-        assert_eq!(strike_throughs(&canvas), 2);
+        assert_eq!(strike_throughs(&canvas), 3);
         assert_eq!(canvas.saved_states(), 0);
     }
 }

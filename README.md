@@ -38,15 +38,16 @@ behind the sphinx; when the moon is up and the night is complete, the day is ove
 
 ## Controls
 
-| Action                  | Keyboard          | Mouse                                  | Touch            | Gamepad                     |
-| ----------------------- | ----------------- | -------------------------------------- | ---------------- | --------------------------- |
-| Move / climb            | `WASD` or arrows  | Hold the button on the spot to walk to | D-pad            | Left stick or d-pad         |
-| Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button | A or right trigger          |
-| Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     | Shoulder buttons            |
-| Restart after the end   | `Space`           | Click the button                       | **Paint** button | A or Start                  |
-| Music on / off          | `M`               | Click ♫ (left margin)                  | Tap ♫            | Back (Select, View)         |
-| Sound effects on / off  | `N`               | Click the speaker (left margin)        | Tap the speaker  | Y                           |
-| Credits                 | `I`               | Click **i** (left margin)              | Tap **i**        |                             |
+| Action                  | Keyboard          | Mouse                                  | Touch            | Gamepad             |
+| ----------------------- | ----------------- | -------------------------------------- | ---------------- | ------------------- |
+| Move / climb            | `WASD` or arrows  | Hold the button on the spot to walk to | D-pad            | Left stick or d-pad |
+| Paint / grab the ladder | `Space`           | Holding the button also paints         | **Paint** button | A or right trigger  |
+| Choose the paint        | `C` / `Shift`+`C` | Click a swatch (top right)             | Tap a swatch     | Shoulder buttons    |
+| Restart after the end   | `Space`           | Click the button                       | **Paint** button | A or Start          |
+| Music on / off          | `M`               | Click ♫ (left margin)                  | Tap ♫            | Back (Select, View) |
+| Sound effects on / off  | `N`               | Click the speaker (left margin)        | Tap the speaker  | Y                   |
+| Vibration on / off      | `V`               | Click the phone (left margin)          | Tap the phone    |                     |
+| Credits                 | `I`               | Click **i** (left margin)              | Tap **i**        |                     |
 
 On phones, landscape gives the biggest view.
 
