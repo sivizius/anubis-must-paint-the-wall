@@ -20,6 +20,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       ../sw.js
       ../icons
       ../test
+      # for the release tests
+      ../package.json
+      ./package.nix
+      ../CHANGELOG.md
+      ../tools/release-notes.sh
     ];
   };
 

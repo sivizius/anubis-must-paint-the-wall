@@ -1,0 +1,51 @@
+name: Release
+
+# Pushing a tag vX.Y.Z creates the GitHub release for that version, with the
+# notes from its CHANGELOG.md section, the playable site as a zip archive, and
+# the gameplay GIF.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - name: Check that the tag matches the version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "\"version\": \"${version}\"" package.json || { echo "::error::package.json is not at ${version}"; exit 1; }
+          grep -q "version = \"${version}\";" nix/package.nix || { echo "::error::nix/package.nix is not at ${version}"; exit 1; }
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Test
+        run: nix develop --command make check
+      - name: Build the site and the gameplay GIF
+        run: |
+          nix develop --command make dist
+          nix develop --command make gif
+          mv dist/gameplay.gif "gameplay-v${VERSION}.gif"
+      - name: Package the site
+        run: |
+          set -euo pipefail
+          name="anubis-must-paint-the-wall-v${VERSION}"
+          cp -r dist "$name"
+          cp LICENSE README.md CHANGELOG.md "$name/"
+          zip -qr "$name.zip" "$name"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tools/release-notes.sh "$VERSION" > release-notes.md
+          gh release create "$GITHUB_REF_NAME" \
+            --title "v${VERSION}" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            "anubis-must-paint-the-wall-v${VERSION}.zip" \
+            "gameplay-v${VERSION}.gif"
