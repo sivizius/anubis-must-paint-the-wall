@@ -1,6 +1,7 @@
 # Anubis MUST Paint the Wall
 
 [![Play now](https://img.shields.io/badge/%E2%96%B6%20play-in%20your%20browser-0284c7)](https://sivizius.github.io/anubis-must-paint-the-wall/)
+[![Latest release](https://img.shields.io/github/v/release/sivizius/anubis-must-paint-the-wall?label=release)](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest)
 [![Install as a web app](https://img.shields.io/badge/install-as%20a%20web%20app-5a0fc8?logo=pwa&logoColor=white)](INSTALL.md#install-it-as-a-web-app)
 [![CI](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/ci.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/ci.yml)
 [![Deploy](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml)

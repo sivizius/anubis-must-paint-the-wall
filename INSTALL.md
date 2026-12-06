@@ -56,11 +56,14 @@ pinned in `flake.lock`.
 
 ## Host it yourself
 
-Copy the site files to any static web host:
+Download the site archive (`anubis-must-paint-the-wall-vX.Y.Z.zip`) from the
+[latest release](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest), or build it yourself:
 
 ```sh
 make dist     # copies the page, game, styles, web app manifest, service worker and icons into dist/
 ```
+
+Then copy the files to any static web host.
 
 and upload `dist/`. No server-side code or special configuration is needed.
 
