@@ -7,13 +7,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-### Changed
+## [1.3.0] - 2026-12-06
 
-- Faster builds: the Nix build caches the Rust dependencies as their own derivations (with crane), and formatting,
-  clippy and the tests are separate checks that run in parallel. After a change to the code, `nix flake check`
-  takes about 10 s instead of about 90 s.
-- `make dev`: a fast local loop. It rebuilds the game on every change in about half a second (a new `fast` build
-  profile: optimised, but incremental and without link-time optimisation) and serves it on port 8001.
+The browser joins in: pause, full screen, sharing your result, media controls, and two secrets for a deep press.
+Building and checking the game got much faster.
 
 ### Added
 
@@ -33,6 +30,14 @@ All notable changes to this project are documented here. The format is based on
   lock screens switch the music on (play) and off (pause), while the game goes on.
 - The debug API can pause and resume the game and make deep presses (`anubis.pause()`, `anubis.resume()`,
   `anubis.deepPress(x, y)`).
+
+### Changed
+
+- Faster builds: the Nix build caches the Rust dependencies as their own derivations (with crane), and formatting,
+  clippy and the tests are separate checks that run in parallel. After a change to the code, `nix flake check`
+  takes about 10 s instead of about 90 s.
+- `make dev`: a fast local loop. It rebuilds the game on every change in about half a second (a new `fast` build
+  profile: optimised, but incremental and without link-time optimisation) and serves it on port 8001.
 
 ## [1.2.0] - 2026-12-06
 
@@ -139,7 +144,8 @@ the paint bucket. Plays in the browser on desktop and mobile, with keyboard, mou
 - There were two suns: each window drew its own. Both windows now look out onto one landscape with one sun.
 - The canvas no longer flickers blank for a frame when the page starts or the layout is re-measured.
 
-[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.0.0...v1.1.0
