@@ -37,6 +37,31 @@ serve: dist ## Build the game and serve it on http://localhost:8000 (PORT=... fo
 	@echo "Anubis is waiting at http://localhost:$(PORT)/"
 	$(PYTHON) -m http.server $(PORT) --bind 127.0.0.1 --directory $(DIST)
 
+# The local development loop: rebuilt on every change in about half a second
+# (the `fast` profile: optimised, but incremental and without LTO), served on
+# its own port, and without the service worker, whose cache would otherwise
+# show the previous build after a reload.
+DEV_SITE := dist-dev
+DEV_PORT ?= 8001
+DEV_WASM := target/wasm32-unknown-unknown/fast/game_web.wasm
+
+.PHONY: dev dev-build
+dev: dev-build ## Rebuild on every change and serve on http://localhost:8001 (reload the page to see it)
+	@echo "Anubis is waiting at http://localhost:$(DEV_PORT)/ (rebuilt on every change)"
+	@$(PYTHON) -m http.server $(DEV_PORT) --bind 127.0.0.1 --directory $(DEV_SITE) > /dev/null 2>&1 & \
+		server=$$!; trap "kill $$server" EXIT INT TERM; \
+		watchexec --postpone --watch crates --watch assets --exts rs,toml,html,css,js,json,mp3,svg,png,webmanifest \
+			-- $(MAKE) --no-print-directory dev-build
+
+dev-build:
+	cargo build --profile fast --target wasm32-unknown-unknown --package game-web
+	mkdir -p $(DEV_SITE)/audio $(DEV_SITE)/music
+	wasm-bindgen --target web --no-typescript --out-dir $(DEV_SITE) $(DEV_WASM)
+	cp -r crates/game-web/www/. $(DEV_SITE)/
+	rm -f $(DEV_SITE)/sw.js
+	cp assets/audio/*.mp3 $(DEV_SITE)/audio/
+	cp assets/music/*.json $(DEV_SITE)/music/
+
 .PHONY: rust-test
 rust-test: ## Check formatting and lints, and run the Rust tests (quick, without Nix)
 	cargo fmt --all --check
@@ -88,7 +113,7 @@ ci-browser:
 
 .PHONY: clean
 clean: ## Remove build output
-	rm -rf $(DIST) result $(SITE_LINK) target
+	rm -rf $(DIST) $(DEV_SITE) result $(SITE_LINK) target
 
 .PHONY: paint
 paint: ## Paint the wall (it's what Anubis must do)

@@ -16,6 +16,7 @@
   wasm-bindgen-cli,
   binaryen,
   cargo-deny,
+  watchexec,
   # Pre-commit hooks from git-hooks.nix; only the flake passes these in.
   preCommit ? null,
 }:
@@ -36,6 +37,7 @@ mkShell {
     wasm-bindgen-cli
     binaryen
     cargo-deny
+    watchexec # `make dev`: rebuild on every change
   ]
   # Chromium (for `make gif`) is not packaged for every platform.
   ++ lib.optional (lib.meta.availableOn stdenv.hostPlatform chromium) chromium

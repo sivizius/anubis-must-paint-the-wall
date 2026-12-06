@@ -15,6 +15,7 @@ You need Node.js 22 or newer for the tests, and nothing else. With Nix, `nix dev
 gives you everything, including the tools for recording the gameplay GIF.
 
 ```sh
+make dev      # rebuild on every change (about 0.5 s) and play on http://localhost:8001
 make serve    # play your local version on http://localhost:8000
 make check    # syntax check and tests; run this before every pull request
 ```

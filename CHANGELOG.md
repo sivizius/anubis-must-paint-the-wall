@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format is based on
 - Faster builds: the Nix build caches the Rust dependencies as their own derivations (with crane), and formatting,
   clippy and the tests are separate checks that run in parallel. After a change to the code, `nix flake check`
   takes about 10 s instead of about 90 s.
+- `make dev`: a fast local loop. It rebuilds the game on every change in about half a second (a new `fast` build
+  profile: optimised, but incremental and without link-time optimisation) and serves it on port 8001.
 
 ### Added
 

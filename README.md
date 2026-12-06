@@ -73,7 +73,8 @@ the ancient Egyptian setting, an FAQ and a maintainer handbook.
 
 ```sh
 nix develop       # or: nix-shell: the Rust toolchain and everything else
-make serve        # build the game and play it on http://localhost:8000
+make dev          # rebuild on every change (about half a second), play on http://localhost:8001
+make serve        # build the release version and play it on http://localhost:8000
 make rust-test    # formatting, clippy and the Rust tests, quickly
 make ci           # every check, as CI runs them
 make              # list all targets
