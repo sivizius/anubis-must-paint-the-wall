@@ -63,6 +63,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `tools/playtest.mjs`         | Automated player; checks that a day is long enough to finish             |
 | `tools/game-driver.mjs`      | Drives the game for the tools, through its debug API                     |
 | `tools/coverage.mjs`         | Summarises the code coverage per crate, and writes the coverage badge    |
+| `tools/package-desktop.sh`   | Packs a desktop build into its release archive (Linux, Windows, macOS)   |
 | `flake.nix`, `nix/`, `*.nix` | Nix packaging, the build of the site, and the development shell          |
 | `.github/`                   | CI, GitHub Pages deployment, releases and issue/PR templates             |
 | `wiki/`                      | The GitHub wiki; published by a workflow, so edit it here                |

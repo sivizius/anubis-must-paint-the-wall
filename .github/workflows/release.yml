@@ -1,8 +1,9 @@
 name: Release
 
 # Pushing a tag vX.Y.Z creates the GitHub release for that version, with the
-# notes from its CHANGELOG.md section, the playable site as a zip archive, and
-# the gameplay animation (animated WebP).
+# notes from its CHANGELOG.md section, the playable site as a zip archive, the
+# gameplay animation (animated WebP), the desktop app for Linux, Windows and
+# macOS (desktop.yml), and the SHA-256 checksums of all of them (SHA256SUMS).
 on:
   push:
     tags: ["v*.*.*"]
@@ -15,8 +16,13 @@ jobs:
     name: CI
     uses: ./.github/workflows/ci.yml
 
-  release:
+  desktop:
+    name: Desktop
     needs: checks
+    uses: ./.github/workflows/desktop.yml
+
+  release:
+    needs: [checks, desktop]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -42,6 +48,23 @@ jobs:
           cp -r dist "$name"
           cp LICENSE README.md CHANGELOG.md CREDITS.md "$name/"
           zip -qr "$name.zip" "$name"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: desktop
+      - name: Check the desktop archives and write the checksums
+        run: |
+          set -euo pipefail
+          mv desktop/* .
+          for target in x86_64-unknown-linux-gnu.tar.gz aarch64-unknown-linux-gnu.tar.gz \
+            x86_64-pc-windows-msvc.zip universal-apple-darwin.zip; do
+            test -f "anubis-must-paint-the-wall-v${VERSION}-${target}" \
+              || { echo "::error::The desktop archive ${target} is missing (not at ${VERSION}?)"; exit 1; }
+          done
+          sha256sum anubis-must-paint-the-wall-v"${VERSION}".zip anubis-must-paint-the-wall-v"${VERSION}"-* \
+            "gameplay-v${VERSION}.webp" > SHA256SUMS
+          cat SHA256SUMS
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,4 +76,6 @@ jobs:
             --notes-file release-notes.md \
             --verify-tag \
             "anubis-must-paint-the-wall-v${VERSION}.zip" \
-            "gameplay-v${VERSION}.webp"
+            anubis-must-paint-the-wall-v"${VERSION}"-* \
+            "gameplay-v${VERSION}.webp" \
+            SHA256SUMS

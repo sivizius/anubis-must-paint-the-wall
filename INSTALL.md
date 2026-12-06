@@ -53,6 +53,61 @@ pinned in `flake.lock`.
 
 ## Desktop app
 
+From version 2.0.0, every [release](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest) has
+the desktop app for Linux, Windows and macOS, ready to play: download the archive for your system, unpack it and
+start the game. Each archive holds one folder with the program, a `README.txt`, the game's licence (`LICENSE`), the
+credits of the sounds, melodies and font (`CREDITS.md`) and the font's licence (`OFL.txt`). `SHA256SUMS` lists the
+checksums of all downloads (`sha256sum --check --ignore-missing SHA256SUMS`).
+
+| System                                        | Download                                                             |
+| --------------------------------------------- | -------------------------------------------------------------------- |
+| Linux, x86_64 (most PCs)                      | `anubis-must-paint-the-wall-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz`  |
+| Linux, aarch64 (64-bit ARM)                   | `anubis-must-paint-the-wall-vX.Y.Z-aarch64-unknown-linux-gnu.tar.gz` |
+| Windows 10 or 11, x86_64                      | `anubis-must-paint-the-wall-vX.Y.Z-x86_64-pc-windows-msvc.zip`       |
+| macOS 11 or later, Apple silicon and Intel    | `anubis-must-paint-the-wall-vX.Y.Z-universal-apple-darwin.zip`       |
+
+### Linux
+
+```sh
+tar xzf anubis-must-paint-the-wall-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz
+cd anubis-must-paint-the-wall-vX.Y.Z-x86_64-unknown-linux-gnu
+./anubis-must-paint-the-wall
+```
+
+It runs on distributions with glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 and their successors), with
+X11 or Wayland. It links against ALSA (`libasound.so.2`) and libudev (`libudev.so.1`), and loads the libraries of
+the session when it starts: libX11, libXcursor, libXi, libXrandr and libxkbcommon-x11 on X11, libwayland-client and
+libxkbcommon on Wayland. Desktop systems have them all; on Debian or Ubuntu, for example:
+
+```sh
+sudo apt install libasound2t64 libudev1 libx11-6 libxcursor1 libxi6 libxrandr2 libxkbcommon-x11-0 libwayland-client0
+```
+
+Without a sound card, the game stays silent. The `README.txt` shows how to install the program, its `.desktop`
+file and icon for your user, so that it appears among your applications. With Nix, `nix run
+github:sivizius/anubis-must-paint-the-wall/vX.Y.Z#desktop` builds and plays the same version.
+
+### Windows
+
+Unpack the zip archive (right-click → *Extract All…*) and double-click `anubis-must-paint-the-wall.exe`. The program
+is not signed, so Microsoft Defender SmartScreen may warn about an unrecognised app from an unknown publisher:
+choose *More info*, then *Run anyway*. It opens no console window; started from a terminal, `--help` and errors show
+in a message box, or in the terminal when redirected (`anubis-must-paint-the-wall.exe --help | more`).
+
+### macOS
+
+Unpack the zip archive (Safari does that by itself) and move *Anubis MUST Paint the Wall.app* to *Applications*.
+The app is ad-hoc signed but not notarised by Apple, so the first time, macOS refuses to open it, as it cannot check
+it for malicious software. Either right-click (or Control-click) the app, choose *Open* and confirm with *Open*; on
+macOS 15 and later, try to open it once, then choose *Open Anyway* under *System Settings → Privacy & Security*.
+Or remove the quarantine flag in the Terminal:
+
+```sh
+xattr -d com.apple.quarantine "/Applications/Anubis MUST Paint the Wall.app"
+```
+
+### Build it yourself
+
 `crates/game-desktop` is the game as a native program (`anubis-must-paint-the-wall`): a window opened with
 [winit](https://github.com/rust-windowing/winit), frames drawn on the CPU with tiny-skia and shown with
 [softbuffer](https://github.com/rust-windowing/softbuffer), gamepads and their rumble with
@@ -66,9 +121,12 @@ cargo run --profile desktop --package game-desktop           # from a checkout, 
 
 `--full-screen` starts in full screen; `--help` lists the controls. Built with Nix, the program finds the X11 and
 Wayland libraries it loads at run time through its run path, so it runs straight from the Nix store. Built with
-cargo elsewhere, Linux needs `pkg-config` and libudev to build (for the gamepads), and at run time libX11, libXcursor,
-libXi, libXrandr, libxcb and libxkbcommon (X11) or libwayland-client and libxkbcommon (Wayland), which desktop
-systems have anyway. Windows and macOS need nothing besides the Rust toolchain.
+cargo elsewhere, Linux needs `pkg-config`, the ALSA headers (for the sound) and libudev (for the gamepads) to
+build, e.g. `sudo apt install pkg-config libasound2-dev libudev-dev`, and at run time the libraries listed above.
+macOS needs nothing besides the Rust toolchain; Windows needs the MSVC build tools and the Windows SDK, whose
+resource compiler builds the icon into the `.exe`. Release builds on Windows are GUI programs without a console
+window; debug builds keep theirs. `tools/package-desktop.sh` packs a build into the release archive (see the
+[maintainer handbook](wiki/Maintainer-Handbook.md#desktop-builds)).
 
 Use the `desktop` profile (optimised for speed): the frames are drawn on the CPU, about 7 ms for 1280 × 720 and
 15 ms for 1920 × 1080 here. Larger windows are drawn at half the size (or less) and shown enlarged.
