@@ -5,6 +5,7 @@
 [![Install as a web app](https://img.shields.io/badge/install-as%20a%20web%20app-5a0fc8?logo=pwa&logoColor=white)](INSTALL.md#install-it-as-a-web-app)
 [![CI](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/ci.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/ci.yml)
 [![Deploy](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://sivizius.github.io/anubis-must-paint-the-wall/coverage/badge.json)](https://sivizius.github.io/anubis-must-paint-the-wall/coverage/)
 [![Licence: EUPL-1.2](https://img.shields.io/badge/licence-EUPL--1.2-003399)](LICENSE)
 [![Nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](flake.nix)
 [![Made with Rust and WebAssembly](https://img.shields.io/badge/made%20with-Rust%20%2B%20WebAssembly-dea584?logo=rust&logoColor=white)](docs/adr/0001-rust-wasm.md)

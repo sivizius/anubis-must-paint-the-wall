@@ -57,6 +57,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 | `tools/playtest.mjs`         | Automated player; checks that a day is long enough to finish             |
 | `tools/record-gameplay.mjs`  | Records the README's gameplay GIF in headless Chromium                   |
 | `tools/game-driver.mjs`      | Drives the game for the tools, through its debug API                     |
+| `tools/coverage.mjs`         | Summarises the code coverage per crate, and writes the coverage badge    |
 | `flake.nix`, `nix/`, `*.nix` | Nix packaging, the build of the site, and the development shell          |
 | `.github/`                   | CI, GitHub Pages deployment, releases and issue/PR templates             |
 | `wiki/`                      | The GitHub wiki; published by a workflow, so edit it here                |
@@ -78,6 +79,7 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
   change makes that fail, the game got harder; adjust the day length (measure with `node tools/playtest.mjs`).
 - **Tests:** add or update Rust tests for gameplay and drawing changes: unit tests next to the code, gameplay
   tests in `crates/game-core/tests/`. `cargo test` (or `make rust-test`) runs them quickly.
+- **Coverage:** see [Code coverage](#code-coverage) below; it must never drop.
 - **Gameplay GIF:** the deployment records it from the scripted demo in `tools/record-gameplay.mjs` and
   publishes it with the game. If a change breaks the demo, update the demo; `make gif` records it locally.
 - **Assets:** new recordings or melodies must be public domain or CC0 (or clearly licensed without NC/ND terms),
@@ -94,8 +96,44 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 5. Fill in the pull request template.
 
 `make ci` runs every check locally, in the same pinned Nix environment as GitHub: the tests, the hooks, the Rust
-build with clippy and the size budget, the licences, the GIF and the playtest. GitHub runs the same checks for every
-release, not for every pull request. For quick feedback, `make check` runs only the JavaScript tests.
+build with clippy and the size budget, the licences, the coverage, the GIF and the playtest. GitHub runs the same
+checks for every release, not for every pull request. For quick feedback, `make check` runs only the JavaScript
+tests.
+
+## Code coverage
+
+`make coverage` runs the Rust tests natively with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov)
+(in the dev shell) and counts which lines they run. It prints the line coverage per crate and writes:
+
+- `target/coverage/html/index.html`: the report, with every line marked as covered or not;
+- `target/coverage/lcov.info`: the same in LCOV format, for editors that show coverage next to the code;
+- `target/coverage/summary.json`, `summary.md` and `badge.json`: the totals, the table and the README's badge.
+
+The deployment publishes the report of `main` at <https://sivizius.github.io/anubis-must-paint-the-wall/coverage/>,
+and the badge reads `coverage/badge.json` from there.
+
+**The threshold.** 100 % is not the goal, but the coverage must never drop: `make coverage` (and so `make ci`, the
+deployment and the release CI) fails if the line coverage is below `COVERAGE_MIN` in the `Makefile`, the coverage
+measured when it was last raised, rounded down to a whole per cent. When your change raises the coverage, raise
+`COVERAGE_MIN` to the new total, rounded down, in the same pull request. Never lower it: test the new code instead.
+
+**What isn't measured.** The browser glue in `game-web` calls `web-sys` and `js-sys` at run time, which only works
+in a browser (natively, those calls panic), so it can't be tested natively, and coverage tools can't measure code
+that runs as WebAssembly. These files are left out of the report (`COVERAGE_GLUE` in the `Makefile`):
+
+| Files in `crates/game-web/src/`                                                              | What they do in the browser                                   |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `lib.rs`, `app.rs`                                                                           | Start the game and connect it to the page                     |
+| `events.rs`, `force_touch.rs`, `full_screen.rs`                                              | Listen to browser events, deep presses and the Fullscreen API |
+| `js.rs`, `storage.rs`, `share.rs`                                                            | Optional browser APIs, `localStorage` and the Web Share API   |
+| `audio/mod.rs`, `effects.rs`, `instruments.rs`, `library.rs`, `media_session.rs`, `music.rs` | Web Audio: nodes, decoding, scheduling, media controls        |
+| `device/mod.rs`, `vibration.rs`, `wake_lock.rs`                                              | Vibration, gamepad rumble and the Screen Wake Lock API        |
+
+Their logic, as far as it can be, lives in files that are measured: the input (`input/`), the melodies'
+arrangement and the cues (`audio/`), rumble patterns (`device/rumble.rs`). Files that mix glue with tested logic
+(`canvas.rs`, `page.rs`, `debug.rs`, `main_loop.rs`, `audio/output.rs`, …) are measured as they are, glue
+included; moving logic out of the glue is a good way to raise the coverage. Leave out a new file only if it is
+glue in the same sense, add it to `COVERAGE_GLUE` and to this table.
 
 ## Licence
 

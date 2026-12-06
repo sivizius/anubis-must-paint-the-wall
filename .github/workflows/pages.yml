@@ -27,6 +27,14 @@ jobs:
         run: nix develop --command make dist
       - name: Record the gameplay GIF for the README
         run: nix develop --command make gif
+      # Only measured and published here: the threshold is enforced by `make ci` and the
+      # release CI, so a drop in coverage never stops the game itself from being deployed.
+      - name: Measure the code coverage
+        run: nix develop --command make coverage COVERAGE_MIN=0
+      - name: Publish the coverage report at /coverage/, with the badge for the README
+        run: |
+          cp -r target/coverage/html dist/coverage
+          cp target/coverage/badge.json dist/coverage/badge.json
       - name: Send the old preview at /rust/ to the game
         run: |
           mkdir -p dist/rust
