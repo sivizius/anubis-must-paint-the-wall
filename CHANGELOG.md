@@ -9,6 +9,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- The Rust/WebAssembly rewrite has begun: a Cargo workspace with `game-core` and `game-web`, built and checked by
+  Nix and CI (formatting, clippy, tests, licences, size budget), and previewed at `/rust/` on GitHub Pages.
+
 - After holding the cat for 30 seconds, Anubis sits down cross-legged and pets it. Moving makes him stand up again,
   still holding the cat.
 

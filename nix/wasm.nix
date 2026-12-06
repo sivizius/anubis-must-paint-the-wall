@@ -1,0 +1,92 @@
+# The Rust version of the game, compiled to WebAssembly, as a static site.
+# Building it also checks formatting, clippy and the Rust tests, and the size
+# budget of the .wasm (see docs/adr/0001-rust-wasm.md).
+{
+  lib,
+  stdenv,
+  rustPlatform,
+  cargo,
+  rustc,
+  clippy,
+  rustfmt,
+  lld,
+  wasm-bindgen-cli,
+  binaryen,
+}:
+
+let
+  # The .wasm may not grow beyond this, after wasm-opt.
+  sizeBudget = 300 * 1024;
+in
+stdenv.mkDerivation {
+  pname = "anubis-must-paint-the-wall-wasm";
+  version = (lib.importTOML ../Cargo.toml).workspace.package.version;
+
+  src = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ../Cargo.toml
+      ../Cargo.lock
+      ../crates
+      ../style.css
+      ../icons
+    ];
+  };
+
+  cargoDeps = rustPlatform.importCargoLock { lockFile = ../Cargo.lock; };
+
+  nativeBuildInputs = [
+    rustPlatform.cargoSetupHook
+    cargo
+    rustc
+    clippy
+    rustfmt
+    lld
+    wasm-bindgen-cli
+    binaryen
+  ];
+
+  buildPhase = ''
+    runHook preBuild
+    cargo build --offline --release --target wasm32-unknown-unknown --package game-web
+    wasm-bindgen --target web --no-typescript --out-dir pkg \
+      target/wasm32-unknown-unknown/release/game_web.wasm
+    wasm-opt -Oz \
+      --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext \
+      --enable-mutable-globals --enable-reference-types --enable-multivalue \
+      pkg/game_web_bg.wasm -o pkg/game_web_bg.wasm
+    runHook postBuild
+  '';
+
+  doCheck = true;
+  checkPhase = ''
+    runHook preCheck
+    cargo fmt --all --check
+    cargo clippy --offline --workspace --all-targets -- --deny warnings
+    cargo test --offline --workspace
+    size=$(stat --format=%s pkg/game_web_bg.wasm)
+    echo "game_web_bg.wasm: $size bytes (budget: ${toString sizeBudget})"
+    if [ "$size" -gt ${toString sizeBudget} ]; then
+      echo "The .wasm is larger than its size budget." >&2
+      exit 1
+    fi
+    runHook postCheck
+  '';
+
+  installPhase = ''
+    runHook preInstall
+    site=$out/share/anubis-must-paint-the-wall-wasm
+    mkdir -p $site
+    cp crates/game-web/www/index.html style.css $site/
+    cp -r icons $site/
+    cp pkg/game_web.js pkg/game_web_bg.wasm $site/
+    runHook postInstall
+  '';
+
+  meta = {
+    description = "Anubis MUST Paint the Wall, the Rust/WebAssembly version (preview)";
+    homepage = "https://github.com/sivizius/anubis-must-paint-the-wall";
+    license = lib.licenses.eupl12;
+    platforms = lib.platforms.all;
+  };
+}
