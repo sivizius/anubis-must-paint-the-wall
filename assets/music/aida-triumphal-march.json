@@ -1,0 +1,261 @@
+{
+  "title": "Triumphal March (Gloria all’Egitto), trumpet theme",
+  "source": {
+    "author": "Giuseppe Verdi",
+    "work": "Aida (1871), Act II, scene 2, “Marcia trionfale”",
+    "edition": "“March from Aida”, piano arrangement by Edwin Vaile McIntyre, St. Louis: Thiebes-Stierlin Music Co., 1903 (plate 1589-4), scanned by Washington University in St. Louis, Gaylord Music Library",
+    "url": "https://archive.org/details/b10010178",
+    "figure": "“Tempo di marcia”, p. 2 last system to p. 3 system 4, right hand (top voice only)",
+    "licence": "Public domain"
+  },
+  "key_signature": "four flats (A♭ major)",
+  "tempo_bpm": 72,
+  "tempo_note": "printed as “M.M. ♩ = 72” in the arrangement",
+  "time_signature": [
+    4,
+    4
+  ],
+  "pickup_beats": 0.0,
+  "notes": [
+    {
+      "pitch": "Ab4",
+      "beats": 3.0
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Eb4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Db5",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 1.0
+    },
+    {
+      "pitch": null,
+      "beats": 1.0
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.75
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.25
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 0.5
+    },
+    {
+      "pitch": null,
+      "beats": 0.5
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.75
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.75
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 0.75
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 3.25
+    },
+    {
+      "pitch": "Eb4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 3.0
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Eb4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Db5",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 1.0
+    },
+    {
+      "pitch": null,
+      "beats": 1.0
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.75
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.25
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 0.5
+    },
+    {
+      "pitch": null,
+      "beats": 0.5
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.75
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.75
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.25
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Bb4",
+      "beats": 0.333333
+    },
+    {
+      "pitch": "Ab4",
+      "beats": 1.0
+    },
+    {
+      "pitch": null,
+      "beats": 3.0
+    }
+  ]
+}

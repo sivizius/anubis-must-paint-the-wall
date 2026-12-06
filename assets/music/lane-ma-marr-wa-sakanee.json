@@ -1,0 +1,130 @@
+{
+  "title": "Má marr wa-sakánee habeebee",
+  "translation": "My love passed not, but gave me sherbet of sugar to drink",
+  "source": {
+    "author": "Edward William Lane",
+    "work": "An Account of the Manners and Customs of the Modern Egyptians (1836), chapter XVIII, “Music”",
+    "edition": "Project Gutenberg eBook #70796",
+    "url": "https://www.gutenberg.org/files/70796/70796-h/70796-h.htm",
+    "figure": "“Songs”, No. 3, p. 341 of the printed edition",
+    "images": [
+      "images/p3410a_music.jpg",
+      "images/p3410b_music.jpg",
+      "images/p3410c_music.jpg"
+    ],
+    "licence": "Public domain"
+  },
+  "key_signature": "one sharp (no F occurs in the tune)",
+  "tempo_bpm": 88,
+  "time_signature": [
+    4,
+    4
+  ],
+  "pickup_beats": 1.0,
+  "notes": [
+    {
+      "pitch": "A4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "B4",
+      "beats": 1.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "A4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "B4",
+      "beats": 1.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "A4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "B4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "B4",
+      "beats": 1.0
+    },
+    {
+      "pitch": null,
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.0
+    },
+    {
+      "pitch": "D5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "E5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "B4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "A4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "B4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "D5",
+      "beats": 0.5
+    },
+    {
+      "pitch": "B4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "B4",
+      "beats": 1.0
+    },
+    {
+      "pitch": "C5",
+      "beats": 1.5
+    },
+    {
+      "pitch": "A4",
+      "beats": 0.5
+    },
+    {
+      "pitch": "G4",
+      "beats": 1.0
+    }
+  ]
+}
