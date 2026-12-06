@@ -1,0 +1,20 @@
+{
+  "name": "anubis-must-paint-the-wall",
+  "version": "1.0.0",
+  "description": "A tiny browser game: Anubis must paint the wall, and the cat must not knock over the bucket.",
+  "private": true,
+  "license": "EUPL-1.2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sivizius/anubis-must-paint-the-wall.git"
+  },
+  "homepage": "https://sivizius.github.io/anubis-must-paint-the-wall/",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check game.js && npm test",
+    "gif": "node tools/record-gameplay.mjs"
+  }
+}
