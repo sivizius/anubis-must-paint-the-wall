@@ -30,6 +30,7 @@ on every commit:
 - **linting:** [Biome](https://biomejs.dev/) for JavaScript, CSS and JSON (configured in `biome.json`),
   actionlint, markdownlint, nixfmt, deadnix, statix and editorconfig-checker
 - **secrets:** [gitleaks](https://github.com/gitleaks/gitleaks) scans the staged changes
+- **British English:** [typos](https://github.com/crate-ci/typos) checks the documentation and commit messages
 - **hygiene:** final newlines, trailing whitespace, line endings, large files
 
 Run them on everything with `pre-commit run --all-files`. CI runs them as well (`nix flake check`).
@@ -51,6 +52,8 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
 - **Readable code.** Use descriptive names, small functions, and named constants for numbers that mean
   something. Tuning values go into `CFG` at the top of `game.js`.
 - **Style:** 2 spaces, double quotes, semicolons, `const` by default. `.editorconfig` covers the basics.
+- **British English** for all text: documentation, in-game text, comments, commit messages and pull requests
+  (colour, licence, behaviour, centre). Identifiers and web APIs keep their own spelling (`color`, `center`).
 - **Desktop and mobile.** Check that changes to controls or layout work with keyboard, mouse and touch,
   in landscape and portrait.
 - **Tests:** add or update tests in `test/` for gameplay changes. The harness in `test/harness.mjs` runs
@@ -66,7 +69,7 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
 4. Make sure `make check` passes; CI runs it together with `nix flake check`.
 5. Fill in the pull request template.
 
-## License
+## Licence
 
 The project is licensed under the [EUPL-1.2](LICENSE). By contributing, you agree that your contributions
 are licensed under the same licence.
