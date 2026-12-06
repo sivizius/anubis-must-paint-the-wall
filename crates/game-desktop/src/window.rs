@@ -134,6 +134,14 @@ impl Desktop {
             .with_inner_size(INITIAL_SIZE)
             .with_min_inner_size(MINIMUM_SIZE)
             .with_fullscreen(full_screen);
+        // On Windows, the icon built into the .exe (build.rs), also in the title bar and
+        // the taskbar; elsewhere the desktop file (Linux) or the app bundle (macOS) has it.
+        #[cfg(windows)]
+        let attributes = {
+            use winit::platform::windows::IconExtWindows;
+            use winit::window::Icon;
+            attributes.with_window_icon(Icon::from_resource(1, None).ok())
+        };
         let window = Rc::new(event_loop.create_window(attributes)?);
         let context = Context::new(Rc::clone(&window))?;
         let surface = Surface::new(&context, Rc::clone(&window))?;

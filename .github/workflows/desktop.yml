@@ -1,0 +1,146 @@
+name: Desktop
+
+# The native desktop app for Linux, Windows and macOS, built in the `desktop`
+# profile on each platform's runner and packed into its release archive by
+# tools/package-desktop.sh. Each archive is uploaded as an artefact of the run
+# (desktop-<target>). The release workflow calls this one and attaches the
+# archives to the release; started by hand (Actions → Desktop → Run workflow),
+# it builds any branch, to try the archives before tagging a release.
+#
+# The Rust version is the one `nix develop` has (from flake.lock), so the release
+# builds use the compiler that `make ci` checked with.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Rust version and third-party licences
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.rust.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - name: Find the Rust version of the development shell
+        id: rust
+        run: |
+          set -euo pipefail
+          version=$(nix shell --inputs-from . nixpkgs#rustc --command rustc --version | cut -d ' ' -f 2)
+          echo "Rust ${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - name: List the Rust crates in the desktop app and their licences
+        run: nix shell --inputs-from . nixpkgs#cargo nixpkgs#cargo-about --command make third-party-licences
+      - uses: actions/upload-artifact@v4
+        with:
+          name: third-party-licences
+          path: target/THIRD-PARTY-LICENCES.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  build:
+    name: ${{ matrix.target }}
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Built on the oldest Ubuntu runner: the binary needs a glibc at least as
+          # new as the runner's (2.35: Debian 12, Raspberry Pi OS bookworm), and loads
+          # X11 or Wayland at run time.
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-22.04
+            binary: target/desktop/anubis-must-paint-the-wall
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-22.04-arm
+            binary: target/desktop/anubis-must-paint-the-wall
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+            binary: target/desktop/anubis-must-paint-the-wall.exe
+          # Apple silicon and Intel in one binary (lipo), in an app bundle.
+          - target: universal-apple-darwin
+            runner: macos-latest
+            binary: target/universal-apple-darwin/anubis-must-paint-the-wall
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_TERM_COLOR: always
+      RUST_VERSION: ${{ needs.prepare.outputs.rust }}
+      # The oldest macOS the app bundle claims to run on (Info.plist).
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Install the system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            pkg-config libasound2-dev libudev-dev libxkbcommon-dev \
+            xvfb libx11-6 libxcursor1 libxi6 libxrandr2 libxkbcommon-x11-0 libwayland-client0
+      - name: Install Rust
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          if [ "$RUNNER_OS" = macOS ]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          fi
+          rustc --version
+      - name: Build
+        if: runner.os != 'macOS'
+        run: cargo build --locked --profile desktop --package game-desktop
+      - name: Build (Apple silicon and Intel, joined with lipo)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --locked --profile desktop --package game-desktop --target "$target"
+          done
+          mkdir -p target/universal-apple-darwin
+          lipo -create -output "${{ matrix.binary }}" \
+            target/aarch64-apple-darwin/desktop/anubis-must-paint-the-wall \
+            target/x86_64-apple-darwin/desktop/anubis-must-paint-the-wall
+          lipo -info "${{ matrix.binary }}"
+      - name: Check that it starts
+        run: |
+          set -euo pipefail
+          # Piped, so that the Windows build (no console of its own) prints too.
+          "${{ matrix.binary }}" --version | cat
+          if [ "$RUNNER_OS" = Linux ]; then
+            # The libraries it needs, and the newest glibc symbol it uses.
+            ldd "${{ matrix.binary }}"
+            objdump -T "${{ matrix.binary }}" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1
+            # Plays for five seconds on a virtual X11 screen, without sound;
+            # `timeout` ends it (status 124) unless it stopped before.
+            status=0
+            xvfb-run --auto-servernum timeout 5 "${{ matrix.binary }}" || status=$?
+            if [ "$status" -ne 124 ]; then
+              echo "::error::The game stopped (status ${status}) instead of running."
+              exit 1
+            fi
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: third-party-licences
+          path: target
+      - name: Pack
+        run: |
+          set -euo pipefail
+          archive=$(tools/package-desktop.sh "$VERSION" "${{ matrix.target }}" "${{ matrix.binary }}")
+          echo "ARCHIVE=${archive}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+          retention-days: 14

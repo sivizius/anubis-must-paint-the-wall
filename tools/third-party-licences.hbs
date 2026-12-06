@@ -1,0 +1,31 @@
+Third-party licences of Anubis MUST Paint the Wall (desktop app)
+================================================================
+
+The desktop app is built from the Rust crates listed below, each under the
+licence or licences given with it; the licence texts follow. The game itself is
+under the EUPL-1.2 (LICENSE). The sounds, melodies and the font are listed in
+CREDITS.md; the font's licence is in OFL.txt.
+
+Not every crate is used on every system: the list covers Linux, Windows and
+macOS. Generated with cargo-about (`make third-party-licences`).
+
+Crates
+------
+
+{{#each crates}}
+- {{{package.name}}} {{{package.version}}}: {{{license}}}
+{{/each}}
+
+Licence texts
+-------------
+{{#each licenses}}
+
+================================================================================
+{{{name}}} ({{{id}}}), used by:
+{{#each used_by}}
+  - {{{crate.name}}} {{{crate.version}}}
+{{/each}}
+--------------------------------------------------------------------------------
+
+{{{text}}}
+{{/each}}

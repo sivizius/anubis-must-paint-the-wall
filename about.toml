@@ -1,0 +1,29 @@
+# cargo-about: the licences of the Rust crates in the desktop app, for the
+# THIRD-PARTY-LICENCES.txt in its release archives (`make third-party-licences`).
+# The same licences that `cargo deny` accepts (deny.toml).
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  "MPL-2.0",
+  "BSL-1.0",
+]
+# Every platform the archives are built for, so that crates used on only one of
+# them are listed too.
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-pc-windows-msvc",
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+]
+# Only what is built into the program: not the dependencies of build scripts or tests.
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+# Our own crates are under the EUPL-1.2, in LICENSE.
+private = { ignore = true }

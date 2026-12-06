@@ -77,7 +77,9 @@ make serve                                           # the same from a checkout,
 ## Desktop
 
 The game also runs as a native desktop app: a window of its own, no browser and no web view, native Rust from the
-game logic to the pixels. On Linux (X11 or Wayland) and macOS, with Nix:
+game logic to the pixels. Download it for Linux (x86_64 and aarch64), Windows or macOS (Apple silicon and Intel)
+from the [releases](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest), unpack it and play;
+[INSTALL.md](INSTALL.md#desktop-app) explains each system. On Linux (X11 or Wayland) and macOS, with Nix:
 
 ```sh
 nix run github:sivizius/anubis-must-paint-the-wall#desktop
@@ -86,7 +88,7 @@ nix run github:sivizius/anubis-must-paint-the-wall#desktop
 It plays like the browser version, with the same controls for the keyboard, the mouse and gamepads (`F` or `F11`
 for full screen), rumbles the gamepad while Anubis holds the cat, pauses when its window loses the focus, and
 remembers the paint and the switches in your configuration directory. **Share** copies the line and the link to the
-clipboard. The desktop app has no sound yet.
+clipboard. It plays the music and sound effects natively (ALSA on Linux, WASAPI on Windows, Core Audio on macOS).
 
 See [INSTALL.md](INSTALL.md) for all the ways to run, build and host it. The
 [wiki](https://github.com/sivizius/anubis-must-paint-the-wall/wiki) has a player guide with a strategy, background on
