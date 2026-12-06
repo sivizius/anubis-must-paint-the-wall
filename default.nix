@@ -3,4 +3,4 @@
   pkgs ? import ./nix/pinned-nixpkgs.nix { },
 }:
 
-pkgs.callPackage ./nix/package.nix { }
+pkgs.callPackage ./nix/wasm.nix { }

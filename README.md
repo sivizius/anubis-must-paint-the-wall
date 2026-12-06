@@ -7,8 +7,8 @@
 [![Deploy](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml)
 [![Licence: EUPL-1.2](https://img.shields.io/badge/licence-EUPL--1.2-003399)](LICENSE)
 [![Nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](flake.nix)
-[![Vanilla JS](https://img.shields.io/badge/made%20with-vanilla%20JS-f7df1e?logo=javascript&logoColor=black)](game.js)
-[![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
+[![Made with Rust and WebAssembly](https://img.shields.io/badge/made%20with-Rust%20%2B%20WebAssembly-dea584?logo=rust&logoColor=white)](docs/adr/0001-rust-wasm.md)
+[![Dependencies: licence-checked](https://img.shields.io/badge/dependencies-licence--checked-brightgreen)](deny.toml)
 
 ![Gameplay: Anubis paints the trans pride flag onto the wall from the ladder, refills his brush and carries the cat back to its bed](https://sivizius.github.io/anubis-must-paint-the-wall/gameplay.gif)
 
@@ -49,11 +49,12 @@ On phones, landscape gives the biggest view.
 
 ## Running it locally
 
-The game is a handful of static files with no build step and no dependencies. Open `index.html` in a browser, or:
+The game is written in Rust and runs in the browser as WebAssembly: a handful of static files, nothing to install
+for players. To run it locally, serve it over HTTP (browsers don't load WebAssembly from files opened directly):
 
 ```sh
-make serve        # or: python3 -m http.server
-nix run github:sivizius/anubis-must-paint-the-wall
+nix run github:sivizius/anubis-must-paint-the-wall   # build and serve it, on http://localhost:8000
+make serve                                           # the same from a checkout, in `nix develop`
 ```
 
 See [INSTALL.md](INSTALL.md) for all the ways to run, build and host it. The
