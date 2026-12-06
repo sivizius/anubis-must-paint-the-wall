@@ -13,4 +13,12 @@ if [ -z "${notes//[[:space:]]/}" ]; then
   echo "CHANGELOG.md has no section for ${version}" >&2
   exit 1
 fi
-printf '%s\n' "$notes"
+# GitHub shows every line break in release notes, so join the lines that
+# CHANGELOG.md wraps: list item continuations and paragraph lines.
+printf '%s\n' "$notes" | awk '
+  function flush() { if (line != "") print line; line = "" }
+  /^$/ { flush(); print ""; next }
+  /^(#|- |\[)/ { flush(); line = $0; next }
+  { sub(/^ +/, ""); line = (line == "") ? $0 : line " " $0 }
+  END { flush() }
+' | sed '/./,$!d' # no leading empty lines
