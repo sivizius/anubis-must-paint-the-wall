@@ -10,11 +10,11 @@ Only the latest version on the `main` branch, which is also what runs on
 
 ## Reporting a vulnerability
 
-**Please do not open a public issue for security problems.**
+We do security in the open. Found a problem? Tell everyone:
 
-Report it privately through GitHub instead:
-[**Report a vulnerability**](https://github.com/sivizius/anubis-must-paint-the-wall/security/advisories/new)
-(under *Security → Advisories* in the repository).
+- [**open a public issue**](https://github.com/sivizius/anubis-must-paint-the-wall/issues/new?template=security.yml)
+  with the security template, and/or
+- post about it on the Fediverse. Shitposts are welcome; a link to the issue helps us find it.
 
 Please include:
 
@@ -22,12 +22,16 @@ Please include:
 - steps to reproduce it, and
 - affected files, browsers or versions, if you know them.
 
-You can expect an acknowledgement within a week. Once the problem is confirmed and fixed, it will be
-published as a security advisory, crediting you unless you prefer otherwise.
+You can expect a reply within a week, and a fix as soon as one is ready. You'll be credited unless you prefer
+otherwise.
+
+Prefer to keep it quiet until it's fixed? That's fine too:
+[report it privately](https://github.com/sivizius/anubis-must-paint-the-wall/security/advisories/new)
+through GitHub (*Security → Advisories*).
 
 ## In scope
 
-- The game itself (`index.html`, `game.js`, `style.css`) and its deployment on GitHub Pages
+- The game itself (page, game code, styles, web app files) and its deployment on GitHub Pages
 - The GitHub Actions workflows and the Nix packaging in this repository
 
 Problems in browsers, GitHub, or Nix itself should be reported to those projects.

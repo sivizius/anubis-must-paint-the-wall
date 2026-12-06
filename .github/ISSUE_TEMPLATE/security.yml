@@ -1,0 +1,39 @@
+name: Security problem
+description: Report a security problem, in public. We do security in the open.
+labels: [security]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Security problems are handled in the open here; see
+        [SECURITY.md](https://github.com/sivizius/anubis-must-paint-the-wall/blob/main/SECURITY.md).
+        Feel free to post about it on the Fediverse as well.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's the problem?
+      description: What is wrong, and what could an attacker do with it?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: affected
+    attributes:
+      label: Affected files, browsers or versions
+      placeholder: e.g. sw.js, all browsers, since v1.0.0
+  - type: input
+    id: fediverse
+    attributes:
+      label: Fediverse post
+      description: If you posted about it, a link helps us join the conversation.
+  - type: checkboxes
+    id: credit
+    attributes:
+      label: Credit
+      options:
+        - label: Please credit me in the fix and release notes.
