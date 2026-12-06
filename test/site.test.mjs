@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-const root = new URL("../", import.meta.url);
+// The page and its static files; the build adds the compiled game next to them.
+const root = new URL("../crates/game-web/www/", import.meta.url);
+const GENERATED = ["game_web.js", "game_web_bg.wasm"];
+const exists = (file) => GENERATED.includes(file) || existsSync(new URL(file, root));
 const html = readFileSync(new URL("index.html", root), "utf8");
 
 describe("index.html", () => {
   it("references files that exist", () => {
     const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
     assert.ok(refs.length > 0);
-    for (const ref of refs) assert.ok(existsSync(new URL(ref, root)), `${ref} is missing`);
+    for (const ref of refs) assert.ok(exists(ref), `${ref} is missing`);
   });
 
   it("contains the elements the game looks up", () => {
@@ -34,13 +37,13 @@ describe("web app", () => {
     const sizes = manifest.icons.map((icon) => icon.sizes);
     assert.ok(sizes.includes("192x192") && sizes.includes("512x512"), "192 and 512 pixel icons");
     assert.ok(manifest.icons.some((icon) => icon.purpose === "maskable"), "a maskable icon");
-    for (const icon of manifest.icons) assert.ok(existsSync(new URL(icon.src, root)), `${icon.src} is missing`);
+    for (const icon of manifest.icons) assert.ok(exists(icon.src), `${icon.src} is missing`);
   });
 
   it("caches every file the game needs for offline play", () => {
     const cached = [...serviceWorker.matchAll(/"\.\/([^"]*)"/g)].map((m) => m[1]).filter(Boolean);
-    for (const file of cached) assert.ok(existsSync(new URL(file, root)), `cached ${file} is missing`);
-    for (const file of ["index.html", "game.js", "style.css", "manifest.webmanifest"]) {
+    for (const file of cached) assert.ok(exists(file), `cached ${file} is missing`);
+    for (const file of ["index.html", "game_web.js", "game_web_bg.wasm", "style.css", "manifest.webmanifest"]) {
       assert.ok(cached.includes(file), `${file} is not cached`);
     }
   });

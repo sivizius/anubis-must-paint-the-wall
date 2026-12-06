@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
           grep -q "\"version\": \"${version}\"" package.json || { echo "::error::package.json is not at ${version}"; exit 1; }
-          grep -q "version = \"${version}\";" nix/package.nix || { echo "::error::nix/package.nix is not at ${version}"; exit 1; }
+          grep -q "^version = \"${version}\"$" Cargo.toml || { echo "::error::Cargo.toml is not at ${version}"; exit 1; }
           echo "VERSION=${version}" >> "$GITHUB_ENV"
       - name: Test
         run: nix develop --command make check

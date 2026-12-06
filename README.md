@@ -64,9 +64,10 @@ the ancient Egyptian setting, an FAQ and a maintainer handbook.
 ## Development
 
 ```sh
-nix develop       # or: nix-shell. Optional; you only need Node.js 22+ for the tests
-make test         # run the test suite
-make gif          # record the gameplay GIF into dist/
+nix develop       # or: nix-shell: the Rust toolchain and everything else
+make serve        # build the game and play it on http://localhost:8000
+make rust-test    # formatting, clippy and the Rust tests, quickly
+make ci           # every check, as CI runs them
 make              # list all targets
 ```
 

@@ -1,6 +1,7 @@
 # ADR 0001: Rewrite the game in Rust, compiled to WebAssembly
 
-- **Status:** accepted
+- **Status:** accepted; implemented in v1.1.0. After the switch-over, the JavaScript version and the parity
+  check were removed, and the site's files moved to `crates/game-web/www/`.
 - **Date:** 2026-12-06
 - **Issues:** #41 (this decision), plan in #46
 

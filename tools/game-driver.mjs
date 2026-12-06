@@ -1,7 +1,6 @@
-// One interface for the browser tools to drive either version of the game:
-// the JavaScript version (index.html + game.js, through its globals) and the
-// Rust/WebAssembly version (through its debug API, `window.anubis`, see
-// crates/game-web/src/debug.rs).
+// One interface for the browser tools to drive the game through its debug API
+// (`window.anubis`, see crates/game-web/src/debug.rs). It also supported the
+// JavaScript version of v1.0.0 until that was removed in v1.1.0.
 //
 // The driver lives inside the page as `window.__game`, so scripts that run in
 // the page (the playtest's player, the demo, the parity scenarios) call it
@@ -16,35 +15,30 @@
 //   __game.coverage()       a summary of the paint layer (see below)
 //   __game.unpaintedAreas() where paint is still thin, in areas of 20 × 20 pixels
 //
-// `GameDriver` offers the same from Node. Both versions run with the
-// deterministic time of tools/browser.mjs; `step` drives their own main loops.
+// `GameDriver` offers the same from Node. The game runs with the deterministic
+// time of tools/browser.mjs; `step` drives its main loop.
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const VERSIONS = ["js", "rust"];
-// Where `nix build .#wasm` puts the Rust version's site.
-export const DEFAULT_RUST_SITE = path.join(root, "result", "share", "anubis-must-paint-the-wall-wasm");
+// Where `make site` puts the built game.
+export const DEFAULT_SITE = path.join(root, "result-site", "share", "anubis-must-paint-the-wall");
 
 // ---- Command-line options -------------------------------------------------------------
 
-// Reads `--version js|rust` and `--rust-site DIR` from the arguments; returns them and the
-// remaining arguments.
-export const parseVersionArgs = (args) => {
+// Reads `--site DIR` (the built game, default: what `make site` builds) from the
+// arguments; returns it and the remaining arguments.
+export const parseSiteArgs = (args) => {
   const rest = [];
-  let version = "js";
-  let rustSite = DEFAULT_RUST_SITE;
+  let site = DEFAULT_SITE;
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--version") version = args[++i];
-    else if (args[i].startsWith("--version=")) version = args[i].slice("--version=".length);
-    else if (args[i] === "--rust-site") rustSite = path.resolve(args[++i]);
-    else if (args[i].startsWith("--rust-site=")) rustSite = path.resolve(args[i].slice("--rust-site=".length));
+    if (args[i] === "--site") site = path.resolve(args[++i]);
+    else if (args[i].startsWith("--site=")) site = path.resolve(args[i].slice("--site=".length));
     else rest.push(args[i]);
   }
-  if (!VERSIONS.includes(version)) throw new Error(`unknown version "${version}": use one of ${VERSIONS.join(", ")}`);
-  return { version, rustSite, rest };
+  return { site, rest };
 };
 
 // ---- A static HTTP server for the WASM site ---------------------------------------------
@@ -88,19 +82,17 @@ export const startStaticServer = async (dir) => {
   };
 };
 
-// Where a version of the game can be opened: `{ url, close }`. The Rust version gets its own server.
-export const serveGame = async (version, { rustSite = DEFAULT_RUST_SITE } = {}) => {
-  if (version === "js") return { url: pathToFileURL(path.join(root, "index.html")).href, close: async () => {} };
-  if (!existsSync(path.join(rustSite, "index.html"))) {
-    throw new Error(`no Rust version in ${rustSite}: build it with \`nix build .#wasm\` or pass --rust-site DIR`);
+// Serves the built game over HTTP (browsers don't load WebAssembly from file://): `{ url, close }`.
+export const serveGame = async (site = DEFAULT_SITE) => {
+  if (!existsSync(path.join(site, "index.html"))) {
+    throw new Error(`no game in ${site}: build it with \`make site\` or pass --site DIR`);
   }
-  return startStaticServer(path.resolve(rustSite));
+  return startStaticServer(path.resolve(site));
 };
 
 // ---- The driver inside the page ---------------------------------------------------------
 
-// Shared by both versions: constants of the wall (the same in game.js and game-core's
-// layout.rs) and the helpers built on `paintLayer()`.
+// Constants of the wall (as in game-core's layout.rs) and the helpers built on `paintLayer()`.
 const COMMON_DRIVER = `
   const WALL = { x: 60, y: 40, width: 680, height: 350 };
   const WINDOWS = [
@@ -175,58 +167,7 @@ const COMMON_DRIVER = `
   window.__game = driver;
 `;
 
-// The JavaScript version: its globals, named as in the debug API of the Rust version.
-const JS_DRIVER = `(() => {
-  const readState = () => ({
-    player: {
-      x: player.x,
-      climbHeight: player.climbHeight,
-      state: player.state,
-      facing: player.facing,
-      facingWall: player.facingWall,
-      paint: player.paint,
-      holdingCatFor: player.holdingCatFor
-    },
-    ladder: { x: ladder.x, width: ladder.width, height: ladder.height },
-    cat: { x: cat.x, state: cat.state, facing: cat.facing, sleepTimer: cat.sleepTimer },
-    bucket: { x: bucket.x, knockedOver: bucket.knockedOver, angle: bucket.angle, spill: bucket.spill },
-    bed: { x: bed.x, width: bed.width },
-    game: {
-      over: game.over,
-      outcome: game.outcome,
-      elapsed: game.elapsed,
-      dayProgress: dayProgress(),
-      paintedPercent: game.paintedPercent,
-      sceneTime
-    },
-    paint: { id: paintSelection.id, customColor: CUSTOM_PAINT.color },
-    config: { ...CFG }
-  });
-  // Only what anubis.set accepts, so that a tool cannot do more on one version than on the other.
-  const setState = (patch) => {
-    if (patch.elapsed !== undefined) game.elapsed = patch.elapsed;
-    const pick = (target, source, names) =>
-      names.forEach((name) => source?.[name] !== undefined && (target[name] = source[name]));
-    pick(player, patch.player, ["x", "climbHeight", "paint", "holdingCatFor"]);
-    pick(ladder, patch.ladder, ["x"]);
-    pick(cat, patch.cat, ["x", "sleepTimer"]);
-    pick(CFG, patch.config, Object.keys(CFG));
-  };
-  const pressKeys = (held) => {
-    keys.ArrowLeft = held.has("left");
-    keys.ArrowRight = held.has("right");
-    keys.ArrowUp = held.has("up");
-    keys.ArrowDown = held.has("down");
-    keys.Space = held.has("action");
-  };
-  const selectPaintById = (id) => selectPaint(id);
-  const cyclePaintBy = (step) => cyclePaint(step);
-  const resetGameState = () => resetGame();
-  const readPaintLayer = () => paintCtx.getImageData(0, 0, WALL.width, WALL.height).data;
-  ${COMMON_DRIVER}
-})();`;
-
-// The Rust version, through window.anubis.
+// The game's debug API, wrapped in the driver's interface.
 const RUST_DRIVER = `(() => {
   const readState = () => anubis.state();
   const setState = (patch) => anubis.set(patch);
@@ -250,12 +191,12 @@ const RUST_DRIVER = `(() => {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Waits until the page has started the game: the WASM module loads asynchronously.
-const waitForGame = async (browser, version) => {
-  const ready = version === "js" ? "typeof player === 'object'" : "typeof anubis === 'object' && anubis.state() !== null";
+const waitForGame = async (browser) => {
+  const ready = "typeof anubis === 'object' && anubis.state() !== null";
   for (let attempt = 0; ; attempt++) {
     if (await browser.evaluate(`(() => { try { return ${ready}; } catch { return false; } })()`)) return;
     if (browser.errors.length) throw new Error(`the page failed:\n${browser.errors.join("\n")}`);
-    if (attempt > 200) throw new Error(`the ${version} version did not start`);
+    if (attempt > 200) throw new Error("the game did not start");
     await sleep(50);
   }
 };
@@ -268,17 +209,16 @@ const toLiteral = (value) =>
 
 // The game in a browser tab, from Node.
 export class GameDriver {
-  constructor(browser, version) {
+  constructor(browser) {
     this.browser = browser;
-    this.version = version;
   }
 
   // Opens the game at `url` (from `serveGame`) in `browser` and installs the driver.
-  static async open(browser, version, url, viewport) {
+  static async open(browser, url, viewport) {
     await browser.open(url, viewport);
-    await waitForGame(browser, version);
-    await browser.evaluate(version === "js" ? JS_DRIVER : RUST_DRIVER);
-    return new GameDriver(browser, version);
+    await waitForGame(browser);
+    await browser.evaluate(RUST_DRIVER);
+    return new GameDriver(browser);
   }
 
   evaluate(expression) {

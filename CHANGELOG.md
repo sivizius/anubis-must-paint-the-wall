@@ -31,6 +31,11 @@ Anubis has learnt to pet the cat.
 - Checks run locally and in parallel (`make ci`); GitHub runs them for releases.
 - Release notes join the lines that the changelog wraps.
 
+### Removed
+
+- The JavaScript version (`game.js`) and its tests: the Rust version replaces them. The site's files moved to
+  `crates/game-web/www/`; the old preview address `/rust/` sends visitors to the game.
+
 ## [1.0.0] - 2026-12-06
 
 The first release: Anubis paints the wall in ancient Egypt, racing against the day while keeping the cat away from

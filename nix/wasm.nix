@@ -1,4 +1,4 @@
-# The Rust version of the game, compiled to WebAssembly, as a static site.
+# The game, compiled from Rust to WebAssembly, as a static site plus a launcher.
 # Building it also checks formatting, clippy and the Rust tests, and the size
 # budget of the .wasm (see docs/adr/0001-rust-wasm.md).
 {
@@ -21,7 +21,7 @@ let
   sizeBudget = 300 * 1024;
 in
 stdenv.mkDerivation {
-  pname = "anubis-must-paint-the-wall-wasm";
+  pname = "anubis-must-paint-the-wall";
   version = (lib.importTOML ../Cargo.toml).workspace.package.version;
 
   src = lib.fileset.toSource {
@@ -30,9 +30,6 @@ stdenv.mkDerivation {
       ../Cargo.toml
       ../Cargo.lock
       ../crates
-      ../style.css
-      ../manifest.webmanifest
-      ../icons
     ];
   };
 
@@ -78,10 +75,9 @@ stdenv.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    site=$out/share/anubis-must-paint-the-wall-wasm
+    site=$out/share/anubis-must-paint-the-wall
     mkdir -p $site
-    cp crates/game-web/www/index.html crates/game-web/www/sw.js style.css manifest.webmanifest $site/
-    cp -r icons $site/
+    cp -r crates/game-web/www/. $site/
     cp pkg/game_web.js pkg/game_web_bg.wasm $site/
 
     # A small launcher that serves the site locally (browsers don't load WebAssembly from file://).

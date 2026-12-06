@@ -7,8 +7,7 @@
 //   node tools/playtest.mjs [runs]          measure, with an endless day
 //   node tools/playtest.mjs [runs] --check  fail unless every run wins before nightfall
 //
-// Either version of the game: `--version js` (the default) or `--version rust`
-// (the site from `nix build .#wasm`, or `--rust-site DIR`); see tools/game-driver.mjs.
+// `--site DIR` plays the game built there (default: what `make site` builds).
 //
 // Strategy of the automated player:
 //   1. paint the bottom strip while walking along the wall (and again at the end,
@@ -19,9 +18,9 @@
 //   3. refill the brush before every column,
 //   4. whenever the cat wakes up: drop everything, catch it, carry it to bed.
 import { launchBrowser } from "./browser.mjs";
-import { GameDriver, parseVersionArgs, serveGame } from "./game-driver.mjs";
+import { GameDriver, parseSiteArgs, serveGame } from "./game-driver.mjs";
 
-const { version, rustSite, rest: args } = parseVersionArgs(process.argv.slice(2));
+const { site: siteDir, rest: args } = parseSiteArgs(process.argv.slice(2));
 const check = args.includes("--check");
 const runs = Number(args.find((arg) => /^\d+$/.test(arg)) ?? 5);
 
@@ -144,7 +143,7 @@ window.__play = (maxFrames) => {
 const playOnce = async (run, url) => {
   const browser = await launchBrowser({ seed: 1000 + run * 7919 });
   try {
-    const game = await GameDriver.open(browser, version, url);
+    const game = await GameDriver.open(browser, url);
     await game.evaluate(`window.__check = ${check};`);
     await game.evaluate(PLAYER);
     const result = await game.evaluate("__play(60 * 60 * 20)");
@@ -155,14 +154,14 @@ const playOnce = async (run, url) => {
   }
 };
 
-const site = await serveGame(version, { rustSite });
+const site = await serveGame(siteDir);
 let results;
 try {
   results = await Promise.all(Array.from({ length: runs }, (_, i) => playOnce(i + 1, site.url)));
 } finally {
   await site.close();
 }
-console.log(`The ${version === "js" ? "JavaScript" : "Rust"} version:`);
+console.log("The automated player:");
 results.forEach((result, i) => {
   console.log(`run ${i + 1}: ${result.outcome ?? "unfinished"} after ${result.elapsed.toFixed(1)} s, ${result.painted}% painted`);
   if (result.outcome !== "won") console.log(`  unpainted areas (x,y:samples): ${result.gaps.join(" ")}`);

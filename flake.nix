@@ -37,11 +37,9 @@
     in
     {
       packages = forAllSystems (pkgs: {
-        # The game: the Rust/WebAssembly version, as a static site with a launcher.
-        default = self.packages.${systemOf pkgs}.wasm;
-        wasm = pkgs.callPackage ./nix/wasm.nix { };
-        # The JavaScript version of v1.0.0, until it is removed.
-        js = pkgs.callPackage ./nix/package.nix { };
+        # The game, compiled from Rust to WebAssembly: a static site with a launcher.
+        default = pkgs.callPackage ./nix/wasm.nix { };
+        wasm = self.packages.${systemOf pkgs}.default;
       });
 
       # `nix run` serves the game on http://localhost:8000 (or $PORT).
@@ -59,9 +57,8 @@
       });
 
       checks = forAllSystems (pkgs: {
-        # Building the packages runs the test suites (and, for wasm, fmt and clippy).
-        wasm = self.packages.${systemOf pkgs}.wasm;
-        js = self.packages.${systemOf pkgs}.js;
+        # Building the game runs fmt, clippy, the tests and the size check.
+        default = self.packages.${systemOf pkgs}.default;
         # All pre-commit hooks, run on the whole repository.
         pre-commit = preCommitFor pkgs;
       });

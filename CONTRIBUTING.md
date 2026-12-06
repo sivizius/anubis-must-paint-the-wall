@@ -37,39 +37,38 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 
 ## Project layout
 
-| Path                                      | What it is                                                      |
-| ----------------------------------------- | --------------------------------------------------------------- |
-| `index.html`, `style.css`                 | Page layout, including the on-screen touch controls             |
-| `manifest.webmanifest`, `sw.js`, `icons/` | Web app: manifest, offline service worker, icons                |
-| `game.js`                                 | The whole game: configuration, state, input, update and drawing |
-| `test/`                                   | Tests (Node's built-in test runner, with a fake browser)        |
-| `tools/record-gameplay.mjs`               | Records the README's gameplay GIF in headless Chromium          |
-| `tools/playtest.mjs`                      | Automated player; checks that a day is long enough to finish    |
-| `tools/parity.mjs`                        | Parity check: the same scenarios on the JS and Rust versions    |
-| `tools/game-driver.mjs`                   | Lets the tools drive either version (`--version js\|rust`)      |
-| `flake.nix`, `nix/`, `*.nix`              | Nix packaging and development shell                             |
-| `.github/`                                | CI, GitHub Pages deployment and issue/PR templates              |
-| `wiki/`                                   | The GitHub wiki; published by a workflow, so edit it here       |
-| `Cargo.toml`, `crates/`                   | The Rust rewrite: `game-core`, `game-render`, `game-web`        |
-| `docs/adr/`                               | Architecture decision records                                   |
+| Path                         | What it is                                                               |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `crates/game-core/`          | All game logic, without any browser dependency; tested with `cargo test` |
+| `crates/game-render/`        | All drawing, against a small `Canvas` trait                              |
+| `crates/game-web/`           | The browser layer: main loop, input, storage, the debug API              |
+| `crates/game-web/www/`       | The page, styles, web app manifest, service worker and icons             |
+| `docs/adr/`                  | Architecture decision records                                            |
+| `test/`                      | Tests of the site and the release tooling (Node's test runner)           |
+| `tools/playtest.mjs`         | Automated player; checks that a day is long enough to finish             |
+| `tools/record-gameplay.mjs`  | Records the README's gameplay GIF in headless Chromium                   |
+| `tools/game-driver.mjs`      | Drives the game for the tools, through its debug API                     |
+| `flake.nix`, `nix/`, `*.nix` | Nix packaging, the build of the site, and the development shell          |
+| `.github/`                   | CI, GitHub Pages deployment, releases and issue/PR templates             |
+| `wiki/`                      | The GitHub wiki; published by a workflow, so edit it here                |
 
 ## Guidelines
 
-- **No build step for players.** The published game is plain static files that need nothing installed. The
-  JavaScript version keeps working by opening `index.html`. The Rust/WebAssembly rewrite (v1.1.0, see
-  [ADR 0001](docs/adr/0001-rust-wasm.md)) needs a build, which Nix and CI do; its dependencies must have licences
-  compatible with the EUPL-1.2 (`cargo deny check`).
+- **No build step for players.** The published game is plain static files that need nothing installed. Building
+  it is Nix's job (see [ADR 0001](docs/adr/0001-rust-wasm.md)). Dependencies must have licences compatible with
+  the EUPL-1.2 (`cargo deny check`), and the `.wasm` must stay within its size budget.
 - **Readable code.** Use descriptive names, small functions, and named constants for numbers that mean
-  something. Tuning values go into `CFG` at the top of `game.js`.
-- **Style:** 2 spaces, double quotes, semicolons, `const` by default. `.editorconfig` covers the basics.
+  something. Tuning values go into `Config` in `crates/game-core/src/config.rs`.
+- **Style:** `cargo fmt` and `cargo clippy` (warnings are errors) for Rust; for the JavaScript tools, 2 spaces,
+  double quotes, semicolons, `const` by default. `.editorconfig` covers the basics.
 - **British English** for all text: documentation, in-game text, comments, commit messages and pull requests
   (colour, licence, behaviour, centre). Identifiers and web APIs keep their own spelling (`color`, `center`).
 - **Desktop and mobile.** Check that changes to controls or layout work with keyboard, mouse and touch,
   in landscape and portrait.
 - **Difficulty:** `make ci` runs `make playtest`: an automated player must finish the wall before nightfall. If a
-  change makes that fail, the game got harder; adjust `CFG.dayLength` (measure with `node tools/playtest.mjs`).
-- **Tests:** add or update tests in `test/` for gameplay changes. The harness in `test/harness.mjs` runs
-  the real `game.js` with simulated time and input.
+  change makes that fail, the game got harder; adjust the day length (measure with `node tools/playtest.mjs`).
+- **Tests:** add or update Rust tests for gameplay and drawing changes: unit tests next to the code, gameplay
+  tests in `crates/game-core/tests/`. `cargo test` (or `make rust-test`) runs them quickly.
 - **Gameplay GIF:** the deployment records it from the scripted demo in `tools/record-gameplay.mjs` and
   publishes it with the game. If a change breaks the demo, update the demo; `make gif` records it locally.
 - **Changelog:** add a line to [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.

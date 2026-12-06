@@ -5,44 +5,37 @@ How the project fits together. For setting up and the coding guidelines, see
 
 ## The game
 
-Everything is in `game.js`, in sections from top to bottom:
+The game is written in Rust and compiled to WebAssembly, in three crates (see
+[ADR 0001](https://github.com/sivizius/anubis-must-paint-the-wall/blob/main/docs/adr/0001-rust-wasm.md)):
 
-| Section          | What it does                                                                        |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| Configuration    | `CFG` (tuning values, including `dayLength`), colours, paints, layout constants     |
-| Canvas setup     | Scaling the 800 × 450 view to the screen; the custom colour picker's position       |
-| Game state       | Player, ladder, cat, bucket, game; `resetGame()`                                    |
-| Paint selection  | Paints, stripes, remembering the choice                                             |
-| Input            | Keyboard, pointer, touch controls, gamepads → one set of controls per frame         |
-| Update           | Player states, the cat, painting and coverage, the end of the game                  |
-| Day cycle        | Sky colours, sun and moon positions as a function of the time of day                |
-| Drawing          | The window view, the room, Anubis, the on-screen stats and the end screens          |
-| Main loop        | `update()` then `draw()` on every animation frame                                   |
+- **`game-core`:** all game logic, without any browser dependency: configuration, layout, paints, the paint on
+  the wall and its coverage, player, ladder, cat, the day cycle, outcomes, input mapping and events.
+- **`game-render`:** all drawing, written once against a small `Canvas` trait: the room, the view through the
+  windows, Anubis, the cats, the HUD and the end screens.
+- **`game-web`:** the browser layer: the main loop (fixed 1/60 s steps), keyboard, pointer, touch and gamepad
+  input, storage, the `Canvas` trait on the 2D canvas, and the debug API `window.anubis`.
 
-`index.html` and `style.css` hold the page layout and the touch controls; `manifest.webmanifest`, `sw.js` and
-`icons/` make it an installable web app that works offline.
+`crates/game-web/www/` holds the page, the styles with the touch controls, the web app manifest, the service
+worker (offline play) and the icons. `nix build` (or `make site`) builds the site; its build also runs
+`cargo fmt`, `cargo clippy`, the Rust tests and the size check of the `.wasm`.
 
 ## Tests and tools
 
-- `test/`: Node's built-in test runner. `test/harness.mjs` runs the real `game.js` in a VM with a fake browser,
-  simulated time, seeded randomness, and fake gamepads.
+- **Rust tests** (`cargo test`, `make rust-test`): unit tests next to the code, gameplay tests in
+  `crates/game-core/tests/`, and drawing tests with a recording mock canvas in `game-render`.
+- `test/`: Node tests of the site's files (references, manifest, service worker) and of the release tooling.
 - `tools/browser.mjs`: drives headless Chromium over the DevTools protocol, with time that only moves when told to.
+- `tools/game-driver.mjs`: serves the built game over HTTP and drives it through its debug API.
 - `tools/record-gameplay.mjs` (`make gif`): records the README's GIF from a scripted demo.
 - `tools/playtest.mjs` (`make playtest`): an automated player. Without `--check` it measures how long a game
   takes; with it, it fails unless every game is won before nightfall.
-- `tools/game-driver.mjs`: one interface for the tools to either version, the JavaScript one (its globals) or the
-  Rust one (`window.anubis`, served over HTTP). The GIF recorder and the playtest take `--version js|rust`.
-- `tools/parity.mjs` (`make parity`): plays the same scenarios on both versions and compares the gameplay after
-  every frame: states, outcomes and the order of events exactly, positions, paint and coverage within documented
-  tolerances. `make playtest-rust` runs the playtest's check on the Rust version. Both build the Rust version
-  with `nix build .#wasm` first.
 
 ## Checks
 
 - **Pre-commit hooks** (git-hooks.nix, installed by `nix develop`): syntax, linting, gitleaks, British English.
-- **`make ci`** runs every check locally before merging: `nix flake check` (every hook, the JavaScript tests, the
-  Rust build with fmt, clippy, tests and the size budget), the classic `nix-build`, `cargo deny`, and the GIF,
-  and the playtest on both versions in headless Chromium. `make parity` (on demand) compares both versions.
+- **`make ci`** runs every check locally before merging, all at once: `nix flake check` (every hook, and the game's
+  build with fmt, clippy, tests and the size budget), the classic `nix-build`, `cargo deny`, the tests of the
+  tools, and the GIF and playtest in headless Chromium.
 - **CI on GitHub** (`.github/workflows/ci.yml`) runs the same checks, but only for releases (the release workflow
   calls it before publishing anything) and when started by hand, so day-to-day work never waits for it.
 - `main` is protected: changes arrive through pull requests, no force pushes. The deployment to GitHub Pages still
@@ -56,7 +49,7 @@ GitHub Pages. The README loads the GIF from there.
 ## Releases
 
 1. In `CHANGELOG.md`, move the *Unreleased* entries into a section for the new version.
-2. Set the version in `package.json` and `nix/package.nix`, and merge that.
+2. Set the version in `package.json` and `Cargo.toml` (then `cargo update --workspace`), and merge that.
 3. Push a tag `vX.Y.Z` on `main`.
 4. The release workflow builds the site archive and creates the GitHub release with notes from `CHANGELOG.md`.
 
