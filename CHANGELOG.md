@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- The playtest advances the game without drawing it: `make playtest` takes 2 s instead of 25 s.
+- `make seed-target` starts a new worktree's `target/` from another checkout's, so its first build only compiles
+  our own crates (4 s instead of about 40 s); `make warm-target` prepares it for all build profiles.
+
 ## [1.3.0] - 2026-12-06
 
 The browser joins in: pause, full screen, sharing your result, media controls, and two secrets for a deep press.

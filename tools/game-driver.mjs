@@ -9,7 +9,8 @@
 //   __game.state()          the state, in the shape of `anubis.state()`
 //   __game.set(patch)       changes the state, as `anubis.set(patch)`
 //   __game.press(held)      holds exactly these of "left", "right", "up", "down", "action"
-//   __game.step(frames)     advances time by `frames` frames of 1/60 s (and draws them)
+//   __game.step(frames)     advances time by `frames` frames of 1/60 s (and draws them,
+//                           unless `window.__gameHeadless` is set)
 //   __game.selectPaint(id), __game.cyclePaint(step), __game.reset()
 //   __game.paintLayer()     the paint on the wall, RGBA, WALL.width × WALL.height
 //   __game.coverage()       a summary of the paint layer (see below)
@@ -121,7 +122,8 @@ const COMMON_DRIVER = `
     state: () => (cachedState ??= readState()),
     set: (patch) => (setState(patch), changed()),
     press: (held) => (pressKeys(new Set(held)), changed()),
-    step: (frames = 1) => (window.__step(frames), changed()),
+    // Headless: advance only the game, without drawing (for the playtest, where only the result matters).
+    step: (frames = 1) => (window.__gameHeadless ? anubis.step(frames) : window.__step(frames), changed()),
     selectPaint: (id) => (selectPaintById(id), changed()),
     cyclePaint: (step) => (cyclePaintBy(step), changed()),
     reset: () => (resetGameState(), changed()),
