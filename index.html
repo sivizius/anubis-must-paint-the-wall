@@ -2,15 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
   <title>Anubis MUST Paint the Wall</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <canvas id="game"></canvas>
+  <div class="layout">
+    <div class="stage">
+      <canvas id="game"></canvas>
+      <p class="rotate-hint">Turn your phone sideways for a bigger view</p>
+    </div>
 
-  <div class="touch-controls">
-    <button id="btn-paint">Paint / Move Ladder</button>
+    <!-- On-screen controls, only shown on touch devices. -->
+    <div class="controls controls-move">
+      <div id="dpad" class="dpad" role="group" aria-label="Move">
+        <span class="dpad-arrow" data-dir="up">▲</span>
+        <span class="dpad-arrow" data-dir="left">◀</span>
+        <span class="dpad-arrow" data-dir="right">▶</span>
+        <span class="dpad-arrow" data-dir="down">▼</span>
+      </div>
+    </div>
+    <div class="controls controls-action">
+      <button id="btn-paint" type="button">Paint<small>/ Move Ladder</small></button>
+    </div>
   </div>
 
   <script src="game.js"></script>

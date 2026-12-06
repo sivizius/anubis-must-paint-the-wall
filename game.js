@@ -85,12 +85,12 @@ const paintCtx = paintLayer.getContext("2d");
 // Scale and offset mapping view coordinates to canvas pixels.
 let viewport = { scale: 1, offsetX: 0, offsetY: 0 };
 
+// The canvas' CSS size comes from the page layout (which leaves room for the
+// touch controls); its pixel size follows it at the device pixel ratio.
 const resizeCanvas = () => {
   const dpr = window.devicePixelRatio || 1;
-  const cssWidth = window.innerWidth;
-  const cssHeight = window.innerHeight;
-  canvas.style.width = `${cssWidth}px`;
-  canvas.style.height = `${cssHeight}px`;
+  const cssWidth = canvas.clientWidth || window.innerWidth;
+  const cssHeight = canvas.clientHeight || window.innerHeight;
   canvas.width = Math.round(cssWidth * dpr);
   canvas.height = Math.round(cssHeight * dpr);
   const scale = Math.min(canvas.width / VIEW_WIDTH, canvas.height / VIEW_HEIGHT);
@@ -102,6 +102,8 @@ const resizeCanvas = () => {
 };
 resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", resizeCanvas);
+if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas);
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -184,7 +186,10 @@ const initialGame = () => ({
 });
 
 const keys = {};
-const pointer = { down: false, x: 0, y: 0 };
+// Mouse or finger held on the canvas (only the most recent one is tracked).
+const pointer = { down: false, id: null, x: 0, y: 0 };
+// Directions held on the on-screen d-pad.
+const dpadDirections = { left: false, right: false, up: false, down: false };
 const input = {
   touchButtonDown: false,
   wasActing: false // action input state of the previous frame
@@ -237,17 +242,27 @@ canvas.onpointerdown = (e) => {
   }
   canvas.setPointerCapture(e.pointerId);
   pointer.down = true;
+  pointer.id = e.pointerId;
   pointer.x = pos.x;
   pointer.y = pos.y;
 };
 canvas.onpointermove = (e) => {
-  if (pointer.down && !game.over) Object.assign(pointer, toViewCoords(e));
+  if (pointer.down && e.pointerId === pointer.id && !game.over) {
+    const pos = toViewCoords(e);
+    pointer.x = pos.x;
+    pointer.y = pos.y;
+  }
 };
-canvas.onpointerup = canvas.onpointercancel = () => {
-  pointer.down = false;
+canvas.onpointerup = canvas.onpointercancel = (e) => {
+  if (e.pointerId === pointer.id) pointer.down = false;
 };
 
+// On-screen action button (touch devices).
 const touchButton = document.getElementById("btn-paint");
+const releaseTouchButton = () => {
+  input.touchButtonDown = false;
+  touchButton?.classList.remove("active");
+};
 if (touchButton) {
   touchButton.onpointerdown = (e) => {
     e.preventDefault();
@@ -255,16 +270,81 @@ if (touchButton) {
       resetGame();
       return;
     }
+    touchButton.setPointerCapture(e.pointerId);
     input.touchButtonDown = true;
     touchButton.classList.add("active");
   };
-  ["pointerup", "pointerleave", "pointercancel"].forEach((type) =>
-    touchButton.addEventListener(type, () => {
-      input.touchButtonDown = false;
-      touchButton.classList.remove("active");
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) =>
+    touchButton.addEventListener(type, releaseTouchButton)
+  );
+}
+
+// On-screen d-pad (touch devices). The direction follows the finger while it
+// slides around; holding it between two arrows gives a diagonal.
+const dpad = document.getElementById("dpad");
+let dpadPointerId = null;
+
+const setDpadDirections = (directions) => {
+  Object.assign(dpadDirections, directions);
+  dpad?.querySelectorAll(".dpad-arrow").forEach((arrow) => {
+    arrow.classList.toggle("active", Boolean(dpadDirections[arrow.dataset.dir]));
+  });
+};
+
+const releaseDpad = () => {
+  dpadPointerId = null;
+  setDpadDirections({ left: false, right: false, up: false, down: false });
+};
+
+const updateDpadFromPointer = (e) => {
+  const rect = dpad.getBoundingClientRect();
+  const dx = e.clientX - (rect.left + rect.width / 2);
+  const dy = e.clientY - (rect.top + rect.height / 2);
+  const deadZone = rect.width * 0.15;
+  // A direction counts if it dominates or roughly equals the other axis.
+  const horizontal = Math.abs(dx) > deadZone && Math.abs(dx) >= Math.abs(dy) * 0.5;
+  const vertical = Math.abs(dy) > deadZone && Math.abs(dy) >= Math.abs(dx) * 0.5;
+  setDpadDirections({
+    left: horizontal && dx < 0,
+    right: horizontal && dx > 0,
+    up: vertical && dy < 0,
+    down: vertical && dy > 0
+  });
+};
+
+if (dpad) {
+  dpad.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    dpad.setPointerCapture(e.pointerId);
+    dpadPointerId = e.pointerId;
+    updateDpadFromPointer(e);
+  });
+  dpad.addEventListener("pointermove", (e) => {
+    if (e.pointerId === dpadPointerId) updateDpadFromPointer(e);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) =>
+    dpad.addEventListener(type, (e) => {
+      if (e.pointerId === dpadPointerId) releaseDpad();
     })
   );
 }
+
+// Keep the browser from zooming, scrolling or opening menus during play.
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+
+// Release all inputs when the page loses focus, so nothing stays "held".
+const releaseAllInputs = () => {
+  for (const code of Object.keys(keys)) keys[code] = false;
+  pointer.down = false;
+  releaseTouchButton();
+  releaseDpad();
+};
+window.addEventListener("blur", releaseAllInputs);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) releaseAllInputs();
+});
 
 // "Action" = paint, or grab the ladder when standing next to it.
 const isActionHeld = () => Boolean(keys.Space || input.touchButtonDown || pointer.down);
@@ -278,10 +358,10 @@ const readControls = () => {
   const controls = {
     action,
     actionPressed,
-    left: keys.KeyA || keys.ArrowLeft,
-    right: keys.KeyD || keys.ArrowRight,
-    up: keys.KeyW || keys.ArrowUp,
-    down: keys.KeyS || keys.ArrowDown
+    left: keys.KeyA || keys.ArrowLeft || dpadDirections.left,
+    right: keys.KeyD || keys.ArrowRight || dpadDirections.right,
+    up: keys.KeyW || keys.ArrowUp || dpadDirections.up,
+    down: keys.KeyS || keys.ArrowDown || dpadDirections.down
   };
 
   // While the pointer is held, Anubis moves towards it.
