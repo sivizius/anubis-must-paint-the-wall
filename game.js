@@ -12,6 +12,8 @@ const CFG = {
   climbSideSpeed: 95,
   ladderMoveMult: 0.75,
   carrySpeedMult: 0.9,
+  // After holding the cat this long (seconds), Anubis sits down to pet it.
+  petCatAfter: 30,
   catSpeed: 80,
   catSleepMin: 6,
   catSleepMax: 12,
@@ -98,7 +100,8 @@ const PlayerState = Object.freeze({
   WALKING: "walking",
   MOVING_LADDER: "moving-ladder",
   CLIMBING: "climbing",
-  CARRYING_CAT: "carrying-cat"
+  CARRYING_CAT: "carrying-cat",
+  PETTING_CAT: "petting-cat" // sitting cross-legged with the cat on his lap
 });
 
 const CatState = Object.freeze({
@@ -240,7 +243,8 @@ const initialPlayer = () => ({
   facingWall: false, // seen from behind while climbing
   walkCycle: 0,
   state: PlayerState.WALKING,
-  paint: MAX_PAINT // paint left on the brush
+  paint: MAX_PAINT, // paint left on the brush
+  holdingCatFor: 0 // seconds since picking up the cat or standing up again
 });
 
 const game = {};
@@ -701,12 +705,37 @@ const updateClimbing = (dt, controls) => {
   }
 };
 
+const isMoving = (controls) => controls.left || controls.right || controls.up || controls.down;
+
+// Holding the cat long enough, Anubis sits down to pet it as soon as he stands still.
+const updateCarryingCat = (dt, controls) => {
+  player.holdingCatFor += dt;
+  updateWalking(dt, controls);
+  if (player.holdingCatFor >= CFG.petCatAfter && !isMoving(controls)) {
+    player.state = PlayerState.PETTING_CAT;
+    player.walkCycle = 0;
+  }
+};
+
+// Any movement makes him stand up again, still holding the cat.
+const updatePettingCat = (dt, controls) => {
+  if (!isMoving(controls)) return;
+  player.state = PlayerState.CARRYING_CAT;
+  player.holdingCatFor = 0;
+  updateWalking(dt, controls);
+};
+
 const updatePlayer = (dt, controls) => {
   updateGrabLadder(controls);
   switch (player.state) {
     case PlayerState.WALKING:
-    case PlayerState.CARRYING_CAT:
       updateWalking(dt, controls);
+      break;
+    case PlayerState.CARRYING_CAT:
+      updateCarryingCat(dt, controls);
+      break;
+    case PlayerState.PETTING_CAT:
+      updatePettingCat(dt, controls);
       break;
     case PlayerState.MOVING_LADDER:
       updateMovingLadder(dt, controls);
@@ -754,6 +783,7 @@ const updateCat = (dt) => {
       if (player.state === PlayerState.WALKING && Math.abs(player.x - cat.x) < 34) {
         cat.state = CatState.CARRIED;
         player.state = PlayerState.CARRYING_CAT;
+        player.holdingCatFor = 0;
       } else if (cat.x <= bucket.x + 20) {
         cat.x = bucket.x + 20;
         knockOverBucket();
@@ -1642,6 +1672,102 @@ const drawHeldBrush = () => {
   ctx.strokeRect(24, -54, 9, 12);
 };
 
+// Kilt, torso and head in side view, standing on hips at y = -22.
+const drawUpperBodyFromSide = () => {
+  ctx.fillStyle = COLOR.linen; // kilt
+  ctx.fillRect(-11, -34, 22, 16);
+  ctx.fillStyle = COLOR.gold; // belt
+  ctx.fillRect(-11, -35, 22, 4);
+  ctx.fillStyle = COLOR.fur; // torso
+  ctx.fillRect(-11, -56, 22, 21);
+  ctx.fillStyle = COLOR.gold; // collar
+  ctx.beginPath();
+  ctx.arc(0, -55, 11, 0, Math.PI);
+  ctx.fill();
+
+  ctx.fillStyle = COLOR.fur; // ears
+  fillTriangles(
+    [[-7, -68], [-9, -92], [-1, -70]],
+    [[0, -70], [3, -92], [7, -68]]
+  );
+  ctx.fillStyle = COLOR.darkGold; // inner ear
+  fillTriangles([[1, -71], [3, -86], [5, -70]]);
+  ctx.fillStyle = COLOR.fur;
+  fillCircle(0, -64, 9); // head
+  ctx.fillRect(3, -67, 13, 7); // snout
+  ctx.fillStyle = COLOR.gold; // headdress stripe
+  ctx.fillRect(-9, -66, 5, 14);
+  ctx.fillStyle = COLOR.brightGold; // eye
+  fillCircle(3, -66, 2);
+};
+
+// The cat lying on Anubis' lap, eyes closed, while he strokes it. A heart now and then.
+const drawCatOnLap = () => {
+  ctx.fillStyle = COLOR.fur;
+  ctx.beginPath();
+  ctx.ellipse(8, -24, 12, 5, 0, 0, FULL_CIRCLE); // body
+  ctx.arc(20, -27, 5, 0, FULL_CIRCLE); // head
+  ctx.fill();
+  fillTriangles(
+    [[17, -31], [18, -36], [21, -32]],
+    [[21, -32], [23, -36], [24, -31]]
+  );
+  ctx.strokeStyle = COLOR.fur; // tail, swishing slowly
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-3, -23);
+  ctx.quadraticCurveTo(-12, -22 + Math.sin(sceneTime * 1.5) * 3, -10, -15);
+  ctx.stroke();
+  ctx.fillStyle = COLOR.gold; // collar
+  ctx.fillRect(15, -28, 2.5, 6);
+  ctx.strokeStyle = COLOR.brightGold; // content, closed eye
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(22, -28, 1.6, 0.1 * Math.PI, 0.9 * Math.PI);
+  ctx.stroke();
+
+  // A heart floats up every two seconds.
+  const phase = (sceneTime % 2) / 2;
+  ctx.globalAlpha = 1 - phase;
+  ctx.fillStyle = "#f472b6";
+  const hx = 22;
+  const hy = -40 - phase * 18;
+  fillCircle(hx - 1.6, hy, 1.9);
+  fillCircle(hx + 1.6, hy, 1.9);
+  fillTriangles([[hx - 3.4, hy + 0.6], [hx + 3.4, hy + 0.6], [hx, hy + 4.5]]);
+  ctx.globalAlpha = 1;
+};
+
+// Anubis sitting cross-legged on the floor, petting the cat on his lap.
+const drawPlayerPettingCat = (baseY) => {
+  ctx.save();
+  ctx.translate(player.x, baseY);
+  ctx.scale(player.facing, 1);
+
+  ctx.fillStyle = COLOR.fur; // crossed shins
+  for (const angle of [0.22, -0.22]) {
+    ctx.save();
+    ctx.translate(0, -5);
+    ctx.rotate(angle);
+    ctx.fillRect(-15, -3, 30, 6);
+    ctx.restore();
+  }
+
+  ctx.translate(0, 14); // sitting: everything above the hips is lower
+  drawUpperBodyFromSide();
+  drawCatOnLap();
+
+  // The petting arm, stroking along the cat's back.
+  const handX = 9 + Math.sin(sceneTime * 3) * 7;
+  ctx.strokeStyle = COLOR.fur;
+  ctx.lineWidth = 4.5;
+  strokeLine(4, -50, handX, -30);
+  ctx.fillStyle = COLOR.fur;
+  fillCircle(handX, -30, 3.2);
+
+  ctx.restore();
+};
+
 // Anubis in side view (local x axis points the way he faces).
 const drawPlayerFromSide = (baseY) => {
   const walking = player.state !== PlayerState.CLIMBING && player.walkCycle > 0;
@@ -1672,31 +1798,7 @@ const drawPlayerFromSide = (baseY) => {
   }
 
   ctx.translate(0, bob);
-  ctx.fillStyle = COLOR.linen; // kilt
-  ctx.fillRect(-11, -34, 22, 16);
-  ctx.fillStyle = COLOR.gold; // belt
-  ctx.fillRect(-11, -35, 22, 4);
-  ctx.fillStyle = COLOR.fur; // torso
-  ctx.fillRect(-11, -56, 22, 21);
-  ctx.fillStyle = COLOR.gold; // collar
-  ctx.beginPath();
-  ctx.arc(0, -55, 11, 0, Math.PI);
-  ctx.fill();
-
-  ctx.fillStyle = COLOR.fur; // ears
-  fillTriangles(
-    [[-7, -68], [-9, -92], [-1, -70]],
-    [[0, -70], [3, -92], [7, -68]]
-  );
-  ctx.fillStyle = COLOR.darkGold; // inner ear
-  fillTriangles([[1, -71], [3, -86], [5, -70]]);
-  ctx.fillStyle = COLOR.fur;
-  fillCircle(0, -64, 9); // head
-  ctx.fillRect(3, -67, 13, 7); // snout
-  ctx.fillStyle = COLOR.gold; // headdress stripe
-  ctx.fillRect(-9, -66, 5, 14);
-  ctx.fillStyle = COLOR.brightGold; // eye
-  fillCircle(3, -66, 2);
+  drawUpperBodyFromSide();
 
   if (player.state === PlayerState.CARRYING_CAT) drawCarriedCat();
   else drawHeldBrush();
@@ -1711,6 +1813,7 @@ const drawPlayer = () => {
     fillEllipse(player.x, baseY, 16, 6);
   }
   if (player.state === PlayerState.CLIMBING && player.facingWall) drawPlayerFromBehind(baseY);
+  else if (player.state === PlayerState.PETTING_CAT) drawPlayerPettingCat(baseY);
   else drawPlayerFromSide(baseY);
 };
 

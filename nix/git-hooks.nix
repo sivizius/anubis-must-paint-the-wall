@@ -50,6 +50,7 @@ in
         tables = false;
         code_blocks = false;
       };
+      MD024.siblings_only = true; # e.g. "Added" in every version of the changelog
       MD033 = false; # inline HTML
       MD041 = false; # templates and snippets may start without a top-level heading
     };

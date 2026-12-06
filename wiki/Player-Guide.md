@@ -38,6 +38,8 @@ There is no countdown. A day lasts five minutes, and the windows show how much o
 - The cat sleeps for 6 to 12 seconds at a time, then heads for the bucket. It needs about four seconds to get there.
 - Walk into it to pick it up, and carry it back to its bed. Climbing down from the top takes about two seconds, so
   keep an eye on the cat while you're up the ladder.
+- Hold the cat for 30 seconds and Anubis sits down cross-legged to pet it. Lovely, but the sun keeps moving: any
+  movement makes him stand up again, still holding the cat.
 
 ## A strategy that works
 

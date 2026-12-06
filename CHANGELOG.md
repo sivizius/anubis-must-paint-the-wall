@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- After holding the cat for 30 seconds, Anubis sits down cross-legged and pets it. Moving makes him stand up again,
+  still holding the cat.
+
 ## [1.0.0] - 2026-12-06
 
 The first release: Anubis paints the wall in ancient Egypt, racing against the day while keeping the cat away from
