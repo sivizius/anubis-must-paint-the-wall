@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format is based on
 - Nix flake, `default.nix` and `shell.nix`; Makefile; EditorConfig.
 - GitHub Actions for CI and deployment to GitHub Pages; Dependabot; issue and pull request templates.
 - EUPL-1.2 licence.
+- Installable as a web app (manifest, icons, service worker), and playable offline.
 - Pre-commit hooks via git-hooks.nix: syntax checks, linting (Biome, actionlint, markdownlint, nixfmt,
   deadnix, statix, editorconfig-checker), gitleaks, and British English checks for documentation and
   commit messages.

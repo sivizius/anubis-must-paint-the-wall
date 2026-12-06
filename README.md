@@ -1,15 +1,13 @@
 # Anubis MUST Paint the Wall
 
 [![Play now](https://img.shields.io/badge/%E2%96%B6%20play-in%20your%20browser-0284c7)](https://sivizius.github.io/anubis-must-paint-the-wall/)
+[![Install as a web app](https://img.shields.io/badge/install-as%20a%20web%20app-5a0fc8?logo=pwa&logoColor=white)](INSTALL.md#install-it-as-a-web-app)
 [![CI](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/ci.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/ci.yml)
 [![Deploy](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml)
 [![Licence: EUPL-1.2](https://img.shields.io/badge/licence-EUPL--1.2-003399)](LICENSE)
 [![Nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](flake.nix)
 [![Vanilla JS](https://img.shields.io/badge/made%20with-vanilla%20JS-f7df1e?logo=javascript&logoColor=black)](game.js)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
-[![Paints: trans pride flag](https://img.shields.io/badge/paints-trans%20pride%20flag-5bcefa?labelColor=f5a9b8)](#how-to-play)
-[![Mobile friendly](https://img.shields.io/badge/mobile-friendly-38bdf8)](#controls)
-[![Cats: not allowed near the bucket](https://img.shields.io/badge/cats-not%20allowed%20near%20the%20bucket-b91c1c)](#how-to-play)
 
 ![Gameplay: Anubis paints the trans pride flag onto the wall from the ladder, refills his brush and carries the cat back to its bed](docs/gameplay.gif)
 
@@ -19,7 +17,8 @@ colour, or any colour you like. The ladder helps him reach the top, the bucket r
 keeps trying to knock the bucket over. Every now and then the cat wakes up and heads for the
 bucket. Catch it and carry it back to its bed before it gets there, or it's game over.
 
-**[Play it in your browser](https://sivizius.github.io/anubis-must-paint-the-wall/)**, on desktop or mobile.
+**[Play it in your browser](https://sivizius.github.io/anubis-must-paint-the-wall/)**, on desktop or mobile, or
+[install it as a web app](INSTALL.md#install-it-as-a-web-app) to play offline.
 
 ## How to play
 
@@ -44,7 +43,7 @@ On phones, landscape gives the biggest view.
 
 ## Running it locally
 
-The game is three static files with no build step and no dependencies. Open `index.html` in a browser, or:
+The game is a handful of static files with no build step and no dependencies. Open `index.html` in a browser, or:
 
 ```sh
 make serve        # or: python3 -m http.server

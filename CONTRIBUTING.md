@@ -37,14 +37,15 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
 
 ## Project layout
 
-| Path                         | What it is                                                      |
-| ---------------------------- | --------------------------------------------------------------- |
-| `index.html`, `style.css`    | Page layout, including the on-screen touch controls             |
-| `game.js`                    | The whole game: configuration, state, input, update and drawing |
-| `test/`                      | Tests (Node's built-in test runner, with a fake browser)        |
-| `tools/record-gameplay.mjs`  | Records `docs/gameplay.gif` in headless Chromium                |
-| `flake.nix`, `nix/`, `*.nix` | Nix packaging and development shell                             |
-| `.github/`                   | CI, GitHub Pages deployment and issue/PR templates              |
+| Path                                      | What it is                                                      |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| `index.html`, `style.css`                 | Page layout, including the on-screen touch controls             |
+| `manifest.webmanifest`, `sw.js`, `icons/` | Web app: manifest, offline service worker, icons                |
+| `game.js`                                 | The whole game: configuration, state, input, update and drawing |
+| `test/`                                   | Tests (Node's built-in test runner, with a fake browser)        |
+| `tools/record-gameplay.mjs`               | Records `docs/gameplay.gif` in headless Chromium                |
+| `flake.nix`, `nix/`, `*.nix`              | Nix packaging and development shell                             |
+| `.github/`                                | CI, GitHub Pages deployment and issue/PR templates              |
 
 ## Guidelines
 

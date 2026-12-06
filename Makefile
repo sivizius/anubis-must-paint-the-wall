@@ -3,7 +3,7 @@
 # The game needs no build step, but here is a Makefile anyway.
 # Run `make` or `make help` to see what it can do.
 
-SITE_FILES := index.html game.js style.css
+SITE_FILES := index.html game.js style.css manifest.webmanifest sw.js icons
 DIST       := dist
 PORT       ?= 8000
 NODE       ?= node
@@ -35,7 +35,7 @@ check: ## Syntax-check the game and run the tests
 dist: ## Copy the playable site into dist/
 	rm -rf $(DIST)
 	mkdir -p $(DIST)
-	cp $(SITE_FILES) $(DIST)/
+	cp -r $(SITE_FILES) $(DIST)/
 	touch $(DIST)/.nojekyll
 
 .PHONY: gif

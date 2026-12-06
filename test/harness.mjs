@@ -118,6 +118,7 @@ export function createGame({ seed = 1, storage } = {}) {
     innerWidth: 800,
     innerHeight: 450,
     devicePixelRatio: 1,
+    navigator: {},
     localStorage: storage,
     performance: { now: () => now },
     requestAnimationFrame: (cb) => frameQueue.push(cb),

@@ -20,3 +20,28 @@ describe("index.html", () => {
     assert.match(html, /<meta name="viewport"[^>]*width=device-width/);
   });
 });
+
+describe("web app", () => {
+  const manifest = JSON.parse(readFileSync(new URL("manifest.webmanifest", root), "utf8"));
+  const serviceWorker = readFileSync(new URL("sw.js", root), "utf8");
+
+  it("links the manifest from index.html", () => {
+    assert.match(html, /<link rel="manifest" href="manifest.webmanifest"/);
+  });
+
+  it("has a complete manifest", () => {
+    for (const key of ["name", "short_name", "start_url", "display", "icons"]) assert.ok(manifest[key], key);
+    const sizes = manifest.icons.map((icon) => icon.sizes);
+    assert.ok(sizes.includes("192x192") && sizes.includes("512x512"), "192 and 512 pixel icons");
+    assert.ok(manifest.icons.some((icon) => icon.purpose === "maskable"), "a maskable icon");
+    for (const icon of manifest.icons) assert.ok(existsSync(new URL(icon.src, root)), `${icon.src} is missing`);
+  });
+
+  it("caches every file the game needs for offline play", () => {
+    const cached = [...serviceWorker.matchAll(/"\.\/([^"]*)"/g)].map((m) => m[1]).filter(Boolean);
+    for (const file of cached) assert.ok(existsSync(new URL(file, root)), `cached ${file} is missing`);
+    for (const file of ["index.html", "game.js", "style.css", "manifest.webmanifest"]) {
+      assert.ok(cached.includes(file), `${file} is not cached`);
+    }
+  });
+});
