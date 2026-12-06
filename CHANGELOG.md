@@ -27,6 +27,8 @@ All notable changes to this project are documented here. The format is based on
   stars, and flickering torches that light the room at night.
 - Gamepad support (Gamepad API): stick or d-pad to move, A or right trigger to paint, shoulder buttons to switch
   paints, A or Start to restart.
+- A wiki with a player guide, background on ancient Egypt, an FAQ and a maintainer handbook, published from
+  `wiki/` by a workflow.
 - Pre-commit hooks via git-hooks.nix: syntax checks, linting (Biome, actionlint, markdownlint, nixfmt,
   deadnix, statix, editorconfig-checker), gitleaks, and British English checks for documentation and
   commit messages.

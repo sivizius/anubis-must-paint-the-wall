@@ -47,6 +47,7 @@ Run them on everything with `pre-commit run --all-files`. CI runs them as well (
 | `tools/playtest.mjs`                      | Automated player; checks that a day is long enough to finish    |
 | `flake.nix`, `nix/`, `*.nix`              | Nix packaging and development shell                             |
 | `.github/`                                | CI, GitHub Pages deployment and issue/PR templates              |
+| `wiki/`                                   | The GitHub wiki; published by a workflow, so edit it here       |
 
 ## Guidelines
 
