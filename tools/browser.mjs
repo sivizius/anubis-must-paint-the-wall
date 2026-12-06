@@ -62,7 +62,7 @@ export async function launchBrowser({ chromium = process.env.CHROMIUM || "chromi
       if (msg.error) reject(new Error(`${msg.error.message} (${msg.error.code})`));
       else resolve(msg.result);
     } else if (msg.method) {
-      eventListeners.forEach((listener) => listener(msg));
+      for (const listener of eventListeners) listener(msg);
     }
   });
 
@@ -93,7 +93,11 @@ export async function launchBrowser({ chromium = process.env.CHROMIUM || "chromi
     async open(url, { width = 800, height = 450, deviceScaleFactor = 1, mobile = false } = {}) {
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile });
       const loaded = new Promise((resolve) => {
-        const listener = (msg) => msg.method === "Page.loadEventFired" && (eventListeners.delete(listener), resolve());
+        const listener = (msg) => {
+          if (msg.method !== "Page.loadEventFired") return;
+          eventListeners.delete(listener);
+          resolve();
+        };
         eventListeners.add(listener);
       });
       await send("Page.navigate", { url });

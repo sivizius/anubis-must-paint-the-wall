@@ -338,7 +338,7 @@ const setCustomColor = (color) => {
   selectPaint(CUSTOM_PAINT.id);
 };
 
-const paintSwatchAt = (x, y) => PAINTS.find((paint, i) => isInsideRect(x, y, paintSwatchHitRect(i)));
+const paintSwatchAt = (x, y) => PAINTS.find((_paint, i) => isInsideRect(x, y, paintSwatchHitRect(i)));
 
 // ---------------------------------------------------------------------------
 // Input
@@ -418,9 +418,9 @@ if (touchButton) {
     input.touchButtonDown = true;
     touchButton.classList.add("active");
   };
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) =>
-    touchButton.addEventListener(type, releaseTouchButton)
-  );
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    touchButton.addEventListener(type, releaseTouchButton);
+  }
 }
 
 // On-screen d-pad (touch devices). The direction follows the finger while it
@@ -466,11 +466,11 @@ if (dpad) {
   dpad.addEventListener("pointermove", (e) => {
     if (e.pointerId === dpadPointerId) updateDpadFromPointer(e);
   });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) =>
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     dpad.addEventListener(type, (e) => {
       if (e.pointerId === dpadPointerId) releaseDpad();
-    })
-  );
+    });
+  }
 }
 
 // Keep the browser from zooming, scrolling or opening menus during play.
@@ -734,7 +734,7 @@ const applyPaint = (dt, x, y, width, height) => {
   // Erase anything that landed on a window.
   paintCtx.globalCompositeOperation = "destination-out";
   paintCtx.globalAlpha = 1;
-  WINDOWS.forEach((win) => paintCtx.fillRect(win.x, win.y, win.width, win.height));
+  for (const win of WINDOWS) paintCtx.fillRect(win.x, win.y, win.width, win.height);
 
   paintCtx.restore();
 };
