@@ -7,87 +7,84 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-07
+
+Anubis leaves the browser: the game is now also a native desktop app for Linux, Windows and macOS, a window of its
+own without a browser or web view, with native music and sound effects, gamepads and their rumble. Every release
+has it ready to download. The browser version plays as before. Under the bonnet: a GPU drawing backend to try,
+code coverage measured and published, and the README's animation recorded in Rust as an animated WebP.
+
 ### Added
 
-- The native desktop app (#54): `crates/game-desktop`, the program `anubis-must-paint-the-wall`, plays the game in
-  a window of its own, without a browser or web view: [winit](https://github.com/rust-windowing/winit) for the
-  window (X11 and Wayland on Linux, Windows, macOS), tiny-skia for the drawing and
-  [softbuffer](https://github.com/rust-windowing/softbuffer) to show it, scaled and letterboxed like the browser
-  version, sharp on high-DPI screens, resizable, and in full screen with `F` or `F11`. The same main loop with fixed
-  steps of 1/60 s, the same keyboard and mouse (and touch) controls, gamepads with
-  [gilrs](https://gitlab.com/gilrs-project/gilrs) in the same mapping, and the same rumble: pulses when Anubis picks
-  up the cat and puts it down, and a purr while he carries or pets it (`V` switches it off). The paint and the
-  switches are kept in the platform's configuration directory; **Share** copies the result to the clipboard
-  ([arboard](https://github.com/1Password/arboard)). It pauses when the window loses the focus. The sound attaches
-  through a small trait, `GameAudio`; until then the app is silent. `nix run .#desktop` plays it, `nix build
-  .#desktop` builds it (with a `.desktop` file and icons), and `nix flake check` builds it too.
-- The desktop app plays the music and sound effects through the native sound engine (`game-audio-native`);
-  without a sound output it stays silent.
-- The coverage threshold is raised to 86 %, as the desktop app's logic is tested (its window and gamepad glue is
-  left out of the report, like the browser glue).
-- A `desktop` profile in `Cargo.toml` (optimised for speed): drawing on the CPU takes about 7 ms per frame at
-  1280 × 720, less than half as long as with the size-optimised `release` profile.
-- `cargo deny` also checks the dependencies on Windows and macOS, and allows the Boost Software License 1.0
-  (permissive, like MIT; the clipboard on Windows).
-- Desktop releases (#55): every release has the desktop app for Linux (x86_64 and aarch64, `.tar.gz`), Windows
-  (x86_64, `.zip`) and macOS (an app bundle for Apple silicon and Intel, ad-hoc signed, `.zip`), each with
-  `LICENSE`, `CREDITS.md`, the font's `OFL.txt`, a `README.txt` and `THIRD-PARTY-LICENCES.txt` (every Rust crate in
-  the program with its licence text, made by [cargo-about](https://github.com/EmbarkStudios/cargo-about) with
-  `make third-party-licences`), and a `SHA256SUMS` file. The Linux builds need glibc 2.35 or newer (Debian 12,
-  Ubuntu 22.04), and all builds use the Rust version of the Nix development shell. They are built by
-  `.github/workflows/desktop.yml`, which can also be started by hand to try the builds before a release, and packed
-  by `tools/package-desktop.sh`. INSTALL.md explains how to run them on each system, and the release notes list the
-  downloads.
-- The Windows build links the C runtime statically: it needs no Visual C++ Redistributable.
-- On Windows, the release build of the desktop app opens no console window (its help and errors appear in a message
-  box unless redirected, with [win-msgbox](https://github.com/Nerixyz/win-msgbox)), and has the game's icon, built
-  in with [winresource](https://github.com/BenjaminRi/winresource).
-
-- Code coverage (#59, #60, #61): `make coverage` measures which lines the Rust tests run, with `cargo llvm-cov`,
-  and writes a report that marks each line, in `target/coverage/html`. The deployment publishes it at
-  [/coverage/](https://sivizius.github.io/anubis-must-paint-the-wall/coverage/), with a badge in the README.
-  `make ci` and the release CI fail if the line coverage drops below its threshold (84 %); the release CI also
-  shows the coverage per crate in its job summary.
-- A native drawing backend, the first step towards a desktop version (#53): `crates/game-render-skia` draws the
-  game with [tiny-skia](https://github.com/linebender/tiny-skia) on the CPU, without a browser, and its text with
-  the embedded Noto Sans (SIL Open Font License 1.1). It looks like the browser version, apart from the font.
-- Screenshot tests in `cargo test`: the start of the day, painting from the ladder, carrying and petting the cat,
-  the night, the three end screens and the pause screen, compared with reference images
-  (`UPDATE_REFERENCES=1` regenerates them). `cargo run --profile fast --package game-render-skia --example
-  frame_time` measures how long a frame takes: about 4 ms at 800 × 450 and 15 ms at 1920 × 1080 here.
-- Native sound for the desktop version: `crates/game-audio-native` plays the same music and effects without a
-  browser, through [cpal](https://github.com/RustAudio/cpal) (on Linux, ALSA). A small software synthesiser rebuilds
-  the Web Audio instruments (the plucked oud with its two strings and filter sweep, the ney with vibrato and breath,
-  the horn, the frame drum, the drone), with the same reverb and compressor; the recordings are decoded with
-  [Symphonia](https://github.com/pdeljanov/Symphonia)'s MP3 decoder (MPL-2.0, which the EUPL-1.2 lists as
-  compatible). Melodies and recordings are built into the program. The audio callback never allocates or locks: the
-  game sends it commands through a lock-free queue. `cargo run --release --package game-audio-native --example
-  render -- excerpt.wav` renders an excerpt without a sound card, and the tests check such renders by their levels.
-
-- Drawing on the GPU, explored (#65): `crates/game-render-gpu` draws the game with
-  [vello](https://github.com/linebender/vello) on [wgpu](https://wgpu.rs) (Vulkan, Metal, Direct3D 12, OpenGL 4.3+),
-  off-screen or into a window, with the same Noto Sans; tiny-skia stays the fallback. Its screenshot tests compare
-  it with tiny-skia's references (ignored by default, as they need a GPU or a software renderer), and
+- **The desktop app** (#54): `anubis-must-paint-the-wall` plays the game in a window of its own, on Linux (X11 and
+  Wayland), Windows and macOS. It plays like the browser version: the same keyboard, mouse and touch controls,
+  gamepads in the same mapping, scaled and letterboxed, sharp on high-DPI screens, resizable, and in full screen
+  with `F` or `F11` (or `--full-screen`). The gamepad rumbles like in the browser: pulses when Anubis picks up the
+  cat and puts it down, and a purr while he carries or pets it (`V` switches it off). The game pauses when the
+  window loses the focus. The paint and the switches are kept in your configuration directory, and **Share**
+  copies the result to the clipboard. `--help` lists the controls.
+- **Music and sound effects in the desktop app**, played natively (ALSA on Linux, WASAPI on Windows, Core Audio on
+  macOS): the same melodies on the same synthesised instruments (the plucked oud, the ney with vibrato and breath,
+  the horn, the frame drum, the drone), with the same reverb, and the same recordings. Without a sound output,
+  the game stays silent.
+- **Downloads for every release** (#55): the desktop app for Linux (x86_64 and aarch64, `.tar.gz`, glibc 2.35 or
+  newer, with a `.desktop` file and icons), Windows 10 or later (x86_64, `.zip`, with the game's icon, no console
+  window and no need for the Visual C++ Redistributable) and macOS 11 or later (an app bundle for Apple silicon and
+  Intel, ad-hoc signed, `.zip`). Each holds a `README.txt`, `LICENSE`, `CREDITS.md`, the font's `OFL.txt` and
+  `THIRD-PARTY-LICENCES.txt`, the licences of every Rust crate in the program. `SHA256SUMS` has the checksums of all
+  downloads. The programs are not signed by Microsoft or notarised by Apple:
+  [INSTALL.md](https://github.com/sivizius/anubis-must-paint-the-wall/blob/v2.0.0/INSTALL.md#desktop-app) explains
+  how to start them on each system.
+- With Nix, `nix run github:sivizius/anubis-must-paint-the-wall#desktop` plays the desktop app, and
+  `nix build .#desktop` builds it, with a `.desktop` file and icons.
+- A native drawing backend (#53): `crates/game-render-skia` draws the game with
+  [tiny-skia](https://github.com/linebender/tiny-skia) on the CPU, with its text in the embedded Noto Sans (SIL
+  Open Font License 1.1). The desktop app uses it: no GPU or OpenGL needed. It looks like the browser version,
+  apart from the font.
+- Drawing on the GPU, to try (#65): `crates/game-render-gpu` draws the game with
+  [vello](https://github.com/linebender/vello) on [wgpu](https://wgpu.rs) (Vulkan, Metal, Direct3D 12, OpenGL
+  4.3+), off-screen or into a window. The desktop app does not use it yet;
   `cargo run --profile fast --package game-render-gpu --example gpu_frame_time` compares both backends from
-  800 × 450 to 3840 × 2160. [docs/gpu-rendering.md](docs/gpu-rendering.md) compares vello, femtovg, Skia and lyon,
-  with the measurements and a recommendation. The coverage threshold rises to 85 %.
+  800 × 450 to 3840 × 2160, and
+  [docs/gpu-rendering.md](https://github.com/sivizius/anubis-must-paint-the-wall/blob/v2.0.0/docs/gpu-rendering.md)
+  compares vello, femtovg, Skia and lyon, with measurements and a recommendation.
+- Code coverage (#59, #60, #61): `make coverage` measures which lines the Rust tests run, with `cargo llvm-cov`,
+  and writes a report that marks each line. The deployment publishes it at
+  [/coverage/](https://sivizius.github.io/anubis-must-paint-the-wall/coverage/), with a badge in the README.
+  `make ci` and the release CI fail if the line coverage drops below 91 %; the release CI shows the coverage per
+  crate in its job summary.
+- Screenshot tests in `cargo test`: the start of the day, painting from the ladder, carrying and petting the cat,
+  the night, the three end screens and the pause screen, compared with reference images (`UPDATE_REFERENCES=1`
+  regenerates them); the GPU backend's tests compare with the same references (ignored by default, as they need a
+  GPU or a software renderer). `cargo run --profile fast --package game-render-skia --example frame_time`
+  measures how long a frame takes.
+- `cargo run --release --package game-audio-native --example render -- excerpt.wav` renders an excerpt of the
+  native sound without a sound card; the tests check such renders by their levels.
+- `.github/workflows/desktop.yml` builds and packs the desktop app on each platform (`tools/package-desktop.sh`);
+  the release workflow calls it, and it can be started by hand to try the builds before a release.
+  `make third-party-licences` writes `THIRD-PARTY-LICENCES.txt` with
+  [cargo-about](https://github.com/EmbarkStudios/cargo-about); `make ci` checks it offline.
+- A `desktop` build profile, optimised for speed: a frame at 1280 × 720 takes about 7 ms on the CPU, less than half
+  as long as with the size-optimised `release` profile.
 
 ### Changed
 
-- The gameplay animation in the README is recorded in Rust, without a browser or ImageMagick (#69):
-  `crates/gameplay-recorder` plays the scripted demo on `game-core`, draws each frame with tiny-skia and encodes
-  an animated, lossless WebP with the pure-Rust `image-webp`, storing only what changed between frames. At twice the
-  frame rate (30 fps instead of 15) and in full colour (instead of 160 colours), it is smaller than the GIF was:
-  3.3 MB instead of 4.0 MB, recorded in about 2 s. `make gameplay` (or `make gif`) writes `dist/gameplay.webp`;
-  the deployment publishes it and the releases attach it. ImageMagick and `tools/record-gameplay.mjs` are gone,
-  and `make ci` checks the demo with the Rust tests.
+- The gameplay animation in the README is now an animated, lossless WebP recorded in Rust, without a browser or
+  ImageMagick (#69): `crates/gameplay-recorder` plays the scripted demo on `game-core` and draws each frame with
+  tiny-skia. At twice the frame rate (30 fps instead of 15) and in full colour (instead of 160 colours), it is
+  smaller than the GIF was: 3.3 MB instead of 4.0 MB, recorded in about 2 s. `make gameplay` (or `make gif`)
+  writes `dist/gameplay.webp`; the deployment publishes it and the releases attach it. ImageMagick and
+  `tools/record-gameplay.mjs` are gone.
 - Everything that decides what sounds when (the melodies and their arrangement, the cues of events and steps, the
   purr, the tunes at the end of the day, the switches) moved from `game-web` into the new crate
-  `crates/game-audio`, without any platform; `game-web` only plays it with Web Audio, and sounds as before.
-- The playtest advances the game without drawing it: `make playtest` takes 2 s instead of 25 s.
-- `make ci` only checks that the gameplay animation's demo still plays (`make demo-check`); the deployment and
-  the releases still record the animation. A warm `make ci` now takes a few seconds (4 s here, from about 150 s
-  before this work).
+  `crates/game-audio`, without any platform, shared by the browser and the desktop app. The browser sounds as
+  before.
+- `cargo deny` also checks the dependencies on Windows and macOS, and allows the Mozilla Public License 2.0 (the
+  MP3 decoder [Symphonia](https://github.com/pdeljanov/Symphonia); the EUPL-1.2 lists it as compatible) and the
+  Boost Software License 1.0 (permissive, like MIT; the clipboard on Windows).
+- Faster checks: the playtest advances the game without drawing it (`make playtest` takes 2 s instead of 25 s),
+  and `make ci` only checks that the animation's demo still plays (`make demo-check`); a warm `make ci` takes a few
+  seconds instead of about 150 s.
 - `make seed-target` starts a new worktree's `target/` from another checkout's, so its first build only compiles
   our own crates (4 s instead of about 40 s); `make warm-target` prepares it for all build profiles.
 
@@ -228,7 +225,8 @@ the paint bucket. Plays in the browser on desktop and mobile, with keyboard, mou
 - There were two suns: each window drew its own. Both windows now look out onto one landscape with one sun.
 - The canvas no longer flickers blank for a frame when the page starts or the layout is re-measured.
 
-[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/sivizius/anubis-must-paint-the-wall/compare/v1.1.0...v1.1.1

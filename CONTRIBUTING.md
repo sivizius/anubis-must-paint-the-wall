@@ -5,7 +5,8 @@ Thanks for wanting to help Anubis paint the wall! Bug reports, ideas and pull re
 ## Reporting bugs and suggesting features
 
 Please use the [issue templates](https://github.com/sivizius/anubis-must-paint-the-wall/issues/new/choose).
-For bugs, mention your browser and device and whether you played with keyboard, mouse or touch.
+For bugs, mention your browser and device (or, for the desktop app, your operating system and its version) and
+whether you played with keyboard, mouse, touch or a gamepad.
 
 Security problems go into public issues too, with the *Security problem* template; see [SECURITY.md](SECURITY.md).
 
@@ -72,9 +73,10 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 
 ## Guidelines
 
-- **No build step for players.** The published game is plain static files that need nothing installed. Building
-  it is Nix's job (see [ADR 0001](docs/adr/0001-rust-wasm.md)). Dependencies must have licences compatible with
-  the EUPL-1.2 (`cargo deny check`), and the `.wasm` must stay within its size budget.
+- **No build step for players.** The published game is plain static files that need nothing installed, and the
+  desktop app is a single program that needs nothing beside it. Building them is Nix's and CI's job (see
+  [ADR 0001](docs/adr/0001-rust-wasm.md) and [ADR 0002](docs/adr/0002-native-desktop.md)). Dependencies must have
+  licences compatible with the EUPL-1.2 (`cargo deny check`), and the `.wasm` must stay within its size budget.
 - **Readable code.** Use descriptive names, small functions, and named constants for numbers that mean
   something. Tuning values go into `Config` in `crates/game-core/src/config.rs`.
 - **Style:** `cargo fmt` and `cargo clippy` (warnings are errors) for Rust; for the JavaScript tools, 2 spaces,
@@ -82,7 +84,8 @@ Run them on everything with `pre-commit run --all-files`. `make ci` runs them as
 - **British English** for all text: documentation, in-game text, comments, commit messages and pull requests
   (colour, licence, behaviour, centre). Identifiers and web APIs keep their own spelling (`color`, `center`).
 - **Desktop and mobile.** Check that changes to controls or layout work with keyboard, mouse and touch,
-  in landscape and portrait.
+  in landscape and portrait, and in both the browser (`game-web`) and the desktop app (`game-desktop`), which map
+  the input each on their own.
 - **Difficulty:** `make ci` runs `make playtest`: an automated player must finish the wall before nightfall. If a
   change makes that fail, the game got harder; adjust the day length (measure with `node tools/playtest.mjs`).
 - **Tests:** add or update Rust tests for gameplay and drawing changes: unit tests next to the code, gameplay
