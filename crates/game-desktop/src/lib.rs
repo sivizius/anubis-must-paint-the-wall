@@ -10,7 +10,8 @@
 //! - [`app`]: the running game and what each input does, independent of the window.
 //! - [`window`]: the window and its events, and the main loop (winit, softbuffer).
 //! - [`devices`]: the gamepads and their motors (gilrs).
-//! - [`audio`]: where the sound attaches ([`audio::GameAudio`]); silent for now.
+//! - [`audio`]: where the sound attaches ([`audio::GameAudio`]): the native sound
+//!   (`game-audio-native`), or silence without a sound output.
 
 pub mod app;
 pub mod audio;

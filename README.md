@@ -2,13 +2,14 @@
 
 [![Play now](https://img.shields.io/badge/%E2%96%B6%20play-in%20your%20browser-0284c7)](https://sivizius.github.io/anubis-must-paint-the-wall/)
 [![Latest release](https://img.shields.io/github/v/release/sivizius/anubis-must-paint-the-wall?label=release)](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest)
+[![Download the desktop app](https://img.shields.io/badge/download-desktop%20app-2e7d32)](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest)
 [![Install as a web app](https://img.shields.io/badge/install-as%20a%20web%20app-5a0fc8?logo=pwa&logoColor=white)](INSTALL.md#install-it-as-a-web-app)
 [![CI](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/ci.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/ci.yml)
 [![Deploy](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml/badge.svg)](https://github.com/sivizius/anubis-must-paint-the-wall/actions/workflows/pages.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://sivizius.github.io/anubis-must-paint-the-wall/coverage/badge.json)](https://sivizius.github.io/anubis-must-paint-the-wall/coverage/)
 [![Licence: EUPL-1.2](https://img.shields.io/badge/licence-EUPL--1.2-003399)](LICENSE)
 [![Nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](flake.nix)
-[![Made with Rust and WebAssembly](https://img.shields.io/badge/made%20with-Rust%20%2B%20WebAssembly-dea584?logo=rust&logoColor=white)](docs/adr/0001-rust-wasm.md)
+[![Made with Rust](https://img.shields.io/badge/made%20with-Rust-dea584?logo=rust&logoColor=white)](docs/adr/0002-native-desktop.md)
 [![Dependencies: licence-checked](https://img.shields.io/badge/dependencies-licence--checked-brightgreen)](deny.toml)
 
 ![Gameplay: Anubis paints the trans pride flag onto the wall from the ladder, refills his brush and carries the cat back to its bed](https://sivizius.github.io/anubis-must-paint-the-wall/gameplay.webp)
@@ -21,8 +22,27 @@ refills his brush, and the cat keeps trying to knock the bucket over.
 There is no countdown: watch the sky through the windows. The sun rises over the pyramids, crosses the sky and sets
 behind the sphinx; when the moon is up and the night is complete, the day is over. A day lasts about five minutes.
 
-**[Play it in your browser](https://sivizius.github.io/anubis-must-paint-the-wall/)**, on desktop or mobile, or
-[install it as a web app](INSTALL.md#install-it-as-a-web-app) to play offline.
+## Play
+
+- **In your browser:** [play it now](https://sivizius.github.io/anubis-must-paint-the-wall/), on a computer, phone or
+  tablet. Nothing to install; [install it as a web app](INSTALL.md#install-it-as-a-web-app) to play offline.
+- **As a desktop app:** a native program with a window of its own, no browser needed. Download it from the
+  [latest release](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest), unpack it and start it:
+
+  | System                                     | Download                             |
+  | ------------------------------------------ | ------------------------------------ |
+  | Linux, x86_64 (glibc 2.35 or newer)        | `…-x86_64-unknown-linux-gnu.tar.gz`  |
+  | Linux, 64-bit ARM (glibc 2.35 or newer)    | `…-aarch64-unknown-linux-gnu.tar.gz` |
+  | Windows 10 or 11, x86_64                   | `…-x86_64-pc-windows-msvc.zip`       |
+  | macOS 11 or later, Apple silicon and Intel | `…-universal-apple-darwin.zip`       |
+
+  The programs are not signed by Microsoft or notarised by Apple, so Windows and macOS ask once before starting
+  them: [INSTALL.md](INSTALL.md#desktop-app) shows what to click.
+- **With Nix** (Linux and macOS): `nix run github:sivizius/anubis-must-paint-the-wall#desktop`.
+
+Both play the same game with the same controls, music and sound effects. The desktop app also switches to full
+screen with `F11`, pauses when its window loses the focus, keeps your paint and switches in your configuration
+directory, and its **Share** copies the line and the link to the clipboard.
 
 ## How to play
 
@@ -47,10 +67,10 @@ behind the sphinx; when the moon is up and the night is complete, the day is ove
 | Restart after the end   | `Space`                | Click the button                       | **Paint** button                        | A or Start          |
 | Share the result        | `S` (after the end)    | Click **Share**                        | Tap **Share**                           |                     |
 | Pause / continue        | `P` or `Esc`           | Click anywhere to continue             | **Pause** button, or tap to continue    | Start               |
-| Full screen             | `F`                    |                                        | **Full screen** button                  |                     |
+| Full screen             | `F` (app: also `F11`)  |                                        | **Full screen** button                  |                     |
 | Music on / off          | `M`, or the media keys | Click ♫ (left margin)                  | Tap ♫                                   | Back (Select, View) |
 | Sound effects on / off  | `N`                    | Click the speaker (left margin)        | Tap the speaker                         | Y                   |
-| Vibration on / off      | `V`                    | Click the phone (left margin)          | Tap the phone                           |                     |
+| Vibration / rumble      | `V`                    | Click the phone (left margin)          | Tap the phone                           |                     |
 | Credits                 | `I`                    | Click **i** (left margin)              | Tap **i**                               |                     |
 
 On phones, landscape gives the biggest view: the **Full screen** button hides the browser's address bar and turns the
@@ -61,34 +81,24 @@ game sideways where the browser allows it. iPhones only allow full screen for vi
 where there is no share sheet, it copies the line and the link to the clipboard.
 
 The game has music and sound effects; browsers only allow them after your first key press, click or tap. The game
-remembers whether you switched them off. Your system's media controls (media keys, the lock screen) show the melody
-playing, and play and pause switch the music on and off; the game goes on either way.
+remembers whether you switched them off. In the browser, your system's media controls (media keys, the lock screen)
+show the melody playing, and play and pause switch the music on and off; the game goes on either way.
+
+Gamepads work in both versions, with the same buttons; they rumble while Anubis carries or pets the cat (`V` switches
+that off). The browser only sees a gamepad once you have pressed one of its buttons; the desktop app finds it when it
+is plugged in.
 
 ## Running it locally
 
-The game is written in Rust and runs in the browser as WebAssembly: a handful of static files, nothing to install
-for players. To run it locally, serve it over HTTP (browsers don't load WebAssembly from files opened directly):
+The game is written in Rust. In the browser it runs as WebAssembly: a handful of static files, nothing to install
+for players. To run the browser version locally, serve it over HTTP (browsers don't load WebAssembly from files
+opened directly):
 
 ```sh
 nix run github:sivizius/anubis-must-paint-the-wall   # build and serve it, on http://localhost:8000
 make serve                                           # the same from a checkout, in `nix develop`
+cargo run --profile desktop --package game-desktop   # the desktop app from a checkout, in `nix develop`
 ```
-
-## Desktop
-
-The game also runs as a native desktop app: a window of its own, no browser and no web view, native Rust from the
-game logic to the pixels. Download it for Linux (x86_64 and aarch64), Windows or macOS (Apple silicon and Intel)
-from the [releases](https://github.com/sivizius/anubis-must-paint-the-wall/releases/latest), unpack it and play;
-[INSTALL.md](INSTALL.md#desktop-app) explains each system. On Linux (X11 or Wayland) and macOS, with Nix:
-
-```sh
-nix run github:sivizius/anubis-must-paint-the-wall#desktop
-```
-
-It plays like the browser version, with the same controls for the keyboard, the mouse and gamepads (`F` or `F11`
-for full screen), rumbles the gamepad while Anubis holds the cat, pauses when its window loses the focus, and
-remembers the paint and the switches in your configuration directory. **Share** copies the line and the link to the
-clipboard. It plays the music and sound effects natively (ALSA on Linux, WASAPI on Windows, Core Audio on macOS).
 
 See [INSTALL.md](INSTALL.md) for all the ways to run, build and host it. The
 [wiki](https://github.com/sivizius/anubis-must-paint-the-wall/wiki) has a player guide with a strategy, background on
@@ -120,8 +130,8 @@ public-domain or CC0 recordings. No licence requires attribution, but every sour
 - **Cat sounds** from Wikimedia Commons: meows by freemaster2, George Miquilena and Tsester (CC0 1.0) and by
   Heismark (public domain); the purr by Insanejeff (public domain).
 - **Sound effects** by Kenney ([www.kenney.nl](https://www.kenney.nl)), from *Impact Sounds* and *RPG Audio*, CC0 1.0.
-- **Font** of the native version (in the making): Noto Sans by the Noto Project Authors, under the SIL Open Font
-  License 1.1 ([`OFL.txt`](crates/game-render-skia/fonts/OFL.txt)).
+- **Font** of the desktop app: Noto Sans by the Noto Project Authors, under the SIL Open Font License 1.1
+  ([`OFL.txt`](crates/game-render-skia/fonts/OFL.txt)).
 
 ## Licence
 

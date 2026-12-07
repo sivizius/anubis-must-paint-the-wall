@@ -84,12 +84,12 @@ save and restore, global alpha, the "lighter" composite mode, text, and drawing 
 - **v1.1.0:** `game-web` implements the trait on `web-sys`'s `CanvasRenderingContext2d`. This is as much work as
   porting the drawing directly, but keeps the drawing independent of the browser. No game engine and no WebGL: the
   game is small, its look is made of canvas paths, and a 1:1 port keeps the look identical and the WASM small.
-- **v2.0.0 (planned):** a native backend on [tiny-skia](https://github.com/linebender/tiny-skia), a pure-Rust 2D
-  renderer with anti-aliasing and gradients, running on the CPU. At 800 × 450 view units, CPU rendering at 60 fps
-  is cheap on any current computer, so no GPU is needed; a GPU backend (wgpu or vello) could follow behind the same
-  trait. A `game-desktop` crate adds windows (`winit`, `softbuffer`), gamepads (`gilrs`) and later audio, and is
-  released as executables for Linux, Windows and macOS. The tiny-skia backend also allows screenshot tests in
-  plain `cargo test`.
+- **v2.0.0** (implemented, see [ADR 0002](0002-native-desktop.md)): a native backend on
+  [tiny-skia](https://github.com/linebender/tiny-skia), a pure-Rust 2D renderer with anti-aliasing and gradients,
+  running on the CPU. At 800 × 450 view units, CPU rendering at 60 fps is cheap on any current computer, so no GPU
+  is needed; a GPU backend (wgpu or vello) could follow behind the same trait. A `game-desktop` crate adds windows
+  (`winit`, `softbuffer`), gamepads (`gilrs`) and later audio, and is released as executables for Linux, Windows
+  and macOS. The tiny-skia backend also allows screenshot tests in plain `cargo test`.
 
 Text is the one part that differs between backends: the browser uses its system font, a native backend needs an
 embedded font under a licence compatible with the EUPL-1.2.

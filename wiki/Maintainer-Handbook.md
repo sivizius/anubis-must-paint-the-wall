@@ -5,8 +5,11 @@ How the project fits together. For setting up and the coding guidelines, see
 
 ## The game
 
-The game is written in Rust and compiled to WebAssembly, in three crates (see
-[ADR 0001](https://github.com/sivizius/anubis-must-paint-the-wall/blob/main/docs/adr/0001-rust-wasm.md)):
+The game is written in Rust. It runs in the browser, compiled to WebAssembly (see
+[ADR 0001](https://github.com/sivizius/anubis-must-paint-the-wall/blob/main/docs/adr/0001-rust-wasm.md)), and as a
+native desktop app (see
+[ADR 0002](https://github.com/sivizius/anubis-must-paint-the-wall/blob/main/docs/adr/0002-native-desktop.md)). The
+crates:
 
 - **`game-core`:** all game logic, without any browser dependency: configuration, layout, paints, the paint on
   the wall and its coverage, player, ladder, cat, the day cycle, outcomes, input mapping and events.
@@ -15,6 +18,17 @@ The game is written in Rust and compiled to WebAssembly, in three crates (see
 - **`game-web`:** the browser layer: the main loop (fixed 1/60 s steps), keyboard, pointer, touch and gamepad
   input, storage, the `Canvas` trait on the 2D canvas, sound (`audio/`, on the Web Audio API) and the debug API
   `window.anubis` (`anubis.audio()` tells which sounds started).
+- **`game-audio`:** what sounds when, without any platform: the melodies and their arrangement, the cues of events
+  and steps, the purr, the tunes at the end of the day, the switches. Both players only carry it out.
+- **`game-render-skia`:** the `Canvas` trait on tiny-skia, on the CPU, with the embedded Noto Sans; screenshot tests
+  against reference images.
+- **`game-audio-native`:** the native sound: a software synthesiser of the Web Audio instruments and the recordings
+  (decoded with Symphonia), played through cpal; the audio callback neither allocates nor locks.
+- **`game-desktop`:** the desktop app (`anubis-must-paint-the-wall`): winit, softbuffer, gilrs, the settings, the
+  clipboard; the main loop and the input mapping as in `game-web`.
+- **`game-render-gpu`:** the `Canvas` trait on vello and wgpu, to try; not used by the app yet (see
+  [GPU rendering](https://github.com/sivizius/anubis-must-paint-the-wall/blob/main/docs/gpu-rendering.md)).
+- **`gameplay-recorder`:** records the README's gameplay animation (below).
 
 The recordings in `assets/audio/` and the transcribed melodies in `assets/music/` are copied into the site's
 `audio/` and `music/`. Every file needs an entry in `CREDITS.md` (a test checks it) and a line in the service
@@ -65,13 +79,28 @@ by `make ci` and the release CI, so a drop never stops the game from being deplo
 
 ## Releases
 
-1. In `CHANGELOG.md`, move the *Unreleased* entries into a section for the new version.
-2. Set the version in `package.json` and `Cargo.toml` (then `cargo update --workspace`), and merge that.
-3. Push a tag `vX.Y.Z` on `main`.
-4. The release workflow runs CI, builds the site archive, the gameplay animation and the desktop app (below), and
-    creates the GitHub release with notes from `CHANGELOG.md`, every archive and their checksums (`SHA256SUMS`).
+Every release from v2.0.0 on has the desktop app, so try its builds before tagging:
 
-Before tagging a release that changes the desktop app, try its builds (see below).
+1. **Prepare the release** in a pull request: in `CHANGELOG.md`, turn *Unreleased* into a section for the new version
+    with the date, a short summary for players and the entries grouped (*Added*, *Changed*, *Fixed*, *Removed*), keep an
+    empty *Unreleased* section above it, and add the comparison links at the bottom. Set the version in `package.json`
+    and `Cargo.toml`, then `cargo update --workspace` (for `Cargo.lock`). `tools/release-notes.sh X.Y.Z` shows the
+    release notes as GitHub will (`make ci` checks that they exist and that the versions agree).
+2. **Run the Desktop workflow by hand** on that branch: *Actions → Desktop → Run workflow* (see below). All four builds
+    must pass.
+3. **Test the artefacts** of that run on each system: download `desktop-<target>`, unpack it, and check that the archive
+    is named for the new version, that the game starts (on Windows past SmartScreen, on macOS with right-click →
+    *Open*), that it shows the right version (`--version`), plays sound, takes a gamepad and goes to full screen, and
+    that the archive holds `README.txt`, `LICENSE`, `CREDITS.md`, `OFL.txt` and `THIRD-PARTY-LICENCES.txt`.
+4. **Merge** the pull request once `make ci` passes.
+5. **Tag** the merge on `main` and push the tag: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
+6. The release workflow runs CI and the Desktop workflow again, builds the site archive and the gameplay animation,
+    checks that the tag matches the versions in `package.json` and `Cargo.toml` and that all four desktop archives are
+    there, and creates the GitHub release with notes from `CHANGELOG.md` (with a list of the downloads), every archive,
+    the animation and their checksums (`SHA256SUMS`). If a step fails, nothing is published: fix it on `main`, delete
+    the tag and tag again.
+7. **Afterwards:** download an archive from the release, check it against `SHA256SUMS`, and read the release notes on
+    GitHub.
 
 ## Desktop builds
 

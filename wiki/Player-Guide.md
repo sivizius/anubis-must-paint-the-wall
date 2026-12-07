@@ -32,8 +32,9 @@ and when the cat wakes up, you hear it meow.
 
 ## Sound
 
-Music and sound effects start with your first key press, click or tap. Switch them off separately with `M` and `N`,
-the ♫ and speaker buttons in the left margin, or the gamepad's Back and Y buttons; the game remembers your choice.
+Music and sound effects start with your first key press, click or tap (in the [desktop app](Desktop-App), straight
+away). Switch them off separately with `M` and `N`, the ♫ and speaker buttons in the left margin, or the gamepad's
+Back and Y buttons; the game remembers your choice.
 `I` or the **i** button shows the credits for the music and sounds.
 
 ## The ladder
@@ -53,8 +54,9 @@ the ♫ and speaker buttons in the left margin, or the gamepad's Back and Y butt
 ## Pausing
 
 Press `P` or `Esc`, or Start on a gamepad, to pause; the same keys, or a click or tap anywhere, continue. The game
-also pauses when you switch to another tab or app, and waits for you when you come back. While paused, everything
-stands still: the day, the cat and the clouds.
+also pauses when you switch to another tab or app (or, in the [desktop app](Desktop-App), when its window loses the
+focus), and waits for you when you come back. While paused, everything stands still: the day, the cat and the
+clouds.
 
 ## A strategy that works
 
@@ -76,7 +78,8 @@ Whenever the cat wakes up, drop everything and deal with it first.
 <details><summary>Spoilers</summary>
 
 Two secrets need a *deep press*: a Force Touch click on a Mac trackpad (Safari), pressing hard with a pen, or
-pressing hard on an iPhone with 3D Touch. Other devices can't press deeply, so there they stay secret.
+pressing hard on an iPhone with 3D Touch, all in the browser. Other devices, and the desktop app, can't press deeply,
+so there they stay secret.
 
 - **A happy cat:** press deeply on the sleeping cat. It stretches, and a heart pops up. It doesn't wake up any
   earlier for that.

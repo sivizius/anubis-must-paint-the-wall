@@ -4,7 +4,8 @@
 - **Date:** 2026-12-07
 - **Result:** `crates/game-render-gpu`, the game's `Canvas` on [vello](https://github.com/linebender/vello) and
   [wgpu](https://wgpu.rs). It draws every screenshot of the tiny-skia backend within a small tolerance, off-screen
-  or into a window. tiny-skia stays the fallback.
+  or into a window. tiny-skia stays the fallback. The desktop app of v2.0.0 draws with tiny-skia only (see
+  [ADR 0002](adr/0002-native-desktop.md)); vello is there to try.
 
 The desktop version draws through the `Canvas` trait (`crates/game-render/src/canvas.rs`), so a backend is
 anything that can do paths with fills and strokes, clipping, transforms, linear and radial gradients, the
@@ -155,8 +156,8 @@ with the operating system's tools while the benchmark runs (`powertop`, `powerme
   tiny-skia, or later `vello_hybrid` or femtovg.
 - The release profile optimises everything for size (opt-level "z"); when the desktop app ships with vello, give
   vello, vello_encoding, wgpu-core and naga `opt-level = 3`, as tiny-skia has.
-- `deny.toml` checks the dependencies for Linux and WebAssembly only; the desktop app should add the Windows and
-  macOS targets, whose wgpu dependencies (`windows`, `objc2-metal`, …) are under MIT or Apache-2.0 too.
+- `deny.toml` checks the dependencies for Windows and macOS too, since the desktop app; wgpu's dependencies there
+  (`windows`, `objc2-metal`, …) are under MIT or Apache-2.0.
 - vello 0.12 pulls in skrifa 0.49, the backends use 0.50: two versions in the build until vello catches up.
 - femtovg is not implemented or measured; with the `Canvas` trait in place, it would take a day.
 
