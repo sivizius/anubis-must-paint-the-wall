@@ -48,7 +48,7 @@ jobs:
           cp -r dist "$name"
           cp LICENSE README.md CHANGELOG.md CREDITS.md "$name/"
           zip -qr "$name.zip" "$name"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: desktop-*
           merge-multiple: true

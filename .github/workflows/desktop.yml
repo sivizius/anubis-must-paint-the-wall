@@ -34,7 +34,7 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
       - name: List the Rust crates in the desktop app and their licences
         run: nix shell --inputs-from . nixpkgs#cargo nixpkgs#cargo-about --command make third-party-licences
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: third-party-licences
           path: target/THIRD-PARTY-LICENCES.txt
@@ -133,7 +133,7 @@ jobs:
               exit 1
             fi
           fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: third-party-licences
           path: target
@@ -142,7 +142,7 @@ jobs:
           set -euo pipefail
           archive=$(tools/package-desktop.sh "$VERSION" "${{ matrix.target }}" "${{ matrix.binary }}")
           echo "ARCHIVE=${archive}" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.target }}
           path: ${{ env.ARCHIVE }}

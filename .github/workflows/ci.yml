@@ -70,7 +70,7 @@ jobs:
             echo
             cat target/coverage/summary.md
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && hashFiles('target/coverage/summary.md') != '' }}
         with:
           name: coverage-report
@@ -87,7 +87,7 @@ jobs:
         run: nix develop --command make gameplay
       - name: Check that the default day is long enough to finish
         run: nix develop --command make playtest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: gameplay-animation
           path: dist/gameplay.webp
